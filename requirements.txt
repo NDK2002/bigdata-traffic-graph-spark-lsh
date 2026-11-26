@@ -43,7 +43,8 @@ psutil>=5.9.0
 # --- Trực quan hóa & Web Dashboard tương tác (Tuần 4–8) ---
 matplotlib>=3.8.0
 seaborn>=0.13.0
-streamlit>=1.38.0
+# [D4] Dashboard dùng tham số width="stretch" của st.altair_chart (có từ Streamlit 1.51).
+streamlit>=1.51.0
 
 # --- Môi trường Notebook Jupyter ---
 ipykernel>=6.29.0
