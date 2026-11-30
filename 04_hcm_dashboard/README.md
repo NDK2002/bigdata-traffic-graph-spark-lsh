@@ -40,6 +40,6 @@ Mở `http://localhost:8501`. Chạy lệnh từ thư mục gốc repo hay từ 
 
 ## Một số lỗi thường gặp
 
-- `TypeError: ... altair_chart() got an unexpected keyword argument 'width'`: Streamlit cũ hơn 1.51, chạy `pip install -U "streamlit>=1.51"`.
+- `TypeError: ... altair_chart() got an unexpected keyword argument 'width'`: Streamlit cũ hơn 1.51, chạy `pip install -U "streamlit>=1.51"`. Lưu ý một số bản Streamlit mới ràng buộc `pyarrow<26`; nếu môi trường đang dùng `pyarrow>=26` thì cài tương thích theo yêu cầu của Streamlit.
 - Bản đồ trống, console báo `L is not defined`: máy không tải được Leaflet từ `cdn.jsdelivr.net` (mất mạng hoặc bị chặn).
 - `ModuleNotFoundError: psutil`: chưa cài đủ `requirements.txt`. Module benchmark được import để dùng chung hàm tổng hợp.

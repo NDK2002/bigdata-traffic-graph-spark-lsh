@@ -1,7 +1,9 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+_DASH_DIR = str(Path(__file__).resolve().parents[1])
+if _DASH_DIR not in sys.path:
+    sys.path.insert(0, _DASH_DIR)
 
 import streamlit as st  # noqa: E402
 
@@ -14,12 +16,20 @@ sizes = data.dataset_sizes()
 nodes, edges, _ = data.hang_xanh()
 sensors, _, _ = data.metr_la()
 
-cols = st.columns(4)
-for col, (_, row) in zip(cols, sizes.iterrows()):
-    col.metric(f"{row['Bộ dữ liệu']} · bản ghi", data.fmt_int(row["Tổng bản ghi"]),
-               help=f"{data.fmt_int(row['Mốc thời gian (5 phút)'])} mốc × {row['Cảm biến']} cảm biến")
-cols[2].metric("Đồ thị Hàng Xanh", f"{len(nodes)} nút · {len(edges)} cạnh")
-cols[3].metric("Cảm biến METR-LA có tọa độ", f"{len(sensors)}")
+metrics = [
+    (
+        f"{row['Bộ dữ liệu']} · bản ghi",
+        data.fmt_int(row["Tổng bản ghi"]),
+        f"{data.fmt_int(row['Mốc thời gian (5 phút)'])} mốc × {row['Cảm biến']} cảm biến",
+    )
+    for _, row in sizes.iterrows()
+]
+metrics += [
+    ("Đồ thị Hàng Xanh", f"{len(nodes)} nút · {len(edges)} cạnh", None),
+    ("Cảm biến METR-LA có tọa độ", f"{len(sensors)}", None),
+]
+for col, (label, value, help_text) in zip(st.columns(len(metrics)), metrics):
+    col.metric(label, value, help=help_text)
 
 st.subheader("Luồng xử lý")
 st.graphviz_chart("""
@@ -37,19 +47,27 @@ digraph pipeline {
   knn     [label="Exact KNN · Spark LSH\\nFAISS HNSW [K6]"];
   gis     [label="GIS kiểm chứng\\nFolium [D2]"];
   dash    [label="Dashboard\\nStreamlit [D4]", fillcolor="#e7effa", color="#2a78d6"];
-  src_la -> parquet -> gigo -> vec -> knn -> dash;
+  src_la -> parquet -> gigo -> vec -> knn;
+  knn -> dash [style=dashed];
   parquet -> bench -> dash;
   src_osm -> gis -> dash;
-  src_met -> gis;
+  src_met -> gis [style=dashed];
 }
 """, width="stretch")
+st.caption("Nét liền: luồng đã kết nối trực tiếp lên bản dashboard này. "
+           "Nét đứt: kết quả LSH/FAISS ([K6]) và bối cảnh thời tiết Open-Meteo dự kiến tích hợp ở Tuần 7.")
 
 st.subheader("Dữ liệu nguồn")
-st.dataframe(sizes.assign(**{c: sizes[c].map(data.fmt_int) for c in ("Mốc thời gian (5 phút)", "Tổng bản ghi")},
-                          **{"Tỷ lệ giá trị 0 (%)": sizes["Tỷ lệ giá trị 0 (%)"].map(data.fmt_float)}),
-             hide_index=True, width="stretch")
-st.caption("Số bản ghi và tỷ lệ giá trị 0 tính từ bảng kiểm toán GIGO theo cảm biến "
-           "(`01_data_ingestion/*_sensor_audit.csv`). Giá trị 0 là tín hiệu mất kết nối của cảm biến.")
+if sizes.empty:
+    st.info("Chưa có bảng audit GIGO (`01_data_ingestion/*_sensor_audit.csv`).")
+else:
+    st.dataframe(
+        sizes.assign(**{c: sizes[c].map(data.fmt_int) for c in ("Mốc thời gian (5 phút)", "Tổng bản ghi")},
+                     **{"Tỷ lệ giá trị 0 (%)": sizes["Tỷ lệ giá trị 0 (%)"].map(data.fmt_float)}),
+        hide_index=True, width="stretch",
+    )
+    st.caption("Số bản ghi và tỷ lệ giá trị 0 tính từ bảng kiểm toán GIGO theo cảm biến "
+               "(`01_data_ingestion/*_sensor_audit.csv`). Giá trị 0 là tín hiệu mất kết nối của cảm biến.")
 
 st.subheader("Nguyên tắc ghép dữ liệu")
 st.markdown(

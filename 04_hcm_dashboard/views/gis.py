@@ -1,7 +1,9 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+_DASH_DIR = str(Path(__file__).resolve().parents[1])
+if _DASH_DIR not in sys.path:
+    sys.path.insert(0, _DASH_DIR)
 
 import streamlit as st  # noqa: E402
 
@@ -41,7 +43,7 @@ with tab_hx:
     c2.metric("Cạnh có hướng", len(edges))
     c3.metric("Cạnh một chiều", oneway)
     c4.metric("Tổng độ dài cạnh có hướng", f"{data.fmt_float(edges['length'].sum() / 1000, 2)} km",
-              help="Cộng độ dài của cả 37 cạnh có hướng, đoạn đường hai chiều được tính hai lần.")
+              help=f"Cộng độ dài của cả {len(edges)} cạnh có hướng, đoạn đường hai chiều được tính hai lần.")
     html = data.map_html("hang_xanh")
     embed_map(html)
     st.caption("Nét đứt có mũi tên: cạnh chỉ có một chiều. Cạnh vẽ thẳng giữa hai nút vì bảng cạnh không mang geometry.")
