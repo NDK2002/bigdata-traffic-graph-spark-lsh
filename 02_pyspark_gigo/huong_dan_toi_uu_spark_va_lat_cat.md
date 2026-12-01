@@ -24,7 +24,7 @@ In cấu hình áp dụng cho máy đang dùng bằng `python 02_pyspark_gigo/sp
 
 | Khóa | Mặc định Spark 3.5 | `k1_baseline` | `tuned` | Lý do |
 | :--- | :--- | :--- | :--- | :--- |
-| `spark.driver.memory` | 1g | 4g | 4g | Đặt khi khởi động JVM. VM 7,8 GB: 4g cho job chỉ chạy Spark; 2g khi FAISS chạy cùng tiến trình (§4). |
+| `spark.driver.memory` | 1g | 4g | 4g | Đặt khi khởi động JVM. 4g cho job chỉ chạy Spark; 2g khi FAISS chạy cùng tiến trình (§4, §5.3). |
 | `spark.sql.execution.arrow.pyspark.enabled` | false | true | true | `toPandas()`/`createDataFrame()` đi qua Arrow theo cột. |
 | `spark.sql.execution.arrow.pyspark.fallback.enabled` | true | false | false | Lỗi Arrow phải lộ ra, không âm thầm quay về đường chậm. |
 | `spark.sql.shuffle.partitions` | 200 | 8 | 8 × số lõi (48 trên VM 6 lõi) | Xem §3.2. |
@@ -185,16 +185,18 @@ python 03_benchmarks_similarity/benchmark_scaling_pandas_vs_spark.py --driver-me
 python 03_benchmarks_similarity/benchmark_knn_lsh_faiss.py --stride 1 --skip-lsh --driver-memory 2g \
     --input data/interim/metr_la_sample.parquet --sizes 1000000 all --hnsw-m 32
 python 03_benchmarks_similarity/benchmark_knn_lsh_faiss.py --stride 1 --skip-lsh --driver-memory 2g \
-    --input data/interim/pems_bay_sample.parquet --sizes 1000000 5000000 --hnsw-m 32
+    --input data/interim/pems_bay_sample.parquet --sizes 1000000 5000000 all --hnsw-m 32
 ```
 
 Giới hạn bộ nhớ khi FAISS chạy cùng tiến trình với Spark driver:
 
 - Ma trận vector `N × 12 × 4` byte, cộng một bản đã trừ trung bình: 2 × 0,81 GB với N = 16,9M.
-- HNSW `M=32` tầng 0 tốn `N·(4d + 8M)` = 304 byte/vector: 1,5 GB với 5M, **5,1 GB với 16,9M**. Cộng JVM driver và
-  ma trận, mốc 16,9M với `M=32` vượt 7,8 GB của VM. `M=16` (176 byte/vector, 3,0 GB) vừa bộ nhớ nhưng recall chỉ
-  0,948 ở 1,41M vector (nhật ký `[K6]`). Vì vậy mốc `all` của PEMS-BAY cần máy ≥ 12 GB RAM, hoặc dừng ở 5M trên VM.
+- HNSW `M=32` tầng 0 tốn `N·(4d + 8M)` = 304 byte/vector: 1,5 GB với 5M, **5,1 GB với 16,9M**. Cộng JVM driver 2g
+  và ma trận, mốc 16,9M cần khoảng 9–10 GB (ước tính theo công thức, chưa đo). Lab VM đã nâng lên 16 GB RAM
+  (15 GiB khả dụng, vẫn 6 vCPU), theo ước tính này đủ cho mốc `all` của PEMS-BAY với `M=32`. Trên máy ≤ 8 GB, dừng ở 5M;
+  `M=16` (176 byte/vector, 3,0 GB) vừa bộ nhớ hơn nhưng recall chỉ 0,948 ở 1,41M vector (nhật ký `[K6]`).
 - Driver 2g đủ cho bước vectorize + export 16,9M vector (§4) và nhường RAM cho FAISS.
+- Số liệu §3–§4 đo khi VM còn 7,75 GB RAM; báo cáo cần ghi rõ cấu hình phần cứng cho từng bảng.
 
 ## 6. Hạn chế
 
