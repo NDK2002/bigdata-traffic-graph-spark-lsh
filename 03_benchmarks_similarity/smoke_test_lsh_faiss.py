@@ -182,9 +182,22 @@ def latency_stats(seconds: list[float]) -> dict:
 
 
 def faiss_index_mb(index) -> float:
+    """Kích thước chỉ mục khi tuần tự hóa (MiB). Ghi ra file tạm thay vì faiss.serialize_index(): cùng định dạng
+    nên cùng số byte, nhưng serialize_index() tạo một bản sao cả chỉ mục trong RAM (~5,4 GB với HNSW M=32 trên
+    16,9M vector PEMS-BAY), đủ để bị OOM killer dừng tiến trình trên VM 16 GB ([K7])."""
+    import tempfile
+
     import faiss
 
-    return round(faiss.serialize_index(index).size / 1024 ** 2, 3)
+    tmp_root = PROJECT / "data/interim/bench/tmp"
+    tmp_root.mkdir(parents=True, exist_ok=True)
+    fd, path = tempfile.mkstemp(prefix="index_", suffix=".faiss", dir=tmp_root)
+    os.close(fd)
+    try:
+        faiss.write_index(index, path)
+        return round(os.path.getsize(path) / 1024 ** 2, 3)
+    finally:
+        os.remove(path)
 
 
 def search_one_by_one(index, queries: np.ndarray, k: int) -> tuple[list[np.ndarray], list[float]]:
