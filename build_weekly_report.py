@@ -6,8 +6,8 @@ from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import nsdecls, qn
 
 template_path = r"D:\Trí tuệ nhân tạo\HK3\Trí tuệ nhân tạo cho hệ thống nhúng\3. Mẫu Báo cáo tuần x.docx"
-out_path = r"d:\Trí tuệ nhân tạo\HK3\Phân tích dữ liệu lớn\Đồ án\Bao_Cao_Tuan_4_Phan_Tich_Du_Lieu_Lon.docx"
-mau_path = r"d:\Trí tuệ nhân tạo\HK3\Phân tích dữ liệu lớn\Đồ án\Mau_Bao_Cao_Tuan_Phan_Tich_Du_Lieu_Lon.docx"
+out_path = r"d:\Trí tuệ nhân tạo\HK3\Phân tích dữ liệu lớn\Đồ án\Báo cáo Tuần 4 Phân tích dữ liệu lớn.docx"
+mau_path = r"d:\Trí tuệ nhân tạo\HK3\Phân tích dữ liệu lớn\Đồ án\Mẫu Báo cáo tuần Phân tích dữ liệu lớn.docx"
 
 doc = docx.Document(template_path)
 
@@ -209,7 +209,7 @@ add_section_header(doc, "3", "Báo cáo quá trình thực hiện (Kết quả �
 add_bullet_point(
     doc,
     "Về Hồ sơ & Đề cương môn học",
-    "Đề cương chi tiết De_Cuong_Chi_Tiet_Do_An_Phan_Tich_Du_Lieu_Lon.docx đã được TS. Hà Minh Tân thông qua và ký duyệt; nhóm đã xác nhận đăng ký chính thức đề tài tại Hàng 33 file Final_Project.xlsx.",
+    "Đề cương chi tiết Đề cương chi tiết Đồ án Phân tích dữ liệu lớn.docx đã được TS. Hà Minh Tân thông qua và ký duyệt; nhóm đã xác nhận đăng ký chính thức đề tài tại Hàng 33 file Final_Project.xlsx.",
 )
 add_bullet_point(
     doc,
@@ -229,7 +229,7 @@ add_bullet_point(
 add_bullet_point(
     doc,
     "Về Khảo sát Học thuật & Quản lý Mã nguồn",
-    "Hoàn thành tài liệu tổng hợp 5 công trình học thuật IEEE/ACM (literature_survey_notes.md), biên bản góp ý Thầy Tân (bien_ban_gop_y_thay_tan_16_11.md); hợp nhất 4 Pull Request lên nhánh main GitHub repo mrkiss-it/bigdata-traffic-graph-spark-lsh. Tiến độ Tuần 4 hoàn thành 100% mục tiêu đề ra.",
+    "Hoàn thành tài liệu tổng hợp 5 công trình học thuật IEEE/ACM (literature_survey_notes.md), biên bản góp ý Thầy Tân (Biên bản góp ý Thầy Tân 16-11.md); hợp nhất 4 Pull Request lên nhánh main GitHub repo mrkiss-it/bigdata-traffic-graph-spark-lsh. Tiến độ Tuần 4 hoàn thành 100% mục tiêu đề ra.",
 )
 
 # --- 4. Dự kiến công việc tuần tiếp theo ---
@@ -242,7 +242,7 @@ add_bullet_point(
 add_bullet_point(
     doc,
     "Soạn thảo Báo cáo Đồ án (Mở đầu & Chương 1)",
-    "Chấp bút viết toàn văn phần Mở đầu và Chương 1 (Tổng quan, Phân tích 5V Big Data, Khảo sát công trình liên quan & Research Gap) đạt dung lượng 10–12 trang vào Khung_Bao_Cao_Do_An_Phan_Tich_Du_Lieu_Lon.docx.",
+    "Chấp bút viết toàn văn phần Mở đầu và Chương 1 (Tổng quan, Phân tích 5V Big Data, Khảo sát công trình liên quan & Research Gap) đạt dung lượng 10–12 trang vào Khung Báo cáo Đồ án Phân tích dữ liệu lớn.docx.",
 )
 add_bullet_point(
     doc,

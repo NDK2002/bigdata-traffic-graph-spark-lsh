@@ -3,7 +3,7 @@
 **Môn học:** Phân tích Dữ liệu Lớn (*Big Data Analytics*) — Học kỳ 1, Năm học 2026–2027  
 **Nhóm thực hiện:** Nhóm 11 — CITD / Trường Đại học Công nghệ Thông tin, ĐHQG-HCM  
 **Thành viên phụ trách:** Nguyễn Duy Khang (Kỹ sư PySpark & Thuật toán LSH/ANN — MSSV: `26410055`)  
-**Tài liệu tham chiếu:** [draft_mo_dau_va_chuong_1.md](./draft_mo_dau_va_chuong_1.md) | [literature_survey_notes.md](./literature_survey_notes.md) | [parquet_schema_contract.md](../02_pyspark_gigo/parquet_schema_contract.md) | [smoke_test_lsh_faiss.py](../03_benchmarks_similarity/smoke_test_lsh_faiss.py)
+**Tài liệu tham chiếu:** [Bản thảo Mở đầu và Chương 1.md](./Bản%20thảo%20Mở%20đầu%20và%20Chương%201.md) | [literature_survey_notes.md](./literature_survey_notes.md) | [parquet_schema_contract.md](../02_pyspark_gigo/parquet_schema_contract.md) | [smoke_test_lsh_faiss.py](../03_benchmarks_similarity/smoke_test_lsh_faiss.py)
 
 > **Ghi chú biên tập cho Tổng biên tập Chương 2 (`[H9b]`):** Bản thảo gồm hai khối độc lập, nạp vào vị trí **Mục 2.1** (*Kiến trúc Spark & Parquet*) và **Mục 2.4** (*Toán học LSH & FAISS HNSW*) theo cấu trúc 5 mục của Kế hoạch Tuần 6. Số hiệu tài liệu tham khảo `[1]–[5]` giữ nguyên như Chương 1; các tài liệu mới đánh số tiếp từ `[6]` (danh mục ở cuối). Số liệu thực nghiệm chỉ được nêu ở mức minh họa cho lý thuyết; phân tích đầy đủ thuộc Chương 3.
 

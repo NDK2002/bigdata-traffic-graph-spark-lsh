@@ -1,4 +1,4 @@
-"""Nạp toàn văn nội dung học thuật vào Khung_Bao_Cao_Do_An_Phan_Tich_Du_Lieu_Lon.docx.
+"""Nạp toàn văn nội dung học thuật vào Khung Báo cáo Đồ án Phân tích dữ liệu lớn.docx.
 
 Chạy idempotent (có thể chạy lại nhiều lần sau khi bổ sung số liệu Tuần 7):
 - Giữ nguyên trang bìa, cấu trúc section break (sectPr), header/footer và style CITD/UIT.
@@ -21,7 +21,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 
 BASE_DIR = Path(__file__).resolve().parent
-DOCX_PATH = BASE_DIR / "Khung_Bao_Cao_Do_An_Phan_Tich_Du_Lieu_Lon.docx"
+DOCX_PATH = BASE_DIR / "Khung Báo cáo Đồ án Phân tích dữ liệu lớn.docx"
 
 FIG_1_1 = BASE_DIR / "05_report_slides" / "figures" / "fig_1_1_pipeline_architecture.png"
 FIG_2_1 = BASE_DIR / "05_report_slides" / "figures" / "fig_2_1_hang_xanh_gaussian_graph.png"

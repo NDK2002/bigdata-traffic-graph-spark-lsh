@@ -3,7 +3,7 @@
 **Môn học:** Phân tích Dữ liệu Lớn (*Big Data Analytics*) — Học kỳ 1, Năm học 2026–2027  
 **Nhóm thực hiện:** Nhóm 11 — CITD / Trường Đại học Công nghệ Thông tin, ĐHQG-HCM  
 **Thành viên phụ trách:** Trần Hoàng Hôn (Trưởng nhóm / PM & Đồ thị TP.HCM — MSSV: `26410046`)  
-**Tài liệu tham chiếu:** [literature_survey_notes.md](./literature_survey_notes.md) | [extract_hang_xanh_graph.py](../01_data_ingestion/extract_hang_xanh_graph.py) | [De_Cuong_Chi_Tiet_Do_An_Phan_Tich_Du_Lieu_Lon.md](../De_Cuong_Chi_Tiet_Do_An_Phan_Tich_Du_Lieu_Lon.md)
+**Tài liệu tham chiếu:** [literature_survey_notes.md](./literature_survey_notes.md) | [extract_hang_xanh_graph.py](../01_data_ingestion/extract_hang_xanh_graph.py) | [Đề cương chi tiết Đồ án Phân tích dữ liệu lớn.md](../Đề%20cương%20chi%20tiết%20Đồ%20án%20Phân%20tích%20dữ%20liệu%20lớn.md)
 
 ---
 

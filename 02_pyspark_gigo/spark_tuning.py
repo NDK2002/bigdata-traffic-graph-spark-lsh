@@ -63,7 +63,7 @@ FIELDS = ["run_id", "run_started_utc", "dataset", "profile", "rows", "task", "re
 
 
 def tuned_conf(cores: int | None = None) -> dict[str, str]:
-    """Cấu hình bổ sung lên K1_CONF cho một máy local[*]; lý do từng khóa xem huong_dan_toi_uu_spark_va_lat_cat.md."""
+    """Cấu hình bổ sung lên K1_CONF cho một máy local[*]; lý do từng khóa xem Hướng dẫn tối ưu Spark và lát cắt.md."""
     cores = cores or os.cpu_count() or 1
     return {
         # 8 partition cố định (K1) lệch tải khi số lõi không chia hết và mỗi partition quá to cho Window 17M dòng.

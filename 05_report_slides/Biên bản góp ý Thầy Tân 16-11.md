@@ -6,7 +6,7 @@
 > **Giảng viên hướng dẫn:** TS. Hà Minh Tân  
 > **Người ghi biên bản:** Trần Hoàng Hôn (`26410046`) — Trưởng nhóm Nhóm 11  
 > **Thành viên tham dự:** Đủ 4 thành viên (Trần Hoàng Hôn, Nguyễn Duy Khang, Phạm Thành Trung, Vũ Văn Duy)  
-> **Tài liệu trình duyệt:** [De_Cuong_Chi_Tiet_Do_An_Phan_Tich_Du_Lieu_Lon.docx](../De_Cuong_Chi_Tiet_Do_An_Phan_Tich_Du_Lieu_Lon.docx) & Bảng đăng ký đề tài Hàng 33 [Final_Project.xlsx](../../Final_Project.xlsx).
+> **Tài liệu trình duyệt:** [Đề cương chi tiết Đồ án Phân tích dữ liệu lớn.docx](../Đề%20cương%20chi%20tiết%20Đồ%20án%20Phân%20tích%20dữ%20liệu%20lớn.docx) & Bảng đăng ký đề tài Hàng 33 [Final_Project.xlsx](../../Final_Project.xlsx).
 
 ---
 
@@ -49,7 +49,7 @@
   * **TUYỆT ĐỐI KHÔNG** lấy chuỗi thời tiết mưa ngập tại TP.HCM (Open-Meteo) để chạy hồi quy OLS với chuỗi tốc độ xe tại California (`METR-LA` / `PEMS-BAY`). Việc ghép nối chéo địa lý và chéo mốc thời gian là sai lệch phương pháp luận nghiên cứu dữ liệu.
   * Dữ liệu thời tiết TP.HCM và đồ thị Hàng Xanh (`OSMnx`) chỉ được dùng để minh họa **bối cảnh không gian GIS (Case Study TP.HCM)** trên Dashboard, hoặc nếu muốn phân tích tương quan mưa–vận tốc thì phải có dữ liệu giao thông nội địa cùng kỳ quan sát.
 * **Hành động của nhóm:** 
-  * Nhóm đã bổ sung quy định bắt buộc này vào tất cả các tài liệu (`README.md`, `data_sources.md`, `Ke_Hoach_Thuc_Hien_Tuan_4.md`).
+  * Nhóm đã bổ sung quy định bắt buộc này vào tất cả các tài liệu (`README.md`, `data_sources.md`, `Kế hoạch thực hiện Tuần 4.md`).
 
 ### 5. Về Quy cách Báo cáo Đồ án ($\ge 40$ trang)
 * **Kết luận GVHD:**

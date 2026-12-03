@@ -15,7 +15,7 @@
 | faiss-cpu | 1.16.0 | |
 
 Cấu hình Spark chuẩn dùng chung (xem `K1_CONF` và `build_spark()` trong `spark_env_check.py`; cấu hình tinh chỉnh
-cho lát cắt triệu dòng ở `spark_tuning.py`, xem [huong_dan_toi_uu_spark_va_lat_cat.md](huong_dan_toi_uu_spark_va_lat_cat.md)):
+cho lát cắt triệu dòng ở `spark_tuning.py`, xem [Hướng dẫn tối ưu Spark và lát cắt.md](Hướng%20dẫn%20tối%20ưu%20Spark%20và%20lát%20cắt.md)):
 
 ```python
 .config("spark.driver.memory", "4g")                                   # chỉnh theo RAM máy

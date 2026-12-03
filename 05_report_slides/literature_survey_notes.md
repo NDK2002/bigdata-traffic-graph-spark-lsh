@@ -2,7 +2,7 @@
 ## ĐỒ ÁN: PHÂN TÍCH DỮ LIỆU LỚN GIAO THÔNG ĐỒ THỊ BẰNG APACHE SPARK & LSH/ANN
 
 > **Người thực hiện:** Trần Hoàng Hôn (`26410046`) — Trưởng nhóm / PM & Kiến trúc Đồ thị TP.HCM  
-> **Mã công việc:** `[H4]` theo [Ke_Hoach_Thuc_Hien_Tuan_4.md](../Ke_Hoach_Thuc_Hien_Tuan_4.md)  
+> **Mã công việc:** `[H4]` theo [Kế hoạch thực hiện Tuần 4.md](../Kế%20hoạch%20thực%20hiện%20Tuần%204.md)  
 > **Mục đích tài liệu:** Hệ thống hóa 5 công trình học thuật nền tảng chuẩn IEEE/ACM/Elsevier, định dạng BibTeX chuẩn mực, phân tích ưu nhược điểm và xác lập khoảng trống nghiên cứu (*Research Gap*) làm cơ sở lý luận cho **Mở đầu và Chương 1** của Báo cáo đồ án ($\ge 40$ trang).
 
 ---
@@ -172,5 +172,5 @@ Từ việc khảo sát các công trình học thuật tiêu biểu trên, Nhó
 ## IV. ĐÁNH GIÁ SỰ PHÙ HỢP VỚI ĐỀ CƯƠNG VÀ RUBRIC MÔN HỌC
 
 Tài liệu này hoàn tất trọn vẹn yêu cầu công việc **`[H4]`**, cung cấp đầy đủ nội dung để chuyển hóa thành:
-1. **Phần I.1 (Tính cấp thiết & Mục tiêu)** và **Phần I.4 (Tổng quan tình hình nghiên cứu)** trong [Khung_Bao_Cao_Do_An_Phan_Tich_Du_Lieu_Lon.docx](../Khung_Bao_Cao_Do_An_Phan_Tich_Du_Lieu_Lon.docx).
+1. **Phần I.1 (Tính cấp thiết & Mục tiêu)** và **Phần I.4 (Tổng quan tình hình nghiên cứu)** trong [Khung Báo cáo Đồ án Phân tích dữ liệu lớn.docx](../Khung%20Báo%20cáo%20Đồ%20án%20Phân%20tích%20dữ%20liệu%20lớn.docx).
 2. Danh mục tài liệu tham khảo chuẩn mực phục vụ bảo vệ đồ án trước Hội đồng chấm thi.

@@ -1,4 +1,4 @@
-"""Sinh tệp Bao_Cao_Tuan_6_Phan_Tich_Du_Lieu_Lon.docx theo mẫu chuẩn CITD/UIT."""
+"""Sinh tệp Báo cáo Tuần 6 Phân tích dữ liệu lớn.docx theo mẫu chuẩn CITD/UIT."""
 
 from pathlib import Path
 import docx
@@ -6,8 +6,8 @@ from docx.shared import Pt, Inches
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 
 BASE_DIR = Path(__file__).resolve().parent
-TEMPLATE_PATH = BASE_DIR / "Mau_Bao_Cao_Tuan_Phan_Tich_Du_Lieu_Lon.docx"
-OUT_PATH = BASE_DIR / "Bao_Cao_Tuan_6_Phan_Tich_Du_Lieu_Lon.docx"
+TEMPLATE_PATH = BASE_DIR / "Mẫu Báo cáo tuần Phân tích dữ liệu lớn.docx"
+OUT_PATH = BASE_DIR / "Báo cáo Tuần 6 Phân tích dữ liệu lớn.docx"
 
 
 def add_section_header(doc: docx.Document, number_str: str, title_text: str):
@@ -94,7 +94,7 @@ def main():
     add_bullet_point(
         doc,
         "Biên soạn & Tổng biên tập Toàn văn Chương 2 (> 13 trang) vào Báo cáo Word ([K5], [H9b])",
-        "Hoàn thiện bản thảo toán học Spark DAG/Catalyst/Tungsten/Parquet và LSH/HNSW (draft_c2_spark_lsh_math.md), đồng bộ số liệu 20 nút Hàng Xanh (σ = 626,83 m, 343 cặp đường đi), ghép toàn văn 5 mục Chương 2 và khung Chương 3 vào Khung_Bao_Cao_Do_An_Phan_Tich_Du_Lieu_Lon.docx.",
+        "Hoàn thiện bản thảo toán học Spark DAG/Catalyst/Tungsten/Parquet và LSH/HNSW (draft_c2_spark_lsh_math.md), đồng bộ số liệu 20 nút Hàng Xanh (σ = 626,83 m, 343 cặp đường đi), ghép toàn văn 5 mục Chương 2 và khung Chương 3 vào Khung Báo cáo Đồ án Phân tích dữ liệu lớn.docx.",
     )
 
     # --- 2. Phân công thực hiện ---
@@ -107,7 +107,7 @@ def main():
     add_bullet_point(
         doc,
         "Nguyễn Duy Khang (MSSV: 26410055)",
-        "Hoàn thành [K3] smoke_test_lsh_faiss.py, [K4] spark_tuning.py và tài liệu huong_dan_toi_uu_spark_va_lat_cat.md (nâng cấp kịch bản 16 GB RAM ở PR #9), [K5] draft_c2_spark_lsh_math.md (Mục 2.1 & 2.4) và [K6] nhật ký đo sơ bộ knn_lsh_faiss_prelim_log.md.",
+        "Hoàn thành [K3] smoke_test_lsh_faiss.py, [K4] spark_tuning.py và tài liệu Hướng dẫn tối ưu Spark và lát cắt.md (nâng cấp kịch bản 16 GB RAM ở PR #9), [K5] draft_c2_spark_lsh_math.md (Mục 2.1 & 2.4) và [K6] nhật ký đo sơ bộ knn_lsh_faiss_prelim_log.md.",
     )
     add_bullet_point(
         doc,
@@ -140,7 +140,7 @@ def main():
     add_bullet_point(
         doc,
         "Quyển Báo cáo Word Chính thức",
-        "Nạp hoàn chỉnh Phần Mở đầu, Chương 1, Chương 2 (5 mục chuyên sâu kèm các bảng đối chiếu và Hình 1.1, 2.1) và phần dữ liệu/kết quả đã có của Chương 3 vào Khung_Bao_Cao_Do_An_Phan_Tich_Du_Lieu_Lon.docx, đồng bộ Mục lục Word tự động.",
+        "Nạp hoàn chỉnh Phần Mở đầu, Chương 1, Chương 2 (5 mục chuyên sâu kèm các bảng đối chiếu và Hình 1.1, 2.1) và phần dữ liệu/kết quả đã có của Chương 3 vào Khung Báo cáo Đồ án Phân tích dữ liệu lớn.docx, đồng bộ Mục lục Word tự động.",
     )
 
     # --- 4. Khó khăn / Thách thức và Giải pháp ---

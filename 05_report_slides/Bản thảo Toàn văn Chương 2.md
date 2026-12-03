@@ -4,9 +4,9 @@
 > **Tổng biên tập Chương 2 (`[H9b]`):** Trần Hoàng Hôn (`26410046`)  
 > **Đóng góp thành phần:**  
 > • Mục **2.1 & 2.4:** Nguyễn Duy Khang (`26410055`, từ [draft_c2_spark_lsh_math.md](./draft_c2_spark_lsh_math.md) `[K5]`, bổ sung phần IVF/PQ)  
-> • Mục **2.3:** Trần Hoàng Hôn (`26410046`, từ [draft_chuong_2_do_thi_g_v_e_w.md](./draft_chuong_2_do_thi_g_v_e_w.md), đồng bộ 20 nút Hàng Xanh)  
+> • Mục **2.3:** Trần Hoàng Hôn (`26410046`, từ [Bản thảo Chương 2 Đồ thị G V E W.md](./Bản%20thảo%20Chương%202%20Đồ%20thị%20G%20V%20E%20W.md), đồng bộ 20 nút Hàng Xanh)  
 > • Mục **2.2 & 2.5:** Trần Hoàng Hôn (`26410046`) — khung toán học GIGO & OLS (sẵn sàng cập nhật bổ sung thống kê sau làm sạch từ `[T6]`)  
-> **Mục tiêu dung lượng:** $> 13$ trang khi nạp vào [Khung_Bao_Cao_Do_An_Phan_Tich_Du_Lieu_Lon.docx](../Khung_Bao_Cao_Do_An_Phan_Tich_Du_Lieu_Lon.docx).
+> **Mục tiêu dung lượng:** $> 13$ trang khi nạp vào [Khung Báo cáo Đồ án Phân tích dữ liệu lớn.docx](../Khung%20Báo%20cáo%20Đồ%20án%20Phân%20tích%20dữ%20liệu%20lớn.docx).
 
 ---
 
@@ -278,7 +278,7 @@ $$R^2 = 1 - \frac{\sum_{i=1}^n (y_i - \hat{y}_i)^2}{\sum_{i=1}^n (y_i - \bar{y})
 
 ### 2.5.2. Nguyên tắc phương pháp luận: Điều kiện ghép dữ liệu Giao thông – Thời tiết
 
-Theo chỉ đạo phương pháp luận của GVHD TS. Hà Minh Tân tại [biên bản góp ý 16/11](../05_report_slides/bien_ban_gop_y_thay_tan_16_11.md), một mô hình OLS kiểm định tác động mưa–vận tốc chỉ có giá trị khoa học khi thỏa mãn đồng thời **4 điều kiện đồng bộ**:
+Theo chỉ đạo phương pháp luận của GVHD TS. Hà Minh Tân tại [biên bản góp ý 16/11](../05_report_slides/Biên%20bản%20góp%20ý%20Thầy%20Tân%2016-11.md), một mô hình OLS kiểm định tác động mưa–vận tốc chỉ có giá trị khoa học khi thỏa mãn đồng thời **4 điều kiện đồng bộ**:
 1. **Khớp không gian địa lý:** Chuỗi vận tốc và chuỗi khí tượng phải đo tại cùng khu vực hành lang giao thông.
 2. **Khớp kỳ quan sát:** Cùng khoảng ngày–giờ thực tế.
 3. **Đồng bộ nhãn thời gian & múi giờ:** `Open-Meteo` TP.HCM dùng `Asia/Ho_Chi_Minh (UTC+7)` còn `METR-LA`/`PEMS-BAY` dùng nhãn thời gian địa phương California (`TIMESTAMP_NTZ`).

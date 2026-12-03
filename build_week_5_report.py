@@ -5,7 +5,7 @@ from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml.ns import qn
 
 template_path = r"D:\Trí tuệ nhân tạo\HK3\Trí tuệ nhân tạo cho hệ thống nhúng\3. Mẫu Báo cáo tuần x.docx"
-out_path = r"d:\Trí tuệ nhân tạo\HK3\Phân tích dữ liệu lớn\Đồ án\Bao_Cao_Tuan_5_Phan_Tich_Du_Lieu_Lon.docx"
+out_path = r"d:\Trí tuệ nhân tạo\HK3\Phân tích dữ liệu lớn\Đồ án\Báo cáo Tuần 5 Phân tích dữ liệu lớn.docx"
 
 doc = docx.Document(template_path)
 
@@ -150,7 +150,7 @@ add_section_header(doc, "1", "Nội dung công việc trong tuần (Tuần 5: 18
 add_bullet_point(
     doc,
     "Tích hợp Toàn văn Mở đầu & Chương 1 vào Báo cáo Chính thức",
-    "Hoàn thành soạn thảo và nạp toàn văn phần Mở đầu và Chương 1 (dung lượng 10–12 trang) vào file Word chính thức Khung_Bao_Cao_Do_An_Phan_Tich_Du_Lieu_Lon.docx; tích hợp Bảng đối chiếu 1.1 chi tiết giữa 5 công trình học thuật nền tảng IEEE/ACM và đề tài Nhóm 11.",
+    "Hoàn thành soạn thảo và nạp toàn văn phần Mở đầu và Chương 1 (dung lượng 10–12 trang) vào file Word chính thức Khung Báo cáo Đồ án Phân tích dữ liệu lớn.docx; tích hợp Bảng đối chiếu 1.1 chi tiết giữa 5 công trình học thuật nền tảng IEEE/ACM và đề tài Nhóm 11.",
 )
 add_bullet_point(
     doc,
@@ -175,7 +175,7 @@ add_bullet_point(
 add_bullet_point(
     doc,
     "Quản trị Tiến độ Dự án & Điều phối Nhóm",
-    "Tạo GitHub Issue #5 đôn đốc các thành viên hoàn thành và nộp Pull Request trước 23:59 ngày 25/11; đồng bộ tiến độ tuần vào Ke_Hoach_Thuc_Hien_Do_An_Phan_Tich_Du_Lieu_Lon.xlsx và xây dựng kế hoạch chuyển tiếp sang Tuần 6.",
+    "Tạo GitHub Issue #5 đôn đốc các thành viên hoàn thành và nộp Pull Request trước 23:59 ngày 25/11; đồng bộ tiến độ tuần vào Kế hoạch thực hiện Đồ án Phân tích dữ liệu lớn.xlsx và xây dựng kế hoạch chuyển tiếp sang Tuần 6.",
 )
 
 # --- 2. Phân công thực hiện ---
@@ -206,7 +206,7 @@ add_section_header(doc, "3", "Báo cáo quá trình thực hiện (Kết quả �
 add_bullet_point(
     doc,
     "Về Quyển Báo cáo Đồ án & Khung Lý thuyết",
-    "Đã đưa toàn văn Phần Mở đầu, Chương 1 và Bảng đối chiếu 1.1 vào Khung_Bao_Cao_Do_An_Phan_Tich_Du_Lieu_Lon.docx (tổng cộng 213 đoạn văn, 35 tiêu đề chuẩn học thuật); hoàn thành tài liệu chuyên đề lý thuyết đồ thị không gian G=(V, E, W) và ma trận trọng số Gaussian Hàng Xanh tại 05_report_slides/draft_chuong_2_do_thi_g_v_e_w.md sẵn sàng tích hợp vào Chương 2.",
+    "Đã đưa toàn văn Phần Mở đầu, Chương 1 và Bảng đối chiếu 1.1 vào Khung Báo cáo Đồ án Phân tích dữ liệu lớn.docx (tổng cộng 213 đoạn văn, 35 tiêu đề chuẩn học thuật); hoàn thành tài liệu chuyên đề lý thuyết đồ thị không gian G=(V, E, W) và ma trận trọng số Gaussian Hàng Xanh tại 05_report_slides/Bản thảo Chương 2 Đồ thị G V E W.md sẵn sàng tích hợp vào Chương 2.",
 )
 add_bullet_point(
     doc,
@@ -257,7 +257,7 @@ add_bullet_point(
 add_bullet_point(
     doc,
     "Chấp bút Soạn thảo Toàn văn Chương 2 & Mở khung Chương 3",
-    "Viết toàn văn Chương 2 (dung lượng > 13 trang chuyên sâu cơ sở toán học và kiến trúc phân tán) và nạp số liệu thực nghiệm vào Chương 3 của Khung_Bao_Cao_Do_An_Phan_Tich_Du_Lieu_Lon.docx.",
+    "Viết toàn văn Chương 2 (dung lượng > 13 trang chuyên sâu cơ sở toán học và kiến trúc phân tán) và nạp số liệu thực nghiệm vào Chương 3 của Khung Báo cáo Đồ án Phân tích dữ liệu lớn.docx.",
 )
 
 doc.save(out_path)

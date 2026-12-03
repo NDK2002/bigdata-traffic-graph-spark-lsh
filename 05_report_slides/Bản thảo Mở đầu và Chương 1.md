@@ -5,8 +5,8 @@
 > **Tác giả chấp bút:** Trần Hoàng Hôn (`26410046`) — Trưởng nhóm / PM  
 > **Đơn vị đào tạo:** Khoa Mạng máy tính & Truyền thông — Trường Đại học Công nghệ Thông tin (UIT) – ĐHQG-HCM (CITD)  
 > **Giảng viên hướng dẫn:** TS. Hà Minh Tân  
-> **Tài liệu tham chiếu:** [De_Cuong_Chi_Tiet_Do_An_Phan_Tich_Du_Lieu_Lon.md](../De_Cuong_Chi_Tiet_Do_An_Phan_Tich_Du_Lieu_Lon.md) | [literature_survey_notes.md](./literature_survey_notes.md)  
-> **Mục đích:** Cung cấp toàn văn nội dung chuẩn học thuật phục vụ điền vào [Khung_Bao_Cao_Do_An_Phan_Tich_Du_Lieu_Lon.docx](../Khung_Bao_Cao_Do_An_Phan_Tich_Du_Lieu_Lon.docx) (đáp ứng mục tiêu $\ge 40$ trang toàn văn).
+> **Tài liệu tham chiếu:** [Đề cương chi tiết Đồ án Phân tích dữ liệu lớn.md](../Đề%20cương%20chi%20tiết%20Đồ%20án%20Phân%20tích%20dữ%20liệu%20lớn.md) | [literature_survey_notes.md](./literature_survey_notes.md)  
+> **Mục đích:** Cung cấp toàn văn nội dung chuẩn học thuật phục vụ điền vào [Khung Báo cáo Đồ án Phân tích dữ liệu lớn.docx](../Khung%20Báo%20cáo%20Đồ%20án%20Phân%20tích%20dữ%20liệu%20lớn.docx) (đáp ứng mục tiêu $\ge 40$ trang toàn văn).
 
 ---
 

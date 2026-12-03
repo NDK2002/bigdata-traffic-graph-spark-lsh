@@ -25,15 +25,15 @@ Toàn bộ biểu mẫu tuân thủ chuẩn văn bản CITD/UIT và đáp ứng 
 
 | STT | Tệp tài liệu | Mục đích & Chuẩn tham chiếu |
 | :-: | :--- | :--- |
-| 1 | [De_Cuong_Chi_Tiet_Do_An_Phan_Tich_Du_Lieu_Lon.md](De_Cuong_Chi_Tiet_Do_An_Phan_Tich_Du_Lieu_Lon.md) | Thuyết minh Đề cương chi tiết 7 mục + lộ trình `Tuần 4 – Tuần 9` (Markdown). |
-| 2 | [De_Cuong_Chi_Tiet_Do_An_Phan_Tich_Du_Lieu_Lon.docx](De_Cuong_Chi_Tiet_Do_An_Phan_Tich_Du_Lieu_Lon.docx) | Bản Đề cương Word định dạng bảng chuẩn **CITD/UIT** (`Table 0` Quốc hiệu + `Table 1` 8x2) sẵn sàng ký duyệt. |
-| 3 | [Ke_Hoach_Thuc_Hien_Do_An_Phan_Tich_Du_Lieu_Lon.xlsx](Ke_Hoach_Thuc_Hien_Do_An_Phan_Tich_Du_Lieu_Lon.xlsx) | Bảng theo dõi tiến độ `Tuần 4 – Tuần 9` (`11/11 – 20/12/2026`, cột `SV tự đánh giá` / `GV đánh giá`). |
-| - | [Ke_Hoach_Thuc_Hien_Tuan_4.md](Ke_Hoach_Thuc_Hien_Tuan_4.md) \| [Tuan_5.md](Ke_Hoach_Thuc_Hien_Tuan_5.md) \| [Tuan_6.md](Ke_Hoach_Thuc_Hien_Tuan_6.md) \| [Tuan_7.md](Ke_Hoach_Thuc_Hien_Tuan_7.md) | Kế hoạch chi tiết từng tuần: phân công 4 thành viên, ma trận phụ thuộc, sơ đồ Mermaid và checklist DoD. |
-| 4 | [Bao_Cao_Tuan_4_Phan_Tich_Du_Lieu_Lon.docx](Bao_Cao_Tuan_4_Phan_Tich_Du_Lieu_Lon.docx) | Báo cáo tiến độ Tuần 4 chính thức (chuẩn biểu mẫu CITD/UIT, bảng 3 cột). |
-| 5 | [Bao_Cao_Tuan_5_Phan_Tich_Du_Lieu_Lon.docx](Bao_Cao_Tuan_5_Phan_Tich_Du_Lieu_Lon.docx) | Báo cáo tiến độ Tuần 5 chính thức (chuẩn biểu mẫu CITD/UIT, cập nhật nghiệm thu PR #6). |
-| 6 | [Mau_Bao_Cao_Tuan_Phan_Tich_Du_Lieu_Lon.docx](Mau_Bao_Cao_Tuan_Phan_Tich_Du_Lieu_Lon.docx) | Mẫu báo cáo tiến độ tuần chuẩn CITD điền sẵn danh sách 4 thành viên Nhóm 11. |
-| 7 | [Khung_Bao_Cao_Do_An_Phan_Tich_Du_Lieu_Lon.docx](Khung_Bao_Cao_Do_An_Phan_Tich_Du_Lieu_Lon.docx) | Khung quyển Báo cáo Word chuẩn bìa/style CITD, dàn ý **> 40 trang** khớp sheet `YeuCau` (`Mở đầu`, `Ch1 + Gap`, `Ch2 > 13p`, `Ch3 > 13p`, `Kết luận ~2p`, `TLTK`). |
-| 8 | [Khung_Slide_Bao_Cao_Phan_Tich_Du_Lieu_Lon.pptx](Khung_Slide_Bao_Cao_Phan_Tich_Du_Lieu_Lon.pptx) | Bộ khung **26 Slide** (đạt ngưỡng `25–30 slide`) kế thừa theme CITD, phân công đều 4 thành viên phục vụ Video thuyết trình 20–30 phút. |
+| 1 | [Đề cương chi tiết Đồ án Phân tích dữ liệu lớn.md](Đề%20cương%20chi%20tiết%20Đồ%20án%20Phân%20tích%20dữ%20liệu%20lớn.md) | Thuyết minh Đề cương chi tiết 7 mục + lộ trình `Tuần 4 – Tuần 9` (Markdown). |
+| 2 | [Đề cương chi tiết Đồ án Phân tích dữ liệu lớn.docx](Đề%20cương%20chi%20tiết%20Đồ%20án%20Phân%20tích%20dữ%20liệu%20lớn.docx) | Bản Đề cương Word định dạng bảng chuẩn **CITD/UIT** (`Table 0` Quốc hiệu + `Table 1` 8x2) sẵn sàng ký duyệt. |
+| 3 | [Kế hoạch thực hiện Đồ án Phân tích dữ liệu lớn.xlsx](Kế%20hoạch%20thực%20hiện%20Đồ%20án%20Phân%20tích%20dữ%20liệu%20lớn.xlsx) | Bảng theo dõi tiến độ `Tuần 4 – Tuần 9` (`11/11 – 20/12/2026`, cột `SV tự đánh giá` / `GV đánh giá`). |
+| - | [Kế hoạch thực hiện Tuần 4.md](Kế%20hoạch%20thực%20hiện%20Tuần%204.md) \| [Tuần 5.md](Kế%20hoạch%20thực%20hiện%20Tuần%205.md) \| [Tuần 6.md](Kế%20hoạch%20thực%20hiện%20Tuần%206.md) \| [Tuần 7.md](Kế%20hoạch%20thực%20hiện%20Tuần%207.md) | Kế hoạch chi tiết từng tuần: phân công 4 thành viên, ma trận phụ thuộc, sơ đồ Mermaid và checklist DoD. |
+| 4 | [Báo cáo Tuần 4 Phân tích dữ liệu lớn.docx](Báo%20cáo%20Tuần%204%20Phân%20tích%20dữ%20liệu%20lớn.docx) | Báo cáo tiến độ Tuần 4 chính thức (chuẩn biểu mẫu CITD/UIT, bảng 3 cột). |
+| 5 | [Báo cáo Tuần 5 Phân tích dữ liệu lớn.docx](Báo%20cáo%20Tuần%205%20Phân%20tích%20dữ%20liệu%20lớn.docx) | Báo cáo tiến độ Tuần 5 chính thức (chuẩn biểu mẫu CITD/UIT, cập nhật nghiệm thu PR #6). |
+| 6 | [Mẫu Báo cáo tuần Phân tích dữ liệu lớn.docx](Mẫu%20Báo%20cáo%20tuần%20Phân%20tích%20dữ%20liệu%20lớn.docx) | Mẫu báo cáo tiến độ tuần chuẩn CITD điền sẵn danh sách 4 thành viên Nhóm 11. |
+| 7 | [Khung Báo cáo Đồ án Phân tích dữ liệu lớn.docx](Khung%20Báo%20cáo%20Đồ%20án%20Phân%20tích%20dữ%20liệu%20lớn.docx) | Khung quyển Báo cáo Word chuẩn bìa/style CITD, dàn ý **> 40 trang** khớp sheet `YeuCau` (`Mở đầu`, `Ch1 + Gap`, `Ch2 > 13p`, `Ch3 > 13p`, `Kết luận ~2p`, `TLTK`). |
+| 8 | [Khung Slide Báo cáo Phân tích dữ liệu lớn.pptx](Khung%20Slide%20Báo%20cáo%20Phân%20tích%20dữ%20liệu%20lớn.pptx) | Bộ khung **26 Slide** (đạt ngưỡng `25–30 slide`) kế thừa theme CITD, phân công đều 4 thành viên phục vụ Video thuyết trình 20–30 phút. |
 
 ### Cấu trúc Phân hệ Mã nguồn & Tài liệu trên Repository
 
@@ -43,7 +43,7 @@ Toàn bộ biểu mẫu tuân thủ chuẩn văn bản CITD/UIT và đáp ứng 
 | `02_pyspark_gigo/` | Pipeline tiền xử lý PySpark, kiểm tra môi trường (`spark_env_check.py`), Data Contract lưu trữ cột Parquet phân vùng tháng theo chuẩn Snappy, cấu hình Spark tinh chỉnh cho lát cắt $1\text{M} \to 17\text{M}$ dòng (`spark_tuning.py`, `[K4]`). |
 | `03_benchmarks_similarity/` | Khung đo kiểm tài nguyên `benchmark_profiler.py`, benchmark Pandas vs. PySpark $1\text{M} \to 17\text{M}$ dòng (`benchmark_scaling_pandas_vs_spark.py`), vectorizer cửa sổ trượt & đối chứng Exact KNN vs. Spark LSH vs. FAISS HNSW (`smoke_test_lsh_faiss.py`, `[K3]`; `benchmark_knn_lsh_faiss.py`, `[K6]`). |
 | `04_hcm_dashboard/` | Trực quan hóa bản đồ GIS Folium (`build_gis_inspection_map.py`), kiểm chứng thực địa 20 nút Hàng Xanh (`hang_xanh_field_verification.md`), 207 cảm biến METR-LA và ứng dụng **Web Dashboard Streamlit 3 trang** (`app.py`, `views/`). |
-| `05_report_slides/` | Bản thảo học thuật Mở đầu & Chương 1, toàn văn **Chương 2 (`draft_toan_van_chuong_2.md`, $> 13$ trang)**, khung **Chương 3 (`draft_chuong_3_khung_thuc_nghiem.md`)**, sơ đồ hình vẽ `figures/`, biên bản họp GVHD và khảo sát 5 công trình IEEE/ACM. |
+| `05_report_slides/` | Bản thảo học thuật Mở đầu & Chương 1, toàn văn **Chương 2 (`Bản thảo Toàn văn Chương 2.md`, $> 13$ trang)**, khung **Chương 3 (`Bản thảo Chương 3 Khung thực nghiệm.md`)**, sơ đồ hình vẽ `figures/`, biên bản họp GVHD và khảo sát 5 công trình IEEE/ACM. |
 
 ---
 
