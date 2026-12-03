@@ -29,6 +29,8 @@ FIG_3_1 = BASE_DIR / "05_report_slides" / "figures" / "fig_3_1_gigo_and_weather_
 FIG_3_2 = BASE_DIR / "03_benchmarks_similarity" / "figures" / "benchmark_pems_bay_wall_time.png"
 FIG_3_3 = BASE_DIR / "03_benchmarks_similarity" / "figures" / "benchmark_pems_bay_peak_ram.png"
 FIG_3_4 = BASE_DIR / "03_benchmarks_similarity" / "figures" / "benchmark_pems_bay_speedup.png"
+FIG_3_5 = BASE_DIR / "05_report_slides" / "figures" / "fig_3_5_spark_tuning_scaling.png"
+FIG_3_6 = BASE_DIR / "05_report_slides" / "figures" / "fig_3_6_knn_lsh_faiss_tradeoff.png"
 
 
 def set_cell_borders(cell, color="94A3B8", sz="4"):
@@ -397,28 +399,108 @@ def build_report():
     # D. CHƯƠNG 1. TỔNG QUAN BÀI TOÁN & CÁC CÔNG NGHỆ LIÊN QUAN
     # ==========================================================================
     b1 = SectionBuilder(doc, anchor_c1)
+    b1.add_p(
+        "Chương 1 trình bày bức tranh tổng quan về bài toán xử lý dữ liệu lớn trong Hệ thống Giao thông Thông minh (ITS), phân tích bản chất 5 đặc trưng Big Data của chuỗi thời gian giao thông gắn trên cấu trúc đồ thị không–thời gian, mô tả kiến trúc hệ thống độc lập của Nhóm 11, tổng hợp khảo sát 5 công trình học thuật nền tảng chuẩn IEEE/ACM/Elsevier và xác lập 3 khoảng trống nghiên cứu (Research Gap) mà đề tài giải quyết."
+    )
+
     b1.add_heading("Bối cảnh Giao thông Thông minh & Đặc trưng 5V Big Data", level=2)
     b1.add_p(
-        "Trong các đô thị thông minh, dữ liệu cảm biến giao thông hội tụ trọn vẹn 5 đặc trưng kinh điển của Dữ liệu lớn (5V Big Data):"
+        "Trong các siêu đô thị hiện đại, hạ tầng giao thông đường bộ không chỉ là bài toán điều tiết vật lý mà đã trở thành bài toán khai thác hệ thống thông tin phức hợp. Mạng lưới cảm biến vòng từ (inductive loop detectors), camera nhận dạng và thiết bị định vị GPS hành trình thu nhận liên tục vận tốc trung bình, lưu lượng và mật độ dòng xe tại hàng trăm nút giao theo chu kỳ 5 phút/lần. Khối dữ liệu này hội tụ đầy đủ 5 đặc trưng kinh điển của Dữ liệu lớn (5V Big Data):"
     )
-    b1.add_bullet("Volume (Dung lượng lớn)", "METR-LA gồm 207 cảm biến × 34.272 mốc thời gian = 7.094.304 bản ghi; PEMS-BAY gồm 325 cảm biến × 52.116 mốc = 16.937.700 bản ghi. Quy mô gần 24 triệu điểm dữ liệu vượt ngưỡng thao tác thoải mái của khung dữ liệu đơn máy.")
-    b1.add_bullet("Velocity (Tốc độ cập nhật & Xử lý)", "Dữ liệu phát sinh liên tục mỗi 5 phút, đòi hỏi khả năng tính toán cửa sổ trượt 60 phút và truy vấn trạng thái kẹt xe lịch sử tương đồng ở độ trễ mili-giây.")
-    b1.add_bullet("Variety (Đa dạng nguồn & Cấu trúc)", "Kết hợp dữ liệu chuỗi thời gian đa biến (CSV/Parquet), dữ liệu cấu trúc đồ thị có hướng G = (V, E, W) (GraphML, ma trận kề Gaussian), và dữ liệu bán cấu trúc JSON REST API từ Open-Meteo.")
-    b1.add_bullet("Veracity (Tính chân thực & GIGO)", "Kiểm toán thực tế trên METR-LA phát hiện 575.302 ô giá trị 0.0 (chiếm 8,11%), còn PEMS-BAY ghi nhận 521 ô 0.0 và 868 ngoại lai vật lý (> 80 mph). Làm sạch GIGO là điều kiện tiên quyết trước khi tính khoảng cách vector.")
-    b1.add_bullet("Value (Giá trị khoa học & Thực tiễn)", "Giải phóng bài toán tràn RAM bằng PySpark/Parquet, giảm độ trễ tìm kiếm tương đồng hàng chục lần nhờ FAISS HNSW và minh họa điều phối trực quan tại nút giao Hàng Xanh, TP.HCM.")
+    b1.add_bullet(
+        "Volume (Dung lượng lớn)",
+        "Hai tập benchmark chuẩn quốc tế trong đồ án gồm METR-LA (207 cảm biến × 34.272 mốc thời gian = 7.094.304 bản ghi trong 4 tháng) và PEMS-BAY (325 cảm biến × 52.116 mốc = 16.937.700 bản ghi trong 6 tháng). Tổng khối lượng 24.032.004 bản ghi ở dạng bảng dài vượt quá vùng thao tác an toàn của các công cụ đơn máy khi thực hiện xoay trục, nhóm đa chiều và tính cửa sổ trượt.",
+    )
+    b1.add_bullet(
+        "Velocity (Tốc độ cập nhật & Yêu cầu trễ thấp)",
+        "Dữ liệu được sinh ra đều đặn mỗi 5 phút (12 bước/giờ). Hệ thống điều phối ITS đòi hỏi vừa xử lý được các lô dữ liệu tích lũy hàng chục triệu dòng, vừa truy vấn tìm kiếm trạng thái kẹt xe lịch sử tương đồng trên cửa sổ trượt 60 phút trong thời gian dưới 1 mili-giây.",
+    )
+    b1.add_bullet(
+        "Variety (Đa dạng nguồn & Cấu trúc dữ liệu)",
+        "Đồ án dung hợp 4 dạng dữ liệu khác nhau: (i) bảng chuỗi thời gian vận tốc đa biến (CSV wide → Parquet long-format phân vùng); (ii) cấu trúc đồ thị có hướng G = (V, E, W) (GraphML, danh sách nút/cạnh OSMnx, ma trận trọng số Gaussian); (iii) dữ liệu bán cấu trúc JSON REST API khí tượng (Open-Meteo); và (iv) chỉ mục vector dày đặc trong không gian R¹².",
+    )
+    b1.add_bullet(
+        "Veracity (Tính chân thực & Nguyên lý GIGO)",
+        "Dữ liệu cảm biến thực địa chịu ảnh hưởng nặng bởi lỗi mất nguồn, đứt truyền dẫn hoặc sai số thiết bị. Kiểm toán sơ bộ của nhóm phát hiện METR-LA chứa tới 575.302 ô giá trị 0.0 (8,11% tổng số ô) — tín hiệu mất kết nối chứ không phải vận tốc thật — trong khi PEMS-BAY ghi nhận 521 ô 0.0 và 868 ngoại lai vật lý (> 80 mph). Theo nguyên lý GIGO, nếu bỏ qua kiểm toán và nội suy đúng quy cách, toàn bộ vector cửa sổ trượt và khoảng cách Euclid sẽ bị bóp méo.",
+    )
+    b1.add_bullet(
+        "Value (Giá trị khoa học & Thực tiễn)",
+        "Thông qua kết hợp PySpark/Parquet, tìm kiếm láng giềng gần đúng (LSH/ANN) và trực quan hóa đồ thị thực địa Ngã tư Hàng Xanh (TP.HCM), hệ thống giúp định lượng ngưỡng đảo chiều quy mô từ đơn máy sang phân tán, rút ngắn độ trễ tìm kiếm hàng chục lần và cung cấp công cụ GIS trực quan cho quản lý đô thị.",
+    )
+
+    b1.add_table(
+        "Bảng 1.1: Tổng hợp đặc trưng 5V và thông số kỹ thuật 4 nguồn dữ liệu thực nghiệm",
+        ["Nguồn dữ liệu", "Vai trò trong 5V", "Quy mô & Tần suất", "Đặc điểm cấu trúc / Chất lượng"],
+        [
+            ["METR-LA (Zenodo 5146275)", "Volume, Velocity, Veracity", "207 nút · 34.272 mốc (5 phút) · 7.094.304 dòng", "CSV 69,4 MB → Parquet 9,8 MB (7,1×); 8,11% giá trị 0.0 (mất tín hiệu)"],
+            ["PEMS-BAY (Zenodo 5146275)", "Volume, Velocity, Veracity", "325 nút · 52.116 mốc (5 phút) · 16.937.700 dòng", "CSV 81,7 MB → Parquet 25,4 MB (3,2×); sạch 99,99%, 868 ngoại lai > 80 mph, 1 giờ khuyết DST"],
+            ["Đồ thị Hàng Xanh (OSMnx)", "Variety, Value", "20 nút (HX_01–HX_20) · 37 cung đường (12,71 km)", "Đồ thị có hướng UTM 48N, 9 cung một chiều, σ = 626,83 m, ma trận Gaussian 33,8% khác 0"],
+            ["Khí tượng Open-Meteo", "Variety, Velocity, Value", "90 ngày (16/08–13/11/2026) · 2.160 giờ", "JSON REST API 4 biến mưa/nhiệt độ/ẩm/gió; 898 giờ có mưa (41,6%), bối cảnh GIS TP.HCM"],
+        ],
+        [1.45, 1.15, 1.65, 2.05],
+        font_pt=8.5,
+    )
+
+    b1.add_heading("Kiến trúc Tổng thể Pipeline Big Data Độc lập", level=2)
+    b1.add_p(
+        "Để đáp ứng yêu cầu vừa xử lý hàng chục triệu bản ghi phân tán vừa hỗ trợ tìm kiếm vector độ trễ thấp và trực quan hóa đô thị TP.HCM, Nhóm 11 thiết kế kiến trúc hệ thống gồm 3 tầng liên hoàn như minh họa ở Hình 1.1:"
+    )
+    b1.add_bullet(
+        "Tầng 1 — Thu thập và Chuẩn hóa Đa nguồn (Data Ingestion)",
+        "Tách biệt rõ nguồn benchmark quy mô lớn (METR-LA, PEMS-BAY từ Zenodo) và nguồn Case Study TP.HCM (OSMnx trích xuất bán kính 1.000 m quanh Ngã tư Hàng Xanh; Open-Meteo lấy chuỗi thời tiết 90 ngày theo múi giờ Asia/Ho_Chi_Minh). Dữ liệu giao thông được chuyển đổi sang Parquet không nén partition để kiểm thử cục bộ ([T1]) và Parquet long-format phân vùng theo year_month nén Snappy theo Data Contract ([K2]).",
+    )
+    b1.add_bullet(
+        "Tầng 2 — Tiền xử lý Phân tán GIGO & Vector hóa trên Apache Spark",
+        "Thực thi hoàn toàn bằng Spark SQL DataFrame API và Window Functions: kiểm toán tỷ lệ zero sentinel/NaN/ngoại lai vật lý/IQR ([T3]), làm sạch GIGO bằng nội suy tuyến tính có chặn bảo toàn lưới 5 phút ([T4]/[T5]), sau đó tạo vector cửa sổ trượt 12 bước (60 phút, R¹²) và xuất qua Parquet trung gian ([K3]/[K4]) tránh quá tải heap JVM.",
+    )
+    b1.add_bullet(
+        "Tầng 3 — Hai nhánh Thực nghiệm Đối chứng & Trực quan hóa (3A & 3B)",
+        "Nhánh 3A đo kiểm tài nguyên cô lập (Wall-clock Time, Peak RAM, Speedup) giữa Pandas vs. PySpark qua các lát cắt 1M → 17M dòng ([D1]/[D3]) và đối chứng thuật toán tìm kiếm tương đồng Exact KNN vs. Spark BRP-LSH vs. FAISS HNSW ([K6]). Nhánh 3B kiểm chứng GIS 15 tiêu chí đồ thị Hàng Xanh, đối chiếu thực địa 9 cung một chiều ([D2]/[H9]), tích hợp bối cảnh khí tượng Open-Meteo và hiển thị toàn bộ trên Web Dashboard Streamlit/Folium ([D4]) với nguyên tắc tuyệt đối không hồi quy OLS chéo địa lý.",
+    )
 
     b1.add_figure(FIG_1_1, "Hình 1.1: Kiến trúc tổng thể Pipeline xử lý dữ liệu lớn giao thông đồ thị không–thời gian", width_in=6.1)
 
+    b1.add_table(
+        "Bảng 1.2: Ánh xạ các phân hệ kiến trúc trên kho lưu trữ mã nguồn Nhóm 11",
+        ["Thư mục", "Thành phần & Kịch bản chính", "Vai trò trong Pipeline", "Thành viên phụ trách chính"],
+        [
+            ["01_data_ingestion/", "Tải Zenodo, trích xuất đồ thị Hàng Xanh, API Open-Meteo, kiểm toán GIGO", "Tầng 1 — Data Ingestion & Audit", "Phạm Thành Trung & Trần Hoàng Hôn"],
+            ["02_pyspark_gigo/", "spark_env_check.py, Data Contract Parquet [K2], spark_tuning.py [K4], GIGO", "Tầng 2 — Spark Storage & Preprocessing", "Nguyễn Duy Khang & Phạm Thành Trung"],
+            ["03_benchmarks_similarity/", "benchmark_profiler.py, Pandas vs. Spark 1M–17M, KNN vs. LSH vs. FAISS", "Tầng 3A — Benchmarking & ANN Search", "Vũ Văn Duy & Nguyễn Duy Khang"],
+            ["04_hcm_dashboard/", "build_gis_inspection_map.py, kiểm chứng thực địa, Streamlit Multi-page App", "Tầng 3B — GIS TP.HCM & Web Dashboard", "Vũ Văn Duy & Trần Hoàng Hôn"],
+            ["05_report_slides/", "Bản thảo học thuật Chương 1–3, khảo sát IEEE/ACM, biểu đồ phân tích", "Hồ sơ học thuật & Sản phẩm báo cáo", "Trần Hoàng Hôn (+ cả nhóm)"],
+        ],
+        [1.35, 2.25, 1.45, 1.25],
+        font_pt=8.3,
+    )
+
     b1.add_heading("Khảo sát Nghiên cứu & Công nghệ Liên quan (Trích dẫn Chuẩn IEEE/ACM)", level=2)
-    b1.add_p("Đề tài khảo sát 5 công trình học thuật nền tảng đại diện cho bốn trụ cột kiến trúc của hệ thống:")
-    b1.add_bullet("Chuẩn hóa dữ liệu đồ thị giao thông — Li et al. (2018) [1]", "Công trình DCRNN tại ICLR 2018 thiết lập chuẩn biểu diễn mạng đường bộ thành đồ thị có hướng G = (V, E, W) với ma trận trọng số Gaussian và công bố hai tập benchmark chuẩn METR-LA và PEMS-BAY.")
-    b1.add_bullet("Điện toán phân tán trong bộ nhớ — Zaharia et al. (2016) [2]", "Bài báo kinh điển trên Communications of the ACM chứng minh mô hình RDD/DataFrame DAG và tính toán trong bộ nhớ của Apache Spark khắc phục nút thắt ghi đĩa lặp của MapReduce.")
-    b1.add_bullet("Tìm kiếm láng giềng gần đúng bằng hàm băm — Indyk & Motwani (1998) [3]", "Định lý LSH (STOC 1998) đặt nền tảng lý thuyết giảm độ phức tạp truy vấn láng giềng từ tuyến tính xuống dưới tuyến tính thông qua họ hàm băm (r1, r2, p1, p2)-sensitive.")
-    b1.add_bullet("Tìm kiếm tương đồng vector quy mô lớn — Johnson et al. (2021) [4]", "Công trình FAISS trên IEEE Transactions on Big Data tối ưu tìm kiếm vector quy mô tỷ phần tử qua IVF-PQ, HNSW và tập lệnh SIMD/GPU.")
-    b1.add_bullet("Mô hình hóa đồ thị đô thị từ OpenStreetMap — Boeing (2017) [5]", "Thư viện OSMnx tự động trích xuất và rút gọn topo mạng đường bộ thành đồ thị có hướng có thuộc tính mét thực tế, phục vụ Case Study cụm Hàng Xanh.")
+    b1.add_p(
+        "Nhằm xây dựng cơ sở lý luận vững chắc và tránh lặp lại các hạn chế của công trình đi trước, đề tài khảo sát sâu 5 công trình học thuật và công nghệ nền tảng đại diện cho bốn trụ cột kiến trúc của hệ thống:"
+    )
+    b1.add_bullet(
+        "1. Chuẩn hóa dữ liệu đồ thị giao thông không–thời gian — Li et al. (ICLR 2018) [1]",
+        "Trong công trình Diffusion Convolutional Recurrent Neural Network: Data-Driven Traffic Forecasting, Li và cộng sự đặt nền móng biểu diễn mạng lưới đường bộ thành đồ thị có hướng G = (V, E, W), trong đó trọng số liên thông được xác định qua hàm nhân Gaussian trên khoảng cách ngắn nhất mạng lưới. Nhóm tác giả cũng công bố hai bộ benchmark chuẩn quốc tế METR-LA (207 cảm biến) và PEMS-BAY (325 cảm biến). Tuy nhiên, công trình lưu dữ liệu ở định dạng nhị phân HDF5/Pickle phục vụ huấn luyện GPU đơn máy, thiếu cơ chế phân vùng lưu trữ cột cho xử lý phân tán và chưa đánh giá bài toán tìm kiếm láng giềng trạng thái ùn tắc ở quy mô hàng chục triệu vector.",
+    )
+    b1.add_bullet(
+        "2. Điện toán phân tán trong bộ nhớ — Zaharia et al. (Communications of the ACM, 2016) [2]",
+        "Bài báo kinh điển Apache Spark: A Unified Engine for Big Data Processing chứng minh ưu thế vượt trội của trừu tượng RDD (Resilient Distributed Datasets), đồ thị thực thi DAG, đánh giá lười (lazy evaluation) và bộ tối ưu hóa truy vấn Catalyst (kèm động cơ sinh mã Tungsten) so với mô hình Hadoop MapReduce ghi đĩa cứng liên tục sau mỗi pha Map/Reduce. Công trình cung cấp nền tảng hạ tầng giúp Nhóm 11 thiết kế pipeline PySpark 3.5 + Apache Parquet nén Snappy, khắc phục triệt để hiện tượng tràn RAM đơn máy trên các phép toán cửa sổ trượt 1M–17M dòng.",
+    )
+    b1.add_bullet(
+        "3. Lý thuyết băm nhạy cảm vị trí — Indyk & Motwani (ACM STOC 1998) [3]",
+        "Indyk và Motwani đề xuất họ hàm băm (r₁, r₂, p₁, p₂)-sensitive để phá vỡ 'lời nguyền số chiều' trong bài toán tìm kiếm láng giềng gần nhất gần đúng. Bằng cơ chế khuếch đại AND/OR trên các bảng băm độc lập, LSH giúp giảm độ phức tạp truy vấn từ tuyến tính O(N·d) xuống dưới tuyến tính O(d·N^ρ) với cận xác suất đảm bảo. Đề tài kế thừa nền tảng này để kiểm chứng giới hạn thực tế của cài đặt BucketedRandomProjectionLSH (chỉ có khuếch đại OR) trong thư viện Spark MLlib trên không gian cửa sổ trượt 12 chiều.",
+    )
+    b1.add_bullet(
+        "4. Tìm kiếm tương đồng vector hiệu năng cao — Johnson, Douze & Jégou (IEEE TBD 2021) [4]",
+        "Công trình Billion-Scale Similarity Search with GPUs giới thiệu thư viện FAISS với các cấu trúc lập chỉ mục tối ưu bộ nhớ và phần cứng SIMD/AVX2/GPU gồm IndexFlatL2, Inverted File kết hợp Product Quantization (IVF-PQ) và đồ thị thế giới nhỏ phân cấp (HNSW — Malkov & Yashunin [14]). Trong đồ án, FAISS vừa đóng vai trò chuẩn đối chứng vàng (sau khi khắc phục sai số triệt tiêu float32 bằng tinh lọc float64), vừa cung cấp động cơ HNSW đạt độ trễ dưới 0,2 ms trên quy mô hàng triệu vector.",
+    )
+    b1.add_bullet(
+        "5. Mô hình hóa đồ thị đường bộ đô thị — Boeing (Elsevier CEUS 2017) [5]",
+        "Thư viện OSMnx của Geoff Boeing cho phép tải tự động mạng lưới đường bộ từ OpenStreetMap dưới dạng MultiDiGraph của NetworkX, bảo toàn hình học phẳng (hệ chiếu UTM), thuộc tính chiều dài, cấp đường và chiều lưu thông một chiều/hai chiều, đồng thời hỗ trợ đơn giản hóa topo giao lộ. Tuy nhiên, đồ thị OSMnx là cấu trúc tĩnh; Nhóm 11 mở rộng bằng cách kết hợp đồ thị thực địa cụm Ngã tư Hàng Xanh (20 nút, 37 cạnh) với chuỗi thời tiết động từ Open-Meteo trên Dashboard GIS tương tác.",
+    )
 
     b1.add_table(
-        "Bảng 1.1: Tổng hợp so sánh các công trình nghiên cứu liên quan & Khoảng trống nghiên cứu",
+        "Bảng 1.3: Tổng hợp so sánh các công trình nghiên cứu liên quan & Khoảng trống nghiên cứu",
         ["Tiêu chí đối chiếu", "Li et al. (2018) [1]", "Zaharia et al. (2016) [2]", "Indyk & Motwani [3]", "Johnson et al. (2021) [4]", "Boeing (2017) [5]", "Đề tài Nhóm 11 (2026)"],
         [
             ["Trọng tâm", "Dự báo DCRNN", "Hạ tầng Spark", "Lý thuyết LSH", "Chỉ mục FAISS", "Đồ thị OSMnx", "Pipeline Big Data + LSH/ANN + TP.HCM"],
@@ -429,16 +511,42 @@ def build_report():
             ["Thực địa VN", "Không (Mỹ)", "Không", "Không", "Không", "Không", "Case Study Ngã tư Hàng Xanh"],
         ],
         [0.95, 0.85, 0.85, 0.85, 0.90, 0.80, 1.10],
-        font_pt=8.5,
+        font_pt=8.4,
     )
 
     b1.add_heading("Khoảng trống Nghiên cứu (Research Gap) & Mục tiêu Đề tài", level=2)
-    b1.add_bullet("Khoảng trống 1 — Giới hạn mở rộng của công cụ đơn máy", "Các quy trình xử lý METR-LA/PEMS-BAY bằng Pandas thiếu tầng lưu trữ cột phân vùng và dễ sập OOM ở các phép toán cửa sổ trượt quy mô hàng chục triệu dòng. Đề tài chuẩn hóa Data Contract Parquet Snappy (giảm 7,1× cho METR-LA và 3,2× cho PEMS-BAY) kết hợp PySpark.")
-    b1.add_bullet("Khoảng trống 2 — Thiếu đối chứng định lượng giữa LSH phân tán và ANN trên chuỗi thời gian", "Chưa có phép so sánh có hệ thống giữa Exact KNN, Spark BRP-LSH và FAISS HNSW trên vector cửa sổ trượt giao thông. Đề tài đánh giá đầy đủ Recall@10, Latency (ms), tỷ lệ ứng viên và dung lượng chỉ mục.")
-    b1.add_bullet("Khoảng trống 3 — Thiếu liên hệ đồ thị đô thị Việt Nam đúng phương pháp luận", "Đề tài trích xuất đồ thị thực địa 20 nút / 37 cạnh tại Ngã tư Hàng Xanh kết hợp bối cảnh mưa Open-Meteo trên Dashboard, đồng thời cách ly tuyệt đối không chạy hồi quy OLS chéo với dữ liệu California.")
+    b1.add_p(
+        "Đối chiếu ma trận khảo sát ở Bảng 1.3 cho thấy ba khoảng trống thực tiễn và học thuật rõ rệt mà đề tài tập trung giải quyết:"
+    )
+    b1.add_bullet(
+        "Khoảng trống 1 — Thiếu chuẩn hóa tầng dữ liệu lớn và kiểm chứng điểm gãy OOM đơn máy",
+        "Đa số bài toán khai phá METR-LA/PEMS-BAY hiện nay nạp trực tiếp CSV/HDF5 vào Pandas hoặc NumPy, bỏ qua bước phân vùng cột Parquet và thiếu phép đo định lượng chính xác ngưỡng tràn bộ nhớ ở quy mô chục triệu bản ghi. Đề tài thiết kế Data Contract 6 cột (TIMESTAMP_NTZ), nén Snappy giảm 3,2×–7,1× dung lượng và xây dựng module benchmark_profiler.py đo cô lập điểm đảo chiều quy mô.",
+    )
+    b1.add_bullet(
+        "Khoảng trống 2 — Thiếu đối chứng thực nghiệm LSH phân tán vs. ANN đồ thị trên chuỗi thời gian giao thông",
+        "Chưa có đối chiếu có hệ thống giải thích vì sao Spark BucketedRandomProjectionLSH bộc lộ giới hạn trên vector 12 chiều (chỉ dùng khuếch đại OR, chi phí job theo từng truy vấn) khi đặt cạnh FAISS HNSW và Exact KNN. Đề tài đo đầy đủ bộ ba Recall@10, Query Latency (mean/p50/p95), tỷ lệ ứng viên và Index RAM, đồng thời xử lý triệt tiêu số học float32.",
+    )
+    b1.add_bullet(
+        "Khoảng trống 3 — Thiếu chuyển giao bài toán đồ thị giao thông gắn bối cảnh TP.HCM đúng phương pháp luận",
+        "Nhiều đề tài minh họa tại Việt Nam mắc lỗi ghép chéo dữ liệu thời tiết địa phương với chuỗi tốc độ cảm biến ở nước ngoài để chạy hồi quy OLS. Nhóm 11 trích xuất thực địa đồ thị Hàng Xanh (20 nút, 37 cạnh) kết hợp 90 ngày mưa Open-Meteo lên Web Dashboard GIS, nhưng tuân thủ nghiêm ngặt quy tắc đồng bộ không–thời gian: tuyệt đối không chạy OLS chéo vùng.",
+    )
+
+    b1.add_table(
+        "Bảng 1.4: Ma trận ánh xạ Khoảng trống nghiên cứu — Giải pháp kỹ thuật — Chỉ tiêu nghiệm thu",
+        ["Khoảng trống (Gap)", "Giải pháp kỹ thuật trong Đề tài", "Chỉ tiêu định lượng / Sản phẩm kiểm chứng"],
+        [
+            ["Gap 1: Tràn RAM đơn máy & nhiễu GIGO", "Parquet phân vùng year_month + PySpark Window GIGO + Parquet trung gian", "Nén đĩa 3,2×–7,1×; PySpark ổn định tại 16,94M dòng khi Pandas mem_limit"],
+            ["Gap 2: Nghẽn tìm kiếm Exact KNN O(N·d)", "Đối chứng Exact KNN (fp64) vs. Spark BRP-LSH vs. FAISS HNSW (M=32)", "FAISS HNSW trễ ~0,15 ms (nhanh 35×), Recall@10 ≥ 0,98, quét 0,10% ứng viên"],
+            ["Gap 3: Thiếu kiểm chứng TP.HCM & chuẩn OLS", "Đồ thị OSMnx Hàng Xanh + Open-Meteo + Web Dashboard Streamlit/Folium", "14/15 tiêu chí GIS PASS (0 FAIL), 9 cung một chiều khớp thực địa, cách ly OLS"],
+        ],
+        [1.75, 2.25, 2.30],
+        font_pt=8.4,
+    )
 
     b1.add_heading("Bố cục Quyển Báo cáo", level=2)
-    b1.add_p("Báo cáo được tổ chức thành Phần Mở đầu, 3 Chương nội dung (Chương 1 Tổng quan, Chương 2 Phương pháp > 13 trang, Chương 3 Thực nghiệm & Đánh giá > 13 trang), Kết luận & Hướng phát triển, và Danh mục Tài liệu tham khảo chuẩn IEEE.")
+    b1.add_p(
+        "Quyển báo cáo được trình bày thành Phần Mở đầu, 3 Chương nội dung chính và Phần Kết luận tuân thủ chuẩn trình bày CITD/UIT (> 40 trang): Chương 1 tổng quan bài toán 5V, kiến trúc 3 tầng, khảo sát 5 công trình IEEE/ACM và xác lập 3 Research Gap; Chương 2 (> 13 trang) trình bày chuyên sâu cơ sở lý thuyết Spark/Parquet, toán học GIGO, mô hình đồ thị G = (V, E, W), thuật toán LSH/IVF-PQ/HNSW và hồi quy OLS; Chương 3 (> 13 trang) trình bày dữ liệu, tinh chỉnh Spark và kết quả đối chứng 4 kịch bản thực nghiệm; cuối cùng là Kết luận & Hướng phát triển (~2 trang) cùng Danh mục Tài liệu tham khảo chuẩn IEEE."
+    )
 
     # ==========================================================================
     # E. CHƯƠNG 2. PHƯƠNG PHÁP ÁP DỤNG CHO BÀI TOÁN (> 13 TRANG)
@@ -721,70 +829,163 @@ def build_report():
     )
 
     # ==========================================================================
-    # F. CHƯƠNG 3. TRIỂN KHAI HỆ THỐNG, THỰC NGHIỆM & ĐÁNH GIÁ
+    # F. CHƯƠNG 3. TRIỂN KHAI HỆ THỐNG, THỰC NGHIỆM & ĐÁNH GIÁ (> 13 TRANG)
     # ==========================================================================
     b3 = SectionBuilder(doc, anchor_c3)
     b3.add_p(
-        "Chương 3 trình bày chi tiết dữ liệu thực nghiệm, hạ tầng tính toán và kết quả kiểm chứng bốn kịch bản cốt lõi của đề tài. Các số liệu dưới đây được tổng hợp trực tiếp từ kết quả chạy thực nghiệm đã nghiệm thu trên nhánh main (PR #1–#4, PR #6–#9); riêng hai hạng mục đối chứng sau làm sạch GIGO ([T4]/[T5]) và mẻ chạy stride=1 quy mô 6,28M–16,92M vector ([K6]) được bố trí sẵn khung bảng để hoàn tất đồng bộ trong Tuần 7."
+        "Chương 3 trình bày chi tiết quy mô dữ liệu đa nguồn, kiểm định hạ tầng thực thi, quá trình tinh chỉnh Spark Tuning và kết quả đánh giá bốn kịch bản thực nghiệm cốt lõi của đề tài. Toàn bộ số liệu dưới đây được tổng hợp trực tiếp từ các tệp CSV và nhật ký đã nghiệm thu trên nhánh main (PR #1–#4, PR #6–#9); riêng hai hạng mục kiểm chứng phân phối sau làm sạch GIGO ([T4]/[T5]) và mẻ đo chính thức stride = 1 quy mô 6,28M–16,92M vector ([K7]) được giữ khung đối chiếu sẵn sàng cho Tuần 7."
     )
 
+    # --- 3.1 ---
     b3.add_heading("Mô tả Dữ liệu Đa nguồn & Hạ tầng Triển khai", level=2)
-    b3.add_p(
-        "Hệ thống vận hành bốn nguồn dữ liệu chuẩn hóa gồm: METR-LA (7.094.304 dòng, 207 cảm biến, 03–06/2012, nén Parquet 7,1× từ 69,4 MB xuống 9,8 MB), PEMS-BAY (16.937.700 dòng, 325 cảm biến, 01–06/2017, nén Parquet 3,2× từ 81,7 MB xuống 25,4 MB), đồ thị OSMnx Ngã tư Hàng Xanh (20 nút, 37 cạnh, σ = 626,83 m) và dữ liệu khí tượng Open-Meteo (90 ngày từ 16/08 đến 13/11/2026, 2.160 bản ghi theo giờ)."
-    )
 
-    b3.add_heading("Cấu hình môi trường PySpark, FAISS và Tinh chỉnh Spark Tuning", level=3)
+    b3.add_heading("Tổng hợp quy mô và chuẩn hóa lưu trữ 4 nguồn dữ liệu", level=3)
     b3.add_p(
-        "Môi trường tính toán chuẩn (6/6 PASS qua spark_env_check.py) gồm Python 3.10–3.12, OpenJDK 17, PySpark 3.5.9, PyArrow 25.0.1–26.0.1, Pandas 2.3.x và FAISS CPU 1.16.0. Các thí nghiệm thực thi trên hai máy: (a) nút benchmark Pandas vs. PySpark (aarch64, 4 CPU logic, 3,82 GB RAM) và (b) máy ảo thí nghiệm Ubuntu 24.04 (6 vCPU, 7,75 GiB RAM cho mẻ tuning/sơ bộ; nâng cấp lên 16 GB RAM cho mẻ Tuần 7). Kết quả tinh chỉnh cấu hình Spark (spark_tuning.py, Run 4f0bc93b trên 16.937.700 dòng PEMS-BAY, Bảng 3.1) chứng minh cấu hình tuned (48 shuffle partitions = 8 × số lõi, AQE = true, advisoryPartitionSizeInBytes = 16m, Kryo) nhanh hơn cấu hình nền 8 partition từ 1,18× đến 1,33× và giảm đỉnh RAM tới 31–40%."
+        "Hệ thống vận hành đồng bộ bốn nguồn dữ liệu (chi tiết quy ước tái tạo tại 01_data_ingestion/data_sources.md và Data Contract [K2]). Bảng 3.1 tổng hợp quy mô, dung lượng lưu trữ trước/sau chuyển đổi sang Apache Parquet phân vùng theo tháng (year_month) nén Snappy và vai trò của từng nguồn trong bốn kịch bản thực nghiệm:"
     )
-
     b3.add_table(
-        "Bảng 3.1: Kết quả tinh chỉnh cấu hình Spark trên 16.937.700 dòng PEMS-BAY (Run 4f0bc93b)",
-        ["Tác vụ (16,94M dòng)", "Mặc định (s / MB)", "K1 8-part (s / MB)", "Tuned 48-part (s / MB)", "Cải thiện so với K1"],
+        "Bảng 3.1: Thống kê quy mô, cấu trúc lưu trữ và vai trò 4 nguồn dữ liệu thực nghiệm",
+        ["Nguồn dữ liệu", "Số lượng & Mốc thời gian", "Dung lượng CSV → Parquet", "Đặc tả kỹ thuật & Vai trò thực nghiệm"],
         [
-            ["groupby_sensor_hour", "1,30 s / 1.478 MB", "1,32 s / 1.501 MB", "1,26 s / 1.706 MB", "1,05× nhanh hơn"],
-            ["rolling_mean_60min", "7,33 s / 3.489 MB", "8,92 s / 2.970 MB", "7,58 s / 2.038 MB", "1,18× nhanh · -31% RAM"],
-            ["vectorize_windows", "11,50 s / 4.045 MB", "15,00 s / 3.976 MB", "12,22 s / 2.398 MB", "1,23× nhanh · -40% RAM"],
-            ["export_windows (Parquet)", "40,71 s / 4.979 MB", "47,75 s / 5.273 MB", "36,00 s / 3.504 MB", "1,33× nhanh · -34% RAM"],
+            ["METR-LA (Los Angeles)", "207 cảm biến × 34.272 mốc (03–06/2012) = 7.094.304 dòng", "69,4 MB → 9,8 MB (giảm 7,1×, 4 partitions)", "Lưới 5 phút liên tục; TIMESTAMP_NTZ; có 575.302 ô 0.0 (8,11%) phục vụ KB1 & KB3 (6,28M vector stride=1)"],
+            ["PEMS-BAY (San Francisco Bay)", "325 cảm biến × 52.116 mốc (01–06/2017) = 16.937.700 dòng", "81,7 MB → 25,4 MB (giảm 3,2×, 6 partitions)", "Lưới 5 phút (khuyết 1 giờ DST 12/03/2017); phục vụ KB1, KB2 (1M–17M dòng) & KB3 (16,92M vector stride=1)"],
+            ["Đồ thị Hàng Xanh (OSMnx)", "20 nút (HX_01–HX_20), 37 cung đường (12,707 km có hướng)", "CSV/GraphML (400 ô ma trận W)", "Hệ chiếu UTM 48N; 14 cặp 2 chiều + 9 cung 1 chiều; σ = 626,83 m; phục vụ KB4 & Web Dashboard"],
+            ["Khí tượng Open-Meteo (TP.HCM)", "90 ngày (16/08–13/11/2026) × 24h = 2.160 bản ghi", "CSV 2.160 dòng (4 biến khí tượng)", "Múi giờ Asia/Ho_Chi_Minh; 898 giờ có mưa; làm lớp bối cảnh GIS KB4 (không ghép chéo OLS)"],
         ],
-        [1.45, 1.20, 1.20, 1.25, 1.20],
-        font_pt=8.5,
+        [1.20, 1.65, 1.35, 2.10],
+        font_pt=8.3,
     )
 
-    b3.add_heading("Kịch bản 1: Kiểm toán Dữ liệu thô & Tiền xử lý GIGO trên PySpark", level=2)
+    b3.add_heading("Kiểm định môi trường và Tinh chỉnh cấu hình Spark Tuning ([K1], [K4])", level=3)
     b3.add_p(
-        "Kết quả kiểm toán toàn diện trên 24.032.004 ô dữ liệu thô (gigo_audit_report.md, Bảng 3.2 và Hình 3.1a) cho thấy sự khác biệt rõ rệt về độ sạch giữa hai tập chuẩn: METR-LA có tới 575.302 ô giá trị 0.0 (8,11%), phân bố cao vào khung giờ đêm–sáng (10,45% lúc 00:00, 10,06% lúc 08:00–09:00) và tập trung tại một số cảm biến lỗi nặng (như 718076 đạt 20,10%); trong khi PEMS-BAY sạch tới 99,99% nhưng xuất hiện 868 ngoại lai vật lý (> 80 mph)."
+        "Môi trường thực thi được kiểm định đạt 6/6 tiêu chí PASS qua 02_pyspark_gigo/spark_env_check.py ([K1]): Python 3.10–3.12, OpenJDK 17.0.21, PySpark 3.5.9, PyArrow 25.0.1–26.0.1, Pandas 2.3.3 và FAISS CPU 1.16.0. Để đảm bảo minh bạch phần cứng, các thí nghiệm ghi nhận rõ thông số máy chạy theo từng kịch bản: (a) máy benchmark Pandas vs. PySpark [D3] dùng kiến trúc aarch64, 4 CPU logic, 3,82 GB RAM (kèm --mem-limit-mb); và (b) máy ảo thí nghiệm Ubuntu 24.04 x86_64, 6 vCPU, 7,75 GiB RAM cho loạt đo Spark Tuning [K4] và sơ bộ LSH/FAISS [K6] (đã nâng cấp lên 16 GB RAM cho mẻ chính thức Tuần 7)."
+    )
+    b3.add_p(
+        "Qua thực nghiệm trên 02_pyspark_gigo/spark_tuning.py (Run 4f0bc93b trên bốn lát cắt 1M → 16,94M dòng PEMS-BAY, mỗi ô là trung vị 3 lần đo sau 1 lần khởi động, Bảng 3.2 và Hình 3.1), cấu hình tuned (48 shuffle partitions = 8 × số lõi, AQE bật với advisoryPartitionSizeInBytes = 16m, KryoSerializer, Arrow bật + tắt fallback) khắc phục triệt để điểm nghẽn 8 partition cố định của K1 Baseline:"
+    )
+    b3.add_table(
+        "Bảng 3.2: Kết quả quét toàn diện Spark Tuning qua 4 lát cắt dữ liệu PEMS-BAY (Run 4f0bc93b)",
+        ["Lát cắt", "Tác vụ", "Spark Default (s / MB)", "K1 Baseline 8p (s / MB)", "Tuned 48p [K4] (s / MB)", "Tốc độ & RAM vs. K1"],
+        [
+            ["1.000.000", "groupby_sensor_hour", "0,67 s / 592 MB", "0,63 s / 597 MB", "0,66 s / 615 MB", "0,95× · +3% RAM"],
+            ["1.000.000", "rolling_mean_60min", "1,25 s / 1.440 MB", "1,12 s / 1.169 MB", "1,14 s / 1.292 MB", "0,99× · +11% RAM"],
+            ["1.000.000", "vectorize_windows", "1,56 s / 1.508 MB", "1,61 s / 1.480 MB", "1,56 s / 1.334 MB", "1,03× · -10% RAM"],
+            ["1.000.000", "export_windows", "3,23 s / 1.966 MB", "3,45 s / 1.726 MB", "3,24 s / 1.716 MB", "1,06× · -1% RAM"],
+            ["5.000.000", "groupby_sensor_hour", "1,00 s / 889 MB", "0,86 s / 978 MB", "0,94 s / 813 MB", "0,92× · -17% RAM"],
+            ["5.000.000", "rolling_mean_60min", "2,97 s / 2.056 MB", "3,47 s / 1.596 MB", "2,95 s / 1.997 MB", "1,18× nhanh hơn"],
+            ["5.000.000", "vectorize_windows", "5,05 s / 2.345 MB", "5,48 s / 2.429 MB", "5,04 s / 2.193 MB", "1,09× · -10% RAM"],
+            ["5.000.000", "export_windows", "13,04 s / 3.353 MB", "14,31 s / 3.121 MB", "13,23 s / 2.816 MB", "1,08× · -10% RAM"],
+            ["10.000.000", "groupby_sensor_hour", "0,98 s / 1.285 MB", "0,96 s / 1.239 MB", "1,05 s / 1.343 MB", "0,92× · +8% RAM"],
+            ["10.000.000", "rolling_mean_60min", "4,96 s / 2.972 MB", "5,38 s / 2.326 MB", "5,84 s / 2.092 MB", "0,92× · -10% RAM"],
+            ["10.000.000", "vectorize_windows", "7,30 s / 3.668 MB", "9,24 s / 3.040 MB", "8,38 s / 2.788 MB", "1,10× · -8% RAM"],
+            ["10.000.000", "export_windows", "22,84 s / 5.350 MB", "27,60 s / 4.088 MB", "22,69 s / 3.389 MB", "1,22× · -17% RAM"],
+            ["16.937.700", "groupby_sensor_hour", "1,30 s / 1.478 MB", "1,32 s / 1.501 MB", "1,26 s / 1.706 MB", "1,05× · +14% RAM"],
+            ["16.937.700", "rolling_mean_60min", "7,33 s / 3.489 MB", "8,92 s / 2.970 MB", "7,58 s / 2.038 MB", "1,18× · -31% RAM"],
+            ["16.937.700", "vectorize_windows", "11,50 s / 4.045 MB", "15,00 s / 3.976 MB", "12,22 s / 2.398 MB", "1,23× · -40% RAM"],
+            ["16.937.700", "export_windows", "40,71 s / 4.979 MB", "47,75 s / 5.273 MB", "36,00 s / 3.504 MB", "1,33× · -34% RAM"],
+        ],
+        [0.82, 1.25, 1.05, 1.05, 1.08, 1.05],
+        font_pt=8.0,
+    )
+    b3.add_figure(FIG_3_5, "Hình 3.1: So sánh thời gian thực thi (a) và đỉnh bộ nhớ RAM (b) tác vụ export_windows theo cấu hình Spark Tuning", width_in=6.1)
+
+    b3.add_p(
+        "Để chọn tham số spark.sql.shuffle.partitions tối ưu trên máy 6 vCPU, nhóm thực hiện quét 4 mức 24, 48, 96 và 200 trên toàn bộ 16,94M dòng (spark_tuning_sweep.csv, Bảng 3.3). Mức 48 (8 × số lõi) cho tốc độ nhanh nhất ở hai tác vụ nặng của nhánh LSH/FAISS là vectorize_windows (10,21 s) và export_windows (34,15 s) với đỉnh RAM thấp nhất (3.728 MB ở bước export)."
+    )
+    b3.add_table(
+        "Bảng 3.3: Kết quả quét số lượng shuffle partitions trên 16.937.700 dòng PEMS-BAY (median 3 lần)",
+        ["Shuffle partitions", "rolling_mean_60min (s / MB)", "vectorize_windows (s / MB)", "export_windows (s / MB)", "Đánh giá lựa chọn"],
+        [
+            ["24 (4 × số lõi)", "7,53 s / 2.113 MB", "12,16 s / 2.706 MB", "36,74 s / 3.901 MB", "Mỗi task còn lớn khi trộn 325 cảm biến"],
+            ["48 (8 × số lõi) [Chốt]", "7,87 s / 2.045 MB", "10,21 s / 2.643 MB", "34,15 s / 3.728 MB", "Tối ưu cho vectorize & export (nhanh & ít RAM nhất)"],
+            ["96 (16 × số lõi)", "8,01 s / 2.095 MB", "10,51 s / 2.574 MB", "35,68 s / 3.812 MB", "Tăng chi phí lập lịch task nhẹ"],
+            ["200 (Mặc định Spark)", "7,59 s / 2.274 MB", "12,29 s / 3.042 MB", "35,58 s / 4.244 MB", "Tốn RAM cao nhất (+516 MB khi export)"],
+        ],
+        [1.20, 1.35, 1.35, 1.35, 1.05],
+        font_pt=8.2,
     )
 
+    b3.add_p(
+        "Đột phá kỹ thuật có tác động lớn nhất trong [K4] nằm ở cơ chế đưa ma trận vector cửa sổ trượt về Python Driver (windows_to_numpy(), Bảng 3.4). Với --stride 1, cách gọi toPandas() trên cột mảng gây phình bộ nhớ 6.265 MB cho 6,28M vector METR-LA và sập OutOfMemoryError (Java heap space) trên 16,92M vector PEMS-BAY. Việc chuyển sang ghi 12 cột float32 ra Parquet tạm rồi đọc trực tiếp bằng PyArrow giúp tách hoàn toàn bộ nhớ khỏi heap JVM, giảm đỉnh RAM xuống 3.422 MB (METR-LA) và xuất trọn vẹn 16,92M vector PEMS-BAY trong 51,4 s với chỉ 3.893 MB RAM (driver=2g)."
+    )
     b3.add_table(
-        "Bảng 3.2: Kết quả kiểm toán chất lượng GIGO trước tiền xử lý trên METR-LA và PEMS-BAY",
+        "Bảng 3.4: Đối chiếu các phương án chuyển vector cửa sổ trượt (--stride 1) từ Spark về Python Driver",
+        ["Tập dữ liệu (Số vector)", "Phương pháp chuyển driver", "Driver RAM", "Thời gian (s)", "RAM đỉnh cây (MB)", "RAM JVM (MB)"],
+        [
+            ["METR-LA (6.275.355)", "toPandas() cột mảng (bản cũ)", "4g", "53,0 s", "6.265 MB", "4.249 MB"],
+            ["METR-LA (6.275.355)", "Arrow _collect_as_arrow() cột mảng", "4g", "24,0 s", "5.921 MB", "4.468 MB"],
+            ["METR-LA (6.275.355)", "toPandas() trên 12 cột float", "4g", "20,5 s", "4.914 MB", "3.650 MB"],
+            ["METR-LA (6.275.355)", "Parquet trung gian + PyArrow (chọn)", "4g", "22,8 s", "3.422 MB", "2.751 MB"],
+            ["PEMS-BAY (16.924.298)", "toPandas() cột mảng (bản cũ)", "4g", "OOM Heap", "—", "—"],
+            ["PEMS-BAY (16.924.298)", "Arrow _collect_as_arrow() cột mảng", "4g", "Py4J Error", "—", "—"],
+            ["PEMS-BAY (16.924.298)", "Parquet trung gian + PyArrow", "4g", "50,2 s", "4.836 MB", "4.607 MB"],
+            ["PEMS-BAY (16.924.298)", "Parquet trung gian + PyArrow (chọn)", "2g", "51,4 s", "3.893 MB", "2.517 MB"],
+        ],
+        [1.30, 1.70, 0.70, 0.85, 0.90, 0.85],
+        font_pt=8.2,
+    )
+
+    # --- 3.2 ---
+    b3.add_heading("Kịch bản 1: Kiểm toán Dữ liệu thô & Tiền xử lý GIGO trên PySpark", level=2)
+
+    b3.add_heading("Kết quả kiểm toán toàn diện dữ liệu thô theo cảm biến và khung giờ ([T3])", level=3)
+    b3.add_p(
+        "Quá trình kiểm toán tự động bằng 01_data_ingestion/gigo_data_audit.py trên toàn bộ 24.032.004 ô dữ liệu giao thông thô (Bảng 3.5 và Hình 3.2a) cho thấy sự chênh lệch rõ rệt giữa hai bộ dữ liệu chuẩn. Trong khi PEMS-BAY đạt tỷ lệ quan sát hợp lệ 99,9918% (chỉ có 521 ô 0.0 và 868 ngoại lai vật lý > 80 mph, tập trung cao nhất lúc 05:00 sáng với 281 ô và 14:00 với 141 ô), thì METR-LA chứa tới 575.302 ô giá trị 0.0 (chiếm 8,1094% tổng tập dữ liệu)."
+    )
+    b3.add_table(
+        "Bảng 3.5: Kết quả kiểm toán chất lượng GIGO trước tiền xử lý trên METR-LA và PEMS-BAY",
         ["Chỉ số kiểm toán", "METR-LA (207 cảm biến)", "PEMS-BAY (325 cảm biến)"],
         [
             ["Tổng số ô (mốc × cảm biến)", "7.094.304 (34.272 mốc)", "16.937.700 (52.116 mốc)"],
-            ["Vận tốc hợp lệ (0 < speed ≤ 80 mph)", "6.519.002 (91,89%)", "16.936.311 (99,99%)"],
-            ["Giá trị 0.0 (Zero Sentinel mất tín hiệu)", "575.302 (8,11%)", "521 (0,0031%)"],
-            ["Giá trị NaN / ±Inf", "0 (0,00%)", "0 (0,00%)"],
-            ["Ngoại lai vật lý (< 0 hoặc > 80 mph)", "0 (0,00%)", "868 (0,0051%)"],
-            ["Phân vị Q1 / Median / Q3 (mph)", "57,13 / 63,22 / 66,50", "62,10 / 65,30 / 67,50"],
-            ["Hàng rào IQR ([Q1−1,5·IQR; Q3+1,5·IQR])", "[43,06; 80,56] (781.075 cờ)", "[54,00; 75,60] (1.536.246 cờ)"],
+            ["Vận tốc hợp lệ (0 < speed ≤ 80 mph)", "6.519.002 (91,8906%)", "16.936.311 (99,9918%)"],
+            ["Giá trị 0.0 (Zero Sentinel mất tín hiệu)", "575.302 (8,1094%)", "521 (0,0031%)"],
+            ["Giá trị NaN / ±Inf tường minh", "0 (0,0000%)", "0 (0,0000%)"],
+            ["Ngoại lai vật lý (< 0 hoặc > 80 mph)", "0 (0,0000%)", "868 (0,0051%)"],
+            ["Miền vận tốc hợp lệ (Min / Median / Max)", "0,33 / 63,22 / 70,00 mph", "3,00 / 65,30 / 80,00 mph"],
+            ["Phân vị Q1 / Q3 / IQR (mph)", "57,125 / 66,500 / 9,375", "62,100 / 67,500 / 5,400"],
+            ["Hàng rào IQR ([Q1−1,5·IQR; Q3+1,5·IQR])", "[43,0625; 80,5625] (781.075 cờ = 11,98%)", "[54,0000; 75,6000] (1.536.246 cờ = 9,07%)"],
         ],
-        [2.40, 1.95, 1.95],
-        font_pt=9.0,
+        [2.30, 2.00, 2.00],
+        font_pt=8.8,
     )
-    b3.add_figure(FIG_3_1, "Hình 3.1: (a) Phân bố tỷ lệ 0.0 theo giờ trên METR-LA; (b) Lượng mưa ngày 90 ngày tại Hàng Xanh (Open-Meteo)", width_in=6.2)
+    b3.add_figure(FIG_3_1, "Hình 3.2: (a) Phân bố tỷ lệ 0.0 theo giờ trên METR-LA; (b) Lượng mưa ngày 90 ngày tại Hàng Xanh (Open-Meteo)", width_in=6.2)
+
     b3.add_p(
-        "[Ghi chú Tuần 7 — Chờ hợp nhất PR GIGO [T4]/[T5]]: Khi nhánh làm sạch PySpark GIGO của thành viên Phạm Thành Trung hoàn tất merge vào main, mục này sẽ bổ sung bảng đối chiếu phân phối trước/sau nội suy (Mean, Std, tỷ lệ 0.0 giảm từ 8,11% về 0%, số cửa sổ trượt hợp lệ được phục hồi).",
+        "Phân tích sâu bảng kiểm toán từng cảm biến (metr-la_sensor_audit.csv, pems-bay_sensor_audit.csv) và theo khung giờ (metr-la_hourly_audit.csv) phát hiện ba đặc trưng quan trọng của lỗi cảm biến trên METR-LA: (1) mọi cảm biến trong 207 cảm biến đều có tối thiểu 6,27% giá trị 0.0 (trung vị 6,97%), chứng tỏ có các giai đoạn mất kết nối đồng loạt toàn hệ thống; (2) tỷ lệ lỗi đạt đỉnh vào ban đêm–sáng sớm (10,45% lúc 00:00, duy trì 9,81–10,06% từ 06:00–10:00) và giảm thấp nhất vào 20:00 (3,96%); và (3) có 34 cảm biến mất tín hiệu ≥ 10% và 8 cảm biến mất tín hiệu ≥ 15% (Bảng 3.6). Ngoài ra, kiểm tra lưới thời gian PEMS-BAY ghi nhận khoảng nhảy 1 giờ bị thiếu từ 01:55 → 03:00 ngày 12/03/2017 do chuyển đổi giờ mùa hè (DST), đòi hỏi bước vectorize cửa sổ trượt phải kiểm tra span = 55 phút."
+    )
+    b3.add_table(
+        "Bảng 3.6: Top 5 cảm biến có tỷ lệ Zero Sentinel cao nhất trên METR-LA và PEMS-BAY",
+        ["Tập dữ liệu", "Mã cảm biến (sensor_id)", "Số ô giá trị 0.0", "Tỷ lệ 0.0 (%)", "Nhận xét kỹ thuật"],
+        [
+            ["METR-LA", "718076", "6.890 / 34.272", "20,10%", "Lỗi phần cứng nặng nhất toàn mạng"],
+            ["METR-LA", "716939", "6.464 / 34.272", "18,86%", "Mất tín hiệu kéo dài (~22,4 ngày tương đương)"],
+            ["METR-LA", "760987", "5.532 / 34.272", "16,14%", "Nhóm 8 cảm biến lỗi ≥ 15%"],
+            ["METR-LA", "716955", "5.374 / 34.272", "15,68%", "Nhóm 8 cảm biến lỗi ≥ 15%"],
+            ["METR-LA", "769418", "5.349 / 34.272", "15,61%", "Nhóm 8 cảm biến lỗi ≥ 15%"],
+            ["PEMS-BAY", "404370 / 404444 / 404461", "4 / 52.116", "0,0077%", "Mỗi cảm biến tối đa chỉ 4 ô 0.0, không cần lo ngại nhiễu cục bộ"],
+        ],
+        [0.90, 1.45, 1.15, 0.85, 1.95],
+        font_pt=8.4,
+    )
+
+    b3.add_heading("Tác động của nhiễu 0.0 lên cửa sổ trượt và khung kiểm chứng sau GIGO ([CHỜ TUẦN 7 — [T4], [T5]])", level=3)
+    b3.add_p(
+        "Trên dữ liệu thô chưa làm sạch của METR-LA, việc loại bỏ các cửa sổ 60 phút có chứa ít nhất một giá trị 0.0 khiến tổng số vector trượt hợp lệ ở stride = 12 sụt từ 591.192 xuống còn 523.899 vector (mất 11,38% mẫu quan sát), và ở stride = 1 chỉ giữ lại 6.275.355 trên tổng số tối đa ~7,09M cửa sổ. Điều này lý giải tầm quan trọng sống còn của pipeline nội suy tuyến tính có chặn trên PySpark: vừa khôi phục độ liên tục của chuỗi thời gian 5 phút, vừa không làm đứt quãng phân tích tìm kiếm tương đồng."
+    )
+    b3.add_p(
+        "[Ghi chú Tuần 7 — Chờ hợp nhất PR GIGO [T4]/[T5]]: Khi nhánh làm sạch 02_pyspark_gigo/gigo_clean_pipeline.py và dữ liệu metr_la_cleaned.parquet của thành viên Phạm Thành Trung hoàn tất merge vào main, mục này sẽ cập nhật bảng đối chiếu phân phối trước/sau nội suy (Mean, Std, tỷ lệ 0.0 giảm từ 8,11% về 0%, tỷ lệ cửa sổ trượt được phục hồi và thời gian chạy thực tế trên PySpark).",
         italic=True,
         color_rgb=(100, 116, 139),
     )
 
+    # --- 3.3 ---
     b3.add_heading("Kịch bản 2: Benchmark Hiệu năng Tính toán (Pandas vs. PySpark 1M–17M Dòng)", level=2)
     b3.add_p(
-        "Thực nghiệm sử dụng benchmark_scaling_pandas_vs_spark.py trên bốn lát cắt 1M, 5M, 10M và toàn bộ 16.937.700 dòng của PEMS-BAY (Run 2befd6f5, trung vị 5 lần chạy sau 1 lần khởi động). Các kết quả định lượng tại Bảng 3.3 và Hình 3.2–3.4 chứng minh rõ giới hạn bộ nhớ của công cụ đơn máy và ưu thế mở rộng của PySpark."
+        "Kịch bản 2 sử dụng 03_benchmarks_similarity/benchmark_scaling_pandas_vs_spark.py kết hợp module đo độc lập benchmark_profiler.py trên bốn lát cắt tăng dần theo thời gian của PEMS-BAY: 1M, 5M, 10M và toàn bộ 16.937.700 dòng (Run 2befd6f5, trung vị 5 lần đo sau 1 lần khởi động trên máy aarch64, 4 CPU logic, 3,82 GB RAM; Spark local[*], driver 2g). Thời gian khởi động SparkSession (median 3,08 s) được tách riêng khỏi thời gian tác vụ; chỉ số Peak RAM đo đỉnh RSS của toàn cây tiến trình (Python + JVM). Bảng 3.7 và các Hình 3.3–3.5 ghi nhận kết quả định lượng:"
     )
 
     b3.add_table(
-        "Bảng 3.3: Đối chứng Wall-clock Time, Peak RAM và Speedup giữa Pandas vs. PySpark trên PEMS-BAY",
+        "Bảng 3.7: Đối chứng Wall-clock Time, Peak RAM và Speedup giữa Pandas vs. PySpark trên PEMS-BAY",
         ["Số dòng", "Tác vụ", "Pandas (s)", "PySpark (s)", "Speedup", "Pandas RAM (MB)", "PySpark RAM (MB)"],
         [
             ["1.000.000", "Đọc + quét", "0,015", "0,127", "0,12×", "228", "527"],
@@ -803,74 +1004,229 @@ def build_report():
         [0.85, 1.45, 0.72, 0.72, 0.68, 0.94, 0.94],
         font_pt=8.5,
     )
-    b3.add_figure(FIG_3_2, "Hình 3.2: So sánh thời gian thực thi (Wall-clock Time) giữa Pandas và PySpark từ 1M đến 16,94M dòng", width_in=5.8)
-    b3.add_figure(FIG_3_3, "Hình 3.3: So sánh đỉnh bộ nhớ RAM (Peak RAM) và điểm gãy mem_limit của Pandas tại 16,94M dòng", width_in=5.8)
-    b3.add_figure(FIG_3_4, "Hình 3.4: Hệ số tăng tốc (Speedup = Pandas / PySpark) theo quy mô dữ liệu", width_in=5.8)
+    b3.add_figure(FIG_3_2, "Hình 3.3: So sánh thời gian thực thi (Wall-clock Time) giữa Pandas và PySpark từ 1M đến 16,94M dòng", width_in=5.8)
+    b3.add_figure(FIG_3_3, "Hình 3.4: So sánh đỉnh bộ nhớ RAM (Peak RAM) và điểm gãy mem_limit của Pandas tại 16,94M dòng", width_in=5.8)
+    b3.add_figure(FIG_3_4, "Hình 3.5: Hệ số tăng tốc (Speedup = Pandas / PySpark) theo quy mô dữ liệu", width_in=5.8)
+
     b3.add_p(
-        "Phân tích cho thấy điểm đảo chiều quy mô nằm tại mốc 10 triệu dòng: ở 1M dòng, Pandas nhanh hơn nhờ không chịu chi phí cố định khởi tạo JVM/DAG (~527 MB RAM nền); nhưng từ 10M dòng trở lên, PySpark vượt lên ở cả GroupBy (1,40× → 1,68×) và Rolling (1,03×), đồng thời tiết kiệm RAM vượt trội (đọc/quét 16,94M dòng chỉ tốn 566 MB so với 1.343 MB của Pandas). Đặc biệt, ở phép Rolling mean 60 phút toàn tập 16,94M dòng, Pandas vượt trần RAM (> 3.217 MB, mem_limit) trong khi PySpark hoàn tất ổn định sau 4,179 giây với 2.185 MB."
+        "Từ đường cong mở rộng ở Hình 3.3–3.5, thực nghiệm rút ra ba quy luật hiệu năng cốt lõi:"
+    )
+    b3.add_bullet(
+        "Pha 1 (1M–5M dòng) — Chi phí cố định DAG/JVM của Spark",
+        "Ở mốc 1 triệu dòng, Pandas nhanh hơn PySpark từ 1,8× (Rolling) đến 8,5× (Đọc+quét) và tiêu thụ ít RAM hơn (228–386 MB so với 527–827 MB). Nguyên nhân là Spark chịu chi phí cố định lập lịch DAG, sinh mã Catalyst và vùng nhớ nền JVM (~527 MB, ~120 ms). Đến mốc 5M dòng, khoảng cách thu hẹp mạnh (Speedup đạt 0,53×–0,78×) và RAM hai hệ thống gần tiệm cận nhau.",
+    )
+    b3.add_bullet(
+        "Pha 2 (10M dòng) — Điểm đảo chiều quy mô (Scale Crossover)",
+        "Tại ngưỡng 10 triệu bản ghi, PySpark chính thức vượt Pandas cả về tốc độ lẫn bộ nhớ: GroupBy nhanh hơn 1,40× (0,298 s vs. 0,417 s) với RAM chỉ 993 MB so với 1.371 MB; Rolling mean nhanh hơn 1,03× (2,435 s vs. 2,506 s) với RAM tiết kiệm 516 MB.",
+    )
+    b3.add_bullet(
+        "Pha 3 (16,94M dòng) — Điểm gãy bộ nhớ (mem_limit) của Pandas và ưu thế I/O Parquet",
+        "Khi xử lý toàn bộ PEMS-BAY, phép Đọc+quét của PySpark chỉ tiêu thụ 566 MB (so với 1.343 MB của Pandas, tiết kiệm 2,37×) nhờ cắt tỉa cột và đọc vector hóa Parquet; GroupBy nhanh hơn 1,68× và tiết kiệm hơn nửa RAM (1.153 MB vs. 2.450 MB). Đặc biệt ở tác vụ Rolling mean 60 phút, Pandas vượt trần bộ nhớ (> 3.217 MB, kích hoạt mem_limit) do phải cấp phát bản sao nhóm cảm biến và sắp xếp trong RAM Python, trong khi PySpark thực thi ổn định sau 4,179 giây với đỉnh RAM 2.185 MB.",
     )
 
+    # --- 3.4 ---
     b3.add_heading("Kịch bản 3: Thực nghiệm Tìm kiếm Láng giềng (Exact KNN vs. LSH vs. ANN FAISS)", level=2)
+
+    b3.add_heading("Thiết lập thực nghiệm và khắc phục sai số triệt tiêu float32", level=3)
     b3.add_p(
-        "Lượt đo sơ bộ (Run 20261125T174133Z, stride = 12, k = 10, 200 truy vấn ngẫu nhiên, ground truth vét cạn float64) thực hiện đối chứng giữa Exact KNN, Spark BRP-LSH (bucketLength = 4, numHashTables = 8) và FAISS HNSW (M = 32, efConstruction = 40, efSearch = 64) trên quy mô từ 10.000 đến 1.410.754 vector (Bảng 3.4)."
+        "Thực nghiệm đối chứng sử dụng 03_benchmarks_similarity/benchmark_knn_lsh_faiss.py (Run 20261125T174133Z, w = 12 bước = 60 phút, stride = 12 không chồng lấn, k = 10, 200 truy vấn ngẫu nhiên seed=11 loại khỏi chỉ mục). Mức độ chính xác được đo bằng Recall@10 theo chuẩn khoảng cách với dung sai ε = 10⁻³ để không phạt các vector đồng khoảng cách; riêng Spark LSH (approxNearestNeighbors) đo trên 30 truy vấn đầu do mỗi truy vấn khởi chạy một Spark job riêng, còn spark_lsh_join đo cả lô 200 truy vấn qua approxSimilarityJoin với ngưỡng phân vị 0,95."
+    )
+    b3.add_p(
+        "Một phát hiện kỹ thuật quan trọng trong quá trình triển khai là sai số triệt tiêu số học (catastrophic cancellation) của FAISS IndexFlatL2 ở chuẩn float32: ban đầu Recall@10 của HNSW bị chặn giả tạo ở ~0,97 (10K vector) và ngay cả IndexFlatL2 cũng chỉ đạt 0,995 trên PEMS-BAY 1,41M vector do sai số ~10⁻³ mph khi khai triển ||x − q||² = ||x||² + ||q||² − 2xᵀq với vận tốc ~58 mph. Nhóm đã khắc phục triệt để bằng bộ ba giải pháp: (i) chuẩn hóa ground truth bằng vét cạn NumPy float64; (ii) trừ vector trung bình μ trước khi lập chỉ mục FAISS (center()); và (iii) lọc lại 4k ứng viên của Exact KNN bằng float64 (refine_fp64)."
+    )
+
+    b3.add_heading("Kết quả đối chứng đại diện trên quy mô 10.000 → 1.410.754 vector ([K3], [K6])", level=3)
+    b3.add_p(
+        "Bảng 3.8 và Hình 3.6 tổng hợp kết quả đại diện (90 dòng đầy đủ tại 03_benchmarks_similarity/knn_lsh_faiss_results.csv) với Spark BRP-LSH (bucketLength = 4, numHashTables = 8) và FAISS HNSW (M = 32, efConstruction = 40, efSearch = 64):"
     )
     b3.add_table(
-        "Bảng 3.4: Kết quả sơ bộ đối chứng Exact KNN, Spark BRP-LSH và FAISS HNSW (stride = 12)",
-        ["Tập dữ liệu", "N vector", "Phương pháp", "Recall@10", "Ứng viên", "Trễ TB (ms)", "Index (MB)"],
+        "Bảng 3.8: Kết quả sơ bộ đối chứng Exact KNN, Spark BRP-LSH và FAISS HNSW (stride = 12)",
+        ["Tập dữ liệu", "N vector", "Phương pháp", "Recall@10", "Ứng viên", "Trễ TB / p95 (ms)", "Build (s)", "Index (MiB)"],
         [
-            ["METR-LA", "10.000", "Exact KNN", "1,000", "100%", "0,117", "0,46"],
-            ["METR-LA", "10.000", "Spark LSH (ann / join)", "0,953 / 0,956", "82,2%", "110,4 / 19,7", "7,25"],
-            ["METR-LA", "10.000", "FAISS HNSW", "1,000", "7,19%", "0,059", "3,05"],
-            ["METR-LA", "523.699", "Exact KNN", "1,000", "100%", "1,523", "24,0"],
-            ["METR-LA", "523.699", "Spark LSH (ann / join)", "0,987 / 0,955", "82,0%", "281,4 / 987,5", "379,6"],
-            ["METR-LA", "523.699", "FAISS HNSW", "0,998", "0,27%", "0,126", "159,9"],
-            ["PEMS-BAY", "1.410.754", "Exact KNN", "1,000", "100%", "5,186", "64,6"],
-            ["PEMS-BAY", "1.410.754", "Spark LSH (ann / join)", "1,000 / skipped", "90,0%", "488,2 / OOM", "1.022,6"],
-            ["PEMS-BAY", "1.410.754", "FAISS HNSW", "0,981", "0,10%", "0,148", "430,7"],
+            ["METR-LA", "10.000", "Exact KNN (fp64)", "1,000", "100%", "0,117 / 0,130", "0,000", "0,46"],
+            ["METR-LA", "10.000", "Spark LSH (ann)", "0,953", "82,2%", "110,4 / 137,5", "0,25", "7,25"],
+            ["METR-LA", "10.000", "Spark LSH (join lô)", "0,956", "82,2%", "19,7 / —", "0,25", "7,25"],
+            ["METR-LA", "10.000", "FAISS HNSW", "1,000", "7,19%", "0,059 / 0,071", "0,13", "3,05"],
+            ["METR-LA", "100.000", "Exact KNN (fp64)", "1,000", "100%", "0,381 / 0,375", "0,002", "4,58"],
+            ["METR-LA", "100.000", "Spark LSH (ann)", "0,977", "82,0%", "282,5 / 307,8", "0,58", "72,5"],
+            ["METR-LA", "100.000", "Spark LSH (join lô)", "0,957", "82,0%", "186,8 / —", "0,58", "72,5"],
+            ["METR-LA", "100.000", "FAISS HNSW", "1,000", "1,13%", "0,082 / 0,098", "1,22", "30,5"],
+            ["METR-LA", "523.699", "Exact KNN (fp64)", "1,000", "100%", "1,523 / 1,688", "0,008", "24,0"],
+            ["METR-LA", "523.699", "Spark LSH (ann)", "0,987", "82,0%", "281,4 / 421,7", "6,83", "379,6"],
+            ["METR-LA", "523.699", "Spark LSH (join lô)", "0,955", "82,0%", "987,5 / —", "6,83", "379,6"],
+            ["METR-LA", "523.699", "FAISS HNSW", "0,998", "0,27%", "0,126 / 0,153", "8,08", "159,9"],
+            ["PEMS-BAY", "10.000", "Exact KNN (fp64)", "1,000", "100%", "0,425 / 0,120", "0,002", "0,46"],
+            ["PEMS-BAY", "10.000", "Spark LSH (ann)", "1,000", "89,8%", "82,2 / 105,4", "0,15", "7,25"],
+            ["PEMS-BAY", "10.000", "FAISS HNSW", "1,000", "5,70%", "0,055 / 0,068", "0,12", "3,05"],
+            ["PEMS-BAY", "1.410.754", "Exact KNN (fp64)", "1,000", "100%", "5,186 / 5,418", "0,089", "64,6"],
+            ["PEMS-BAY", "1.410.754", "Spark LSH (ann)", "1,000", "90,0%", "488,2 / 534,7", "2,02", "1.022,6"],
+            ["PEMS-BAY", "1.410.754", "Spark LSH (join lô)", "OOM / skipped", "90,0%", "OOM (> 4g)", "2,02", "1.022,6"],
+            ["PEMS-BAY", "1.410.754", "FAISS HNSW", "0,981", "0,10%", "0,148 / 0,186", "28,63", "430,7"],
         ],
-        [0.80, 0.72, 1.48, 0.90, 0.68, 0.95, 0.77],
-        font_pt=8.5,
+        [0.72, 0.65, 1.25, 0.72, 0.60, 0.98, 0.58, 0.80],
+        font_pt=8.0,
     )
+    b3.add_figure(FIG_3_6, "Hình 3.6: Đường cong đánh đổi Recall@10 – Độ trễ (a) và tỷ lệ ứng viên/bộ nhớ chỉ mục (b) trên PEMS-BAY 1,41M vector", width_in=6.2)
+
+    b3.add_heading("Phân tích độ nhạy siêu tham số HNSW và giới hạn thực nghiệm của Spark BRP-LSH", level=3)
     b3.add_p(
-        "Khi quy mô chỉ mục tăng 141× (10K → 1,41M vector), độ trễ FAISS HNSW chỉ tăng 2,7× (0,055 → 0,148 ms), nhanh hơn Exact KNN 12× trên METR-LA và 35× trên PEMS-BAY trong khi chỉ tính khoảng cách trên 0,10%–0,27% ứng viên và đạt Recall@10 ≥ 0,981. Ngược lại, Spark BRP-LSH do chỉ dùng khuếch đại OR trên 12 chiều nên tỷ lệ ứng viên vẫn ở mức 82–90% bất kể N tăng, và approxSimilarityJoin gặp OOM ở 1,41M vector trên driver 4 GB."
+        "Số liệu đầy đủ tại knn_lsh_faiss_results.csv làm rõ hai quy luật then chốt khi vận hành thực tế:"
     )
+    b3.add_bullet(
+        "Khẳng định lý thuyết Spark BRP-LSH (Mục 2.4.4)",
+        "Do Spark BRP-LSH chỉ dùng khuếch đại OR (K = 1) trên vector 12 chiều, tỷ lệ ứng viên gần như bất biến khi quy mô N tăng 141×: với r = 2 là 65% (METR-LA) và 81,5% (PEMS-BAY); với r = 4 là 82% và 90%; với r = 8 là 93,3% và 97,3%. Để đạt Recall@10 ≥ 0,95, Spark LSH buộc phải tính lại khoảng cách trên ≥ 81% dữ liệu, độ trễ từng truy vấn bị chi phối bởi chi phí lập lịch Spark job (281–488 ms), còn approxSimilarityJoin theo lô gặp nổ cặp ứng viên (~200 × 1,15M cặp) gây tràn heap JVM trên driver 4 GB tại 1,41M vector. Ngoài ra, bảng băm DenseVector của Spark chiếm tới 1.022,6 MiB (gấp 2,4× HNSW và 15,8× Exact Flat).",
+    )
+    b3.add_bullet(
+        "Độ nhạy siêu tham số HNSW (M và efSearch) trên dữ liệu dày (Bảng 3.9)",
+        "Trên tập thưa hơn hoặc kích thước nhỏ (METR-LA 524K), M = 16 vẫn đạt Recall@10 = 0,993 khi tăng efSearch = 128. Tuy nhiên, khi dữ liệu dày đặc ở PEMS-BAY 1,41M vector, đồ thị thưa M = 16 chạm trần chất lượng tại Recall@10 = 0,948 dù tăng efSearch lên 128 (0,148 ms). Nâng bậc kết nối lên M = 32 giải phóng điểm nghẽn này: đạt Recall@10 = 0,981 ở efSearch = 64 (0,148 ms, 6.760 truy vấn/giây, nhanh hơn Exact KNN 35× khi chỉ duyệt 0,10% dữ liệu) và đạt 0,992 ở efSearch = 128 (0,252 ms). Dung lượng đo thực tế của HNSW M = 32 là 430,7 MiB khớp sát công thức lý thuyết N·(4d + 8M) = 304 byte/vector tầng 0 (409 MiB) cộng ~5,3% các tầng trên.",
+    )
+    b3.add_table(
+        "Bảng 3.9: Phân tích độ nhạy siêu tham số FAISS HNSW (M, efSearch) trên METR-LA (524K) và PEMS-BAY (1,41M)",
+        ["Tập dữ liệu (N)", "Cấu hình HNSW", "efSearch = 16", "efSearch = 32", "efSearch = 64", "efSearch = 128", "Build / Index"],
+        [
+            ["METR-LA (523.699)", "M=16, efC=40", "0,889 (0,048 ms)", "0,952 (0,058 ms)", "0,984 (0,086 ms)", "0,993 (0,154 ms)", "6,00 s / 96,0 MiB"],
+            ["METR-LA (523.699)", "M=32, efC=40", "0,973 (0,060 ms)", "0,993 (0,079 ms)", "0,998 (0,126 ms)", "0,999 (0,215 ms)", "8,08 s / 159,9 MiB"],
+            ["PEMS-BAY (1.410.754)", "M=16, efC=40", "0,814 (0,053 ms)", "0,891 (0,059 ms)", "0,937 (0,089 ms)", "0,948 (0,148 ms)", "16,58 s / 258,7 MiB"],
+            ["PEMS-BAY (1.410.754)", "M=32, efC=40", "0,954 (0,079 ms)", "0,975 (0,103 ms)", "0,981 (0,148 ms)", "0,992 (0,252 ms)", "28,63 s / 430,7 MiB"],
+        ],
+        [1.15, 0.90, 0.85, 0.85, 0.85, 0.88, 0.82],
+        font_pt=8.0,
+    )
+
+    b3.add_heading("Lộ trình mẻ đo chính thức Tuần 7 quy mô triệu vector (--stride 1, [CHỜ TUẦN 7 — [K7]])", level=3)
     b3.add_p(
-        "[Ghi chú Tuần 7 — Chờ mẻ đo chính thức [K6]]: Sẽ cập nhật kết quả lặp ≥ 3 lần ở quy mô triệu vector (--stride 1: 6,28M vector METR-LA và 16,92M vector PEMS-BAY) trên máy ảo 16 GB RAM, đường cong Recall@10–Latency với efConstruction ∈ {100, 200} và đối chứng trên dữ liệu sạch metr_la_cleaned.parquet.",
+        "[Ghi chú Tuần 7 — Chờ mẻ đo chính thức [K7]]: Trên máy ảo đã nâng cấp lên 16 GB RAM (15 GiB khả dụng), Khang sẽ chạy lặp ≥ 3 lần cho quy mô --stride 1 (METR-LA: 6.275.355 vector và PEMS-BAY: 16.924.298 vector với --skip-lsh --driver-memory 2g --hnsw-m 32; dự toán đỉnh RSS ~10,5–11,5 GB gồm 5,4 GB chỉ mục HNSW + 2,43 GB ma trận vector Python + 2,52 GB JVM + buffer float64 ground truth), khảo sát efConstruction ∈ {100, 200} và chạy đối chứng trên dữ liệu sạch metr_la_cleaned.parquet của [T5].",
         italic=True,
         color_rgb=(100, 116, 139),
     )
 
+    # --- 3.5 ---
     b3.add_heading("Kịch bản 4: Case Study TP.HCM (Hàng Xanh + Thời tiết) & Web Dashboard", level=2)
 
-    b3.add_heading("Kiểm chứng đồ thị OSMnx Hàng Xanh & Bối cảnh khí tượng Open-Meteo", level=3)
+    b3.add_heading("Kiểm chứng tự động 15 tiêu chí GIS và rà soát thực địa đồ thị Hàng Xanh ([D2], [H9])", level=3)
     b3.add_p(
-        "Kiểm định GIS tự động (build_gis_inspection_map.py) và rà soát thực địa (hang_xanh_field_verification.md) trên đồ thị Hàng Xanh (20 nút, 37 cạnh) đạt 14/15 tiêu chí PASS và 0 FAIL. Cảnh báo WARN duy nhất tại nút biên HX_20 (1.117,4 m trên trục Xô Viết Nghệ Tĩnh hướng Thị Nghè) được giải trình giữ lại để bảo toàn liên thông hành lang phía Nam. Hệ thống 9 cung một chiều (E_05, E_08, E_13, E_19, E_21, E_27, E_31, E_35, E_36) tái hiện chuẩn xác luồng lưu thông quanh Cầu Đinh Bộ Lĩnh, Cầu Sơn, Cầu vượt Hàng Xanh và đại lộ Điện Biên Phủ."
+        "Đồ thị mạng lưới đường bộ quanh tâm Ngã tư Hàng Xanh (10.8012, 106.7114) được kiểm định tự động qua 04_hcm_dashboard/build_gis_inspection_map.py và rà soát thực địa tại hang_xanh_field_verification.md. Trên tổng số 15 tiêu chí kiểm tra cấu trúc đồ thị Hàng Xanh và 5 tiêu chí kiểm tra bản đồ 207 cảm biến METR-LA (Bảng 3.10), hệ thống đạt 19 PASS, 0 FAIL và chỉ có 1 cảnh báo WARN duy nhất tại nút biên HX_20."
+    )
+    b3.add_table(
+        "Bảng 3.10: Tổng hợp kết quả kiểm chứng GIS tự động đồ thị Hàng Xanh và cảm biến METR-LA ([D2])",
+        ["Đối tượng kiểm tra", "Nhóm tiêu chí kiểm định", "Trạng thái", "Kết quả đo thực tế"],
+        [
+            ["Đồ thị Hàng Xanh", "Số lượng nút (15–25) & tính duy nhất mã", "PASS", "20 nút (HX_01–HX_20), không trùng node_id/node_code"],
+            ["Đồ thị Hàng Xanh", "Khớp tọa độ UTM 48N vs. Haversine (≤ 25 m)", "PASS", "Đầy đủ utm_x/utm_y; sai lệch khoảng cách tâm tối đa 4,9 m"],
+            ["Đồ thị Hàng Xanh", "Nằm trong bán kính trích xuất 1.000 m", "WARN", "Nút biên HX_20 ở 1.117,4 m (1.122 m Haversine) trên trục XVNT"],
+            ["Đồ thị Hàng Xanh", "Toàn vẹn cạnh (đầu mút, không self-loop/trùng)", "PASS", "37 cạnh hợp lệ, 0 self-loop, 0 cạnh trùng, độ dài/chim bay ≥ 0,932"],
+            ["Đồ thị Hàng Xanh", "Bậc vào/ra, cô lập, cờ một chiều/hai chiều", "PASS", "0 nút cô lập; HX_14 chỉ ra (0/1), HX_20 chỉ vào (1/0); 14 cặp 2 chiều khớp oneway"],
+            ["Cảm biến METR-LA", "Đủ 207 cảm biến, duy nhất, thuộc vùng LA", "PASS (5/5)", "207/207 khớp sensor_audit.csv; lat 34.0430–34.2216, lon -118.5368–-118.1829"],
+        ],
+        [1.15, 2.05, 0.85, 2.25],
+        font_pt=8.2,
     )
     b3.add_p(
-        "Dữ liệu thời tiết Open-Meteo tại Hàng Xanh (90 ngày, 2.160 giờ từ 16/08 đến 13/11/2026, Hình 3.1b) ghi nhận 898 giờ có mưa (41,6% số giờ) trên 88/90 ngày, cường độ giờ cực đại 10,4 mm/h và tổng ngày cao nhất 41,6 mm/ngày. Tuân thủ nguyên tắc Mục 2.5, dữ liệu này phục vụ lớp bối cảnh khí tượng GIS và không ghép hồi quy OLS chéo với METR-LA/PEMS-BAY."
+        "Qua đối chiếu bản đồ thực tế (hang_xanh_gis_check.html), nút biên HX_20 được giữ lại vì cung E_35 (HX_17 → HX_20, dài 200,51 m) kéo dài từ nút HX_17 bên trong vùng 1.000 m ra hướng Cầu Thị Nghè để bảo toàn liên thông hành lang Xô Viết Nghệ Tĩnh phía Nam và ổn định ma trận W kích thước 20 × 20. Đồng thời, toàn bộ 9 cung một chiều (Bảng 3.11) phản ánh chính xác tổ chức phân luồng giao thông thực tế khu vực Bình Thạnh (như đường Đinh Bộ Lĩnh một chiều từ Cầu Đinh Bộ Lĩnh vào Hàng Xanh, đường Xô Viết Nghệ Tĩnh một chiều đi Cầu Sơn – Ung Văn Khiêm và hai dải phân cách cứng đại lộ Điện Biên Phủ qua nút Nguyễn Gia Trí)."
+    )
+    b3.add_table(
+        "Bảng 3.11: Kiểm chứng thực địa 9 cung đường một chiều trên đồ thị Hàng Xanh (20 nút, 37 cạnh)",
+        ["Mã cạnh", "Chiều lưu thông", "Tuyến đường (OSM)", "Độ dài (m) / Cấp đường", "Diễn giải phân luồng thực tế"],
+        [
+            ["E_05", "HX_01 → HX_11", "Cầu Sơn / Xô Viết Nghệ Tĩnh", "577,99 m · primary (3 làn)", "Luồng một chiều trên XVNT từ Hàng Xanh đi Cầu Sơn"],
+            ["E_27", "HX_11 → HX_18", "Xô Viết Nghệ Tĩnh", "314,10 m · primary (3 làn)", "Nối tiếp luồng một chiều hướng ngã năm Đài Liệt Sĩ / Ung Văn Khiêm"],
+            ["E_31", "HX_14 → HX_04", "Đinh Bộ Lĩnh / Cầu Đinh Bộ Lĩnh", "594,79 m · primary (4 làn)", "Cửa ngõ một chiều từ Cầu Đinh Bộ Lĩnh đổ vào Hàng Xanh (HX_14: in=0, out=1)"],
+            ["E_13", "HX_04 → HX_03", "Đinh Bộ Lĩnh", "201,51 m · primary (4 làn)", "Tiếp nối dòng Đinh Bộ Lĩnh từ Bạch Đằng về giao lộ Điện Biên Phủ"],
+            ["E_36", "HX_18 → HX_15", "Ung Văn Khiêm", "491,21 m · secondary (2 làn)", "Nhánh kết nối trục Ung Văn Khiêm rẽ sang Nguyễn Gia Trí (D2)"],
+            ["E_08", "HX_02 → HX_08", "Điện Biên Phủ", "312,33 m · trunk (4 làn)", "Chiều ra Cầu Văn Thánh 1 dọc dải phân cách đại lộ Điện Biên Phủ"],
+            ["E_19", "HX_07 → HX_02", "Điện Biên Phủ", "214,70 m · trunk (4 làn)", "Chiều ngược hướng Tây từ nút Nguyễn Gia Trí về chân Cầu vượt Hàng Xanh"],
+            ["E_21", "HX_08 → HX_07", "Điện Biên Phủ", "81,64 m · trunk (4 làn)", "Đoạn nối quay đầu dọc dải phân cách cứng tại nút Nguyễn Gia Trí"],
+            ["E_35", "HX_17 → HX_20", "Xô Viết Nghệ Tĩnh", "200,51 m · primary (2 làn)", "Nhánh một chiều hướng về Thị Nghè (giữ HX_20 để bảo toàn biên Nam)"],
+        ],
+        [0.58, 1.00, 1.45, 1.32, 1.95],
+        font_pt=8.0,
     )
 
-    b3.add_heading("Thiết kế giao diện Web Dashboard (Streamlit + Folium)", level=3)
+    b3.add_heading("Phân tích bối cảnh khí tượng Open-Meteo và nguyên tắc đồng bộ OLS", level=3)
     b3.add_p(
-        "Nhóm đã triển khai ứng dụng web đa trang tại 04_hcm_dashboard/app.py gồm 3 phân hệ: (1) Tổng quan pipeline (metric quy mô dữ liệu, sơ đồ Graphviz và nguyên tắc ghép dữ liệu); (2) GIS Hàng Xanh & METR-LA (bản đồ Folium tương tác 20 nút/37 cạnh và 207 cảm biến phân tầng mức độ zero sentinel); và (3) Benchmark Explorer (khai thác tương tác toàn bộ các lần chạy từ benchmark_results.csv và biểu đồ đối chứng). Trang kết quả LSH/ANN và lớp thời tiết Open-Meteo đang được hoàn thiện tích hợp trong Tuần 7."
+        "Chuỗi khí tượng 90 ngày mùa mưa (16/08 – 13/11/2026, 2.160 giờ liên tục theo Asia/Ho_Chi_Minh) trích xuất từ API Open-Meteo tại lưới gần nhất (10.791, 106.711) của Hàng Xanh (Bảng 3.12 và Hình 3.2b) cho thấy đặc thù mưa nhiệt đới rõ rệt: có tới 88/90 ngày ghi nhận mưa (tổng vũ lượng tích lũy 696,5 mm) và 898/2.160 giờ có mưa (41,6%). Đáng chú ý, trong 111 giờ có cường độ mưa vừa đến lớn (≥ 2,0 mm/h), tần suất tập trung đậm đặc vào khung giờ chiều 13:00–17:00 (đạt đỉnh lúc 16:00 với 18 giờ mưa lớn và 17:00 với 11 giờ), trùng khít với khung giờ cao điểm tan tầm tại nút giao Hàng Xanh. Tuân thủ nguyên tắc Mục 2.5.2, dữ liệu này phục vụ lớp bối cảnh khí tượng GIS và tuyệt đối không chạy hồi quy OLS chéo vùng với METR-LA/PEMS-BAY."
+    )
+    b3.add_table(
+        "Bảng 3.12: Thống kê mô tả 90 ngày dữ liệu khí tượng Open-Meteo khu vực Hàng Xanh (N = 2.160 giờ)",
+        ["Biến khí tượng", "Trung bình", "Độ lệch chuẩn", "Min / Q2 (Median) / Max", "Chỉ số đặc trưng mùa mưa"],
+        [
+            ["Lượng mưa (precipitation, mm/h)", "0,322", "0,865", "0,0 / 0,0 / 10,4 mm/h", "898 giờ mưa (41,6%); 88/90 ngày mưa; đỉnh ngày 41,6 mm (22/09/2026)"],
+            ["Nhiệt độ 2m (temperature_2m, °C)", "27,82", "2,27", "24,2 / 27,1 / 34,7 °C", "Biên độ ngày–đêm dịu hơn khi mưa chiều kéo dài"],
+            ["Độ ẩm tương đối (relative_humidity_2m, %)", "82,51", "12,66", "42,0 / 86,0 / 100,0 %", "75% số giờ có độ ẩm ≥ 74%"],
+            ["Tốc độ gió 10m (wind_speed_10m, km/h)", "7,37", "4,00", "0,0 / 6,7 / 22,3 km/h", "Gió nhẹ đến trung bình, cực đại 22,3 km/h khi giông"],
+        ],
+        [1.75, 0.72, 0.78, 1.35, 1.70],
+        font_pt=8.2,
     )
 
+    b3.add_heading("Triển khai Web Dashboard tương tác (Streamlit + Folium, [D4])", level=3)
+    b3.add_p(
+        "Ứng dụng Web Dashboard đa trang tại 04_hcm_dashboard/app.py (cùng dashboard_data.py và thư mục views/) được thiết kế gọn nhẹ, đọc trực tiếp từ các tệp CSV/HTML đã nghiệm thu mà không đòi hỏi cài đặt Spark hay Parquet trên máy trình diễn. Kiến trúc 3 trang hiện tại gồm: (1) Tổng quan pipeline (views/overview.py) hiển thị chỉ số quy mô dữ liệu, sơ đồ Graphviz phân biệt luồng đã nối vs. dự kiến Tuần 7, bảng audit GIGO và quy tắc ghép dữ liệu; (2) GIS Hàng Xanh & METR-LA (views/gis.py) nhúng bản đồ Folium tương tác cho 20 nút/37 cạnh (hiển thị cạnh một chiều nét đứt, nút tải HTML) và 207 cảm biến phân tầng zero sentinel kèm bảng kiểm tra 15+5 tiêu chí; và (3) Benchmark Explorer (views/benchmark.py) dùng Altair hỗ trợ lọc theo run_id/tác vụ/độ đo, hiển thị dải min–max, điểm dừng mem_limit, tương thích Dark Mode và tự động làm mới cache theo thời gian sửa tệp (mtime). Trang đối chứng LSH/ANN và lớp bối cảnh thời tiết Open-Meteo sẽ được Duy tích hợp trong Tuần 7 ([D6])."
+    )
+
+    # --- 3.6 ---
     b3.add_heading("Đánh giá ưu nhược điểm và khả năng mở rộng của hệ thống", level=2)
-    b3.add_p(
-        "Ưu điểm nổi bật của hệ thống là tính tái lập cao (Data Contract chặt chẽ, đo kiểm tài nguyên bằng module psutil cô lập) và hiệu quả rõ rệt trên bài toán quy mô triệu dòng. Hạn chế chính hiện nay là cụm Spark chạy ở chế độ giả lập phân tán cục bộ (local[*]) nên chưa đo được chi phí băng thông mạng đa máy (executor shuffle/broadcast), và Case Study Hàng Xanh chưa có chuỗi đo tốc độ cảm biến thực tế 24/7 cùng kỳ để chạy OLS."
+    b3.add_bullet(
+        "Ưu điểm kỹ thuật nổi bật",
+        "Tính tái lập và kiểm soát chất lượng cao nhờ Data Contract 6 cột (TIMESTAMP_NTZ), module đo kiểm tài nguyên độc lập psutil cho toàn cây tiến trình Python+JVM, khắc phục triệt tiêu số học float32 bằng refine_fp64, giải pháp Parquet trung gian cho windows_to_numpy(), và tính minh bạch phương pháp luận (tách biệt dữ liệu Mỹ với bối cảnh TP.HCM).",
+    )
+    b3.add_bullet(
+        "Hạn chế thực nghiệm hiện tại",
+        "(1) Cụm Spark chạy ở chế độ cục bộ đa lõi local[*] trên một máy nên chưa đo được độ trễ mạng đa máy (executor shuffle/broadcast) trong cụm YARN/Kubernetes; (2) Spark BRP-LSH thiếu khuếch đại AND nên tỷ lệ ứng viên còn cao (82–90%) trên không gian 12 chiều; và (3) Case Study Hàng Xanh chưa có chuỗi vận tốc cảm biến 24/7 cùng kỳ với Open-Meteo (08–11/2026) để kiểm định hệ số hồi quy OLS tại chỗ.",
+    )
+    b3.add_bullet(
+        "Khả năng mở rộng kiến trúc",
+        "Định dạng Parquet phân vùng year_month và cấu hình AQE của Spark cho phép chuyển thẳng sang cụm Spark nhiều máy hoặc Databricks/EMR mà không đổi logic xử lý; đồ thị 20 nút Hàng Xanh và ma trận Laplacian W đã chuẩn hóa sẵn sàng gắn luồng tốc độ từ Camera AI hoặc API giao thông đô thị khi được cấp quyền truy cập.",
     )
 
     # ==========================================================================
-    # G. KẾT LUẬN & HƯỚNG PHÁT TRIỂN
+    # G. KẾT LUẬN & HƯỚNG PHÁT TRIỂN (~2 TRANG)
     # ==========================================================================
     b_concl = SectionBuilder(doc, anchor_concl)
-    b_concl.add_p("1. Kết luận tổng hợp kết quả đạt được", bold=True, space_before=6)
+    b_concl.add_p("1. Kết luận tổng hợp và đối chiếu mức độ đạt mục tiêu đề tài", bold=True, space_before=6)
     b_concl.add_p(
-        "Đồ án đã thiết kế và kiểm chứng thực nghiệm thành công pipeline xử lý dữ liệu lớn giao thông trên cấu trúc đồ thị không–thời gian kết hợp Apache Spark (PySpark 3.5), lưu trữ cột Parquet và tìm kiếm láng giềng gần đúng LSH/ANN. Các đóng góp cốt lõi gồm: (1) Chuẩn hóa Data Contract Parquet giúp tiết kiệm 3,2×–7,1× dung lượng đĩa và kích hoạt cắt tỉa phân vùng; (2) Kiểm toán toàn diện 24 triệu ô dữ liệu thô GIGO và xây dựng cơ chế nội suy tuyến tính có chặn bảo toàn lưới 5 phút; (3) Chứng minh định lượng ngưỡng đảo chiều quy mô ở 10M dòng và điểm gãy bộ nhớ của Pandas tại 16,94M dòng trong khi PySpark duy trì thời gian 4,18 giây; (4) Chứng minh FAISS HNSW đạt tốc độ truy vấn 0,148 ms trên 1,41 triệu vector (nhanh hơn Exact KNN 35×) với Recall@10 = 0,981; và (5) Trích xuất đồ thị Hàng Xanh (20 nút, 37 cạnh) tích hợp lên Streamlit Dashboard."
+        "Đồ án của Nhóm 11 đã xây dựng và kiểm chứng thành công một pipeline xử lý dữ liệu lớn giao thông đồ thị không–thời gian khép kín, kết hợp lưu trữ cột Apache Parquet, tính toán phân tán Apache Spark (PySpark 3.5), quy trình kiểm toán GIGO và các giải thuật tìm kiếm láng giềng gần đúng quy mô lớn (LSH và FAISS HNSW). Đối chiếu 5 mục tiêu đề ra ở Phần Mở đầu (Bảng 4.1) cho thấy các trụ cột hạ tầng, mô hình hóa đồ thị và thực nghiệm đối chứng đã hoàn thành vững chắc các chỉ tiêu cốt lõi, sẵn sàng cho bước khóa số liệu Tuần 7."
     )
-    b_concl.add_p("2. Hạn chế còn tồn tại và Hướng phát triển tương lai", bold=True, space_before=6)
-    b_concl.add_p(
-        "Hệ thống hiện vẫn chạy thử nghiệm trên một nút tính toán đa lõi (local[*]) và còn thiếu nguồn dữ liệu vận tốc thời gian thực công khai tại TP.HCM để kiểm định hồi quy OLS tác động mưa ngập tại chỗ. Trong giai đoạn phát triển tiếp theo, kiến trúc hoàn toàn có thể mở rộng theo ba hướng: (1) Kết nối luồng dữ liệu trực tuyến qua Apache Kafka + Spark Structured Streaming trên cụm Cloud đa node; (2) Tích hợp dữ liệu vận tốc từ camera AI / API giao thông đô thị tại TP.HCM để liên kết trực tiếp lên đồ thị G_HX; và (3) Kết hợp ma trận Laplacian đồ thị L với các mô hình mạng nơ-ron đồ thị không–thời gian (ST-GNN / Graph WaveNet) cho bài toán dự báo ùn tắc đa bước."
+    b_concl.add_table(
+        "Bảng 4.1: Đối chiếu mức độ hoàn thành 5 mục tiêu đề tài với kết quả thực nghiệm đã kiểm chứng",
+        ["Mục tiêu đề ra", "Sản phẩm & Giải pháp triển khai", "Kết quả định lượng đạt được"],
+        [
+            ["Mục tiêu 1: Pipeline phân tán & Lưu trữ cột Parquet", "Data Contract 6 cột (TIMESTAMP_NTZ), partition year_month, nén Snappy, Spark Tuning 48p + Parquet trung gian", "Giảm 7,1× dung lượng METR-LA (9,8 MB) và 3,2× PEMS-BAY (25,4 MB); Spark tuned giảm 31–40% RAM và xuất được 16,92M vector"],
+            ["Mục tiêu 2: Kiểm toán & Tiền xử lý GIGO", "Script gigo_data_audit.py ([T3]) và thiết kế nội suy tuyến tính có chặn bảo toàn lưới 5 phút trên Spark Window", "Kiểm toán trọn vẹn 24.032.004 ô: phát hiện 8,11% zero sentinel (METR-LA), 868 ngoại lai > 80 mph (PEMS-BAY) và hở lưới DST; đang chốt PR làm sạch [T4]/[T5]"],
+            ["Mục tiêu 3: Đối chứng Pandas vs. PySpark (1M–17M)", "Module benchmark_profiler.py đo cô lập Wall-clock Time và Peak RSS trên 4 lát cắt PEMS-BAY ([D1], [D3])", "Xác định điểm đảo chiều quy mô ở 10M dòng (GroupBy 1,40×) và điểm gãy mem_limit của Pandas tại 16,94M dòng (> 3.217 MB), trong khi PySpark xong trong 4,18 s (2.185 MB)"],
+            ["Mục tiêu 4: Đối chứng KNN vs. LSH vs. ANN FAISS", "Khắc phục triệt tiêu float32 bằng refine_fp64; đối chứng sơ bộ 10K → 1,41M vector; chuẩn bị mẻ stride=1 ([K6], [K7])", "FAISS HNSW (M=32, ef=64) đạt Recall@10 = 0,981 với trễ 0,148 ms (nhanh 35× so với Exact KNN 5,19 ms) và chỉ quét 0,10% ứng viên; lý giải toán học giới hạn Spark BRP-LSH"],
+            ["Mục tiêu 5: Case Study TP.HCM & Web Dashboard", "Đồ thị OSMnx Hàng Xanh, chuỗi khí tượng Open-Meteo 90 ngày, kiểm chứng GIS ([D2]/[H9]) & Dashboard Streamlit 3 trang ([D4])", "Đạt 14/15 tiêu chí GIS PASS (0 FAIL), 9 cung một chiều khớp thực địa; 2.160 giờ mưa Open-Meteo hiển thị tách biệt đúng chuẩn phương pháp luận trên Web Dashboard"],
+        ],
+        [1.45, 2.25, 2.60],
+        font_pt=8.2,
+    )
+
+    b_concl.add_p("2. Hạn chế còn tồn tại", bold=True, space_before=6)
+    b_concl.add_bullet(
+        "Môi trường chạy phân tán một máy (local[*])",
+        "Các phép đo Spark Tuning và Benchmark được thực thi trên máy ảo đơn lẻ đa lõi (4–6 vCPU), do đó chưa phản ánh độ trễ truyền thông mạng giữa các Worker Node, cơ chế phân phối dữ liệu HDFS nhiều rack và tối ưu Broadcast Hash Join trên cụm vật lý phân tán thực thụ.",
+    )
+    b_concl.add_bullet(
+        "Chưa hoàn tất dữ liệu tốc độ thực địa tại TP.HCM để chạy OLS cùng kỳ",
+        "Dữ liệu Open-Meteo giai đoạn 08–11/2026 tại Hàng Xanh chỉ dừng ở vai trò lớp bối cảnh khí tượng trên Dashboard GIS; do chưa có nguồn tốc độ xe 5 phút công khai đồng địa điểm và đồng thời gian, đề tài giữ kỷ luật khoa học không đưa ra kết luận hồi quy mưa–tốc độ cho TP.HCM.",
+    )
+    b_concl.add_bullet(
+        "Hạn chế thuật toán Spark BRP-LSH ở số chiều thấp",
+        "Cài đặt gốc của Spark MLlib chỉ sử dụng khuếch đại OR (K = 1) và không hỗ trợ cấu trúc đồ thị lân cận, dẫn đến tỷ lệ ứng viên cao (82–90%) và quá tải khi join lô 1,41M vector.",
+    )
+
+    b_concl.add_p("3. Hướng phát triển tương lai", bold=True, space_before=6)
+    b_concl.add_bullet(
+        "Mở rộng xử lý luồng thời gian thực (Streaming Pipeline)",
+        "Tích hợp Apache Kafka làm tầng thu nhận sự kiện vận tốc 5 phút kết hợp Spark Structured Streaming và bộ chỉ mục FAISS cập nhật gia tăng (incremental indexing) trên cụm Kubernetes/YARN nhiều node để phục vụ cảnh báo ùn tắc trực tuyến.",
+    )
+    b_concl.add_bullet(
+        "Kết nối dữ liệu vận tốc thực địa tại TP.HCM lên đồ thị G_HX",
+        "Thu thập hoặc đồng bộ dữ liệu tốc độ giao thông theo cung đường từ Camera AI / API giao thông đô thị TP.HCM để ánh xạ trực tiếp lên 37 cạnh của đồ thị Hàng Xanh, từ đó chạy kiểm định hồi quy OLS tác động mưa ngập theo đúng 4 điều kiện đồng bộ không–thời gian.",
+    )
+    b_concl.add_bullet(
+        "Tích hợp mô hình học sâu đồ thị không–thời gian (ST-GNN)",
+        "Sử dụng tập dữ liệu sạch Parquet từ pipeline GIGO và ma trận Laplacian chuẩn hóa L = I_N − D^(−1/2) W D^(−1/2) làm đầu vào cho các kiến trúc dự báo đa bước như DCRNN hoặc Graph WaveNet, kết hợp kết quả truy vấn mẫu kẹt xe tương đồng từ FAISS HNSW làm đặc trưng tham chiếu lịch sử.",
     )
 
     # ==========================================================================
