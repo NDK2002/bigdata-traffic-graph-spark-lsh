@@ -41,7 +41,7 @@ Xuất phát từ những đòi hỏi cấp bách trên, đề tài: **"Xây d�
   * Mạng lưới đường bộ đô thị trích xuất bằng OSMnx và dữ liệu khí tượng Open-Meteo.
 * **Phạm vi nghiên cứu:**
   * **Dữ liệu lõi đối chứng:** Hai bộ dữ liệu cảm biến giao thông đường bộ chuẩn quốc tế là `METR-LA` ($7.094.304$ dòng, $207$ cảm biến) và `PEMS-BAY` ($16.937.700$ dòng, $325$ cảm biến).
-  * **Dữ liệu Case Study thực tiễn:** Khu vực Ngã tư Hàng Xanh (quận Bình Thạnh, TP.HCM) với bán kính $1.000\text{m}$, chọn lọc $25$ nút giao trọng điểm trên $6$ trục đường chính (Xô Viết Nghệ Tĩnh, Điện Biên Phủ, Đinh Bộ Lĩnh, Bạch Đằng, Nguyễn Gia Trí, Ung Văn Khiêm) cùng dữ liệu thời tiết $90$ ngày ($2.160$ giờ) từ API Open-Meteo.
+  * **Dữ liệu Case Study thực tiễn:** Khu vực Ngã tư Hàng Xanh (quận Bình Thạnh, TP.HCM) với bán kính khảo sát $1.000\text{m}$ (rút gọn $20$ nút giao trọng điểm `HX_01`–`HX_20` và $37$ cung đường có hướng `E_01`–`E_37` trên $6$ trục đường chính: Xô Viết Nghệ Tĩnh, Điện Biên Phủ, Đinh Bộ Lĩnh, Bạch Đằng, Nguyễn Gia Trí, Ung Văn Khiêm; riêng nút biên `HX_20` nằm ở khoảng cách $1.117{,}4\text{m}$ theo đường bộ) cùng dữ liệu thời tiết $90$ ngày ($2.160$ giờ) từ API Open-Meteo.
   * **Môi trường thực nghiệm:** Máy trạm cá nhân CPU đa lõi (x86_64) và môi trường điện toán đám mây Google Colab (Spark 3.5.x, Python 3.12, Java 17).
 
 ## 4. Phương pháp Nghiên cứu
@@ -131,7 +131,7 @@ Nhằm xây dựng nền tảng lý luận vững chắc, đề tài tiến hàn
 | Tiêu chí đối chiếu | Li et al. (2018) [1] | Zaharia et al. (2016) [2] | Indyk & Motwani (1998) [3] | Johnson et al. (2021) [4] | Boeing (2017) [5] | **Đề tài Nhóm 11 (2026)** |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Trọng tâm nghiên cứu** | Dự báo giao thông bằng DCRNN | Hạ tầng tính toán phân tán Spark | Lý thuyết băm đa chiều LSH | Chỉ mục vector cực nhanh FAISS | Đồ thị đường bộ OSMnx | **Pipeline Big Data + LSH/ANN + TP.HCM** |
-| **Quy mô dữ liệu** | $7\text{M} - 17\text{M}$ dòng | Petabytes | Vector đa chiều | Hàng tỷ vector | Đồ thị thành phố | **$1\text{M} \to 17\text{M}$ dòng & 25 nút HCM** |
+| **Quy mô dữ liệu** | $7\text{M} - 17\text{M}$ dòng | Petabytes | Vector đa chiều | Hàng tỷ vector | Đồ thị thành phố | **$1\text{M} \to 17\text{M}$ dòng & 20 nút HCM** |
 | **Cấu trúc lưu trữ** | File HDF5 / Pickle | RDD / Parquet | Bộ nhớ RAM | Inverted Index / HNSW | NetworkX GraphML | **Parquet có partition theo tháng** |
 | **Xử lý phân tán** | Không (GPU máy đơn) | Có (Cụm phân tán) | Không | Không (Đơn node CPU/GPU) | Không | **Apache Spark (PySpark đa lõi)** |
 | **Tìm kiếm tương đồng** | Không | Không | LSH toán học | IVF-PQ, HNSW | Không | **Đối chứng KNN vs. LSH vs. FAISS** |
@@ -150,7 +150,7 @@ Từ việc phân tích tổng hợp các công trình trên, đề tài chỉ r
    *Giải pháp của đề tài:* Thực hiện đối chứng định lượng toàn diện giữa **Exact KNN**, **PySpark LSH** và **FAISS HNSW** trên các tập vector mẫu từ $10.000$ đến hàng triệu vector, cung cấp bảng số liệu thực nghiệm đo đạc `Recall@10`, `Query Latency` và `Peak RAM`.
 3. **Khoảng trống 3 — Thiếu tính thực chứng và chuyển giao trên giao thông đô thị Việt Nam:**  
    Các bài toán nghiên cứu giao thông dữ liệu lớn thường mang tính lý thuyết hoặc chỉ chạy trên dữ liệu nước ngoài. TP.HCM có đặc thù giao thông xe máy chiếm đa số, mật độ đường ngang dày đặc và thường xuyên chịu ảnh hưởng của triều cường và mưa ngập.  
-   *Giải pháp của đề tài:* Xây dựng Case Study trích xuất trực tiếp $25$ nút giao trọng điểm Ngã tư Hàng Xanh, kết hợp dữ liệu khí tượng Open-Meteo và tuân thủ nguyên tắc khoa học nghiêm ngặt: **chỉ phân tích bối cảnh không gian GIS, tuyệt đối không hồi quy OLS chéo địa lý giữa thời tiết TP.HCM và vận tốc xe tại Mỹ**.
+   *Giải pháp của đề tài:* Xây dựng Case Study trích xuất trực tiếp $20$ nút giao trọng điểm và $37$ cung đường có hướng tại Ngã tư Hàng Xanh, kết hợp dữ liệu khí tượng Open-Meteo và tuân thủ nguyên tắc khoa học nghiêm ngặt: **chỉ phân tích bối cảnh không gian GIS, tuyệt đối không hồi quy OLS chéo địa lý giữa thời tiết TP.HCM và vận tốc xe tại Mỹ**.
 
 ## 1.4. Bố cục Quyển Báo cáo
 Quyển báo cáo đồ án được kết cấu chặt chẽ thành $3$ chương chính và phần kết luận, bám sát rubric quy định ($\ge 40$ trang):

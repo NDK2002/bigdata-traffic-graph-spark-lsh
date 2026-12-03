@@ -9,7 +9,7 @@
 
 ## 1. BỐI CẢNH VÀ ĐỘNG LỰC TOÁN HỌC
 
-Trong các hệ thống phân tích dữ liệu giao thông thông minh (*Intelligent Transportation Systems – ITS*), dữ liệu tốc độ và lưu lượng không tồn tại độc lập ở các điểm rời rạc trên không gian Euclid, mà bị ràng buộc ngặt nghèo bởi cấu trúc liên kết vật lý của mạng lưới đường bộ (*road road network topology*). 
+Trong các hệ thống phân tích dữ liệu giao thông thông minh (*Intelligent Transportation Systems – ITS*), dữ liệu tốc độ và lưu lượng không tồn tại độc lập ở các điểm rời rạc trên không gian Euclid, mà bị ràng buộc ngặt nghèo bởi cấu trúc liên kết vật lý của mạng lưới đường bộ (*road network topology*). 
 
 Nếu xem nhẹ cấu trúc topo mạng lưới và xử lý dữ liệu dưới dạng chuỗi thời gian đơn biến (*univariate time series*) thông thường (như mô hình ARIMA, LSTM tiêu chuẩn), hệ thống sẽ hoàn toàn bỏ qua các quy luật vật lý then chốt:
 1. **Tính định hướng và bất đối xứng (*Directed Asymmetry*):** Các tuyến đường một chiều, làn đường chuyên dụng, và dải phân cách cứng khiến dòng xe chỉ có thể di chuyển theo một chiều xác định. Ùn tắc tại điểm hạ lưu (*downstream*) sẽ dội ngược trở lại thượng lưu (*upstream*), nhưng luồng giao thông ở chiều ngược lại phía bên kia dải phân cách hoàn toàn không bị ảnh hưởng.
@@ -62,7 +62,7 @@ $$W_{ij} = \begin{cases} \exp\left(-\dfrac{\text{dist}(v_i, v_j)^2}{\sigma^2}\ri
    * Để hàm nhân phản ánh khách quan cấu trúc dữ liệu mà không bị áp đặt cảm tính, $\sigma$ được tính toán tự động bằng **độ lệch chuẩn mẫu của toàn bộ các khoảng cách mạng lưới hữu hạn và khác 0** trên toàn đồ thị:
      $$\sigma = \sqrt{\frac{1}{|P|} \sum_{(v_i, v_j) \in P} \left(\text{dist}(v_i, v_j) - \mu_{\text{dist}}\right)^2}$$
      với $P = \{(v_i, v_j) \in V \times V \mid i \neq j \text{ và } \text{dist}(v_i, v_j) < \infty\}$, và $\mu_{\text{dist}}$ là khoảng cách mạng lưới trung bình.
-   * Trong thực nghiệm mạng lưới Hàng Xanh, qua phân tích 135 cặp đường đi liên thông, độ lệch chuẩn thực tế đạt $\sigma \approx 500.0\text{ m}$ (trùng khớp với bán kính phục vụ trung bình của một nút giao đô thị).
+   * Trong thực nghiệm mạng lưới Hàng Xanh, qua phân tích **343 cặp đường đi có hướng liên thông hữu hạn** ($i \neq j$, khoảng cách Dijkstra trung bình $\mu_{\text{dist}} = 1.257{,}44\text{ m}$), độ lệch chuẩn thực tế đạt $\sigma = 626{,}83\text{ m}$. Tham số $\sigma$ tự động chuẩn hóa hàm nhân Gaussian theo quy mô hình học thực của mạng đường khảo sát.
 
 2. **Ngưỡng bán kính vật lý cục bộ ($\kappa$):**
    * $\kappa$ đại diện cho bán kính cắt vật lý (*spatial cutoff radius*). Các nút giao có khoảng cách vượt quá $\kappa$ sẽ bị triệt tiêu tương quan trực tiếp, do hiệu ứng giao thông giữa hai nút cách nhau quá xa thường mang tính gián tiếp thông qua các nút trung gian thay vì tương tác trực tiếp. Trong mô hình đồ án, $\kappa$ được giới hạn trong phạm vi khảo sát bán kính $1.000\text{ m}$.
@@ -99,7 +99,7 @@ Nhằm hiện thực hóa cơ sở lý thuyết vào bối cảnh thực tế t�
   *Kèm hệ thống các công trình hạ tầng đặc thù:* Cầu vượt Hàng Xanh, Cầu Đinh Bộ Lĩnh, Cầu Sơn, Cầu Văn Thánh.
 
 ### 4.2. Rút gọn & Chuẩn hóa Đồ thị
-Đồ thị giao thông trích xuất thô từ OpenStreetMap chứa hàng nghìn nút giao nhỏ (bao gồm các đoạn cong lượn của vỉa hè, ngõ hẻm và dải phân cách). Nhóm đã tiến hành thuật toán lọc và rút gọntopo:
+Đồ thị giao thông trích xuất thô từ OpenStreetMap chứa hàng nghìn nút giao nhỏ (bao gồm các đoạn cong lượn của vỉa hè, ngõ hẻm và dải phân cách). Nhóm đã tiến hành thuật toán lọc và rút gọn topo:
 1. **Lọc lớp đường (*Highway Filtering*):** Chỉ giữ lại các cấp đường giao thông chính (`trunk`, `primary`, `secondary`, `tertiary` và các nhánh nối `link`).
 2. **Gộp cụm nút giao phức hợp (*Complex Intersection Consolidation*):** Gom các điểm giao cắt nhỏ lẻ thuộc cùng một ngã tư vật lý thành một nút đại diện duy nhất.
 3. **Chiếu hệ tọa độ phẳng mét (*UTM Projection*):** Chuyển đổi tọa độ từ WGS-84 (EPSG:4326) sang hệ tọa độ phẳng UTM Zone 48N (EPSG:32648) để đảm bảo phép đo khoảng cách độ dài cạnh đường đạt độ chính xác đến từng centimet.
@@ -108,30 +108,30 @@ Kết quả rút gọn thu được **đồ thị $G_{\text{HX}}$ chuẩn hóa g
 
 ### 4.3. Danh mục 20 Nút Giao Trọng điểm Mạng lưới Hàng Xanh
 
-*Bảng 2.1: Danh mục 20 nút giao trọng điểm cụm Hàng Xanh được trích xuất và chuẩn hóa.*
+*Bảng 2.1: Danh mục 20 nút giao trọng điểm cụm Hàng Xanh trích xuất từ [hang_xanh_nodes.csv](../01_data_ingestion/hang_xanh_nodes.csv).*
 
-| Mã nút (`node_code`) | Tọa độ (Vĩ độ, Kinh độ) | Các trục đường giao cắt chính | Cấp đường OSM | Khoảng cách tới tâm (m) |
-| :---: | :---: | :--- | :--- | :---: |
-| **`HX_01`** | $10.801405, 106.711122$ | Điện Biên Phủ – Xô Viết Nghệ Tĩnh (Tâm Ngã tư Hàng Xanh) | `primary, trunk` | $44.7$ |
-| **`HX_02`** | $10.802115, 106.712718$ | Điện Biên Phủ – Đường D1 (Nguyễn Văn Thương) | `primary, tertiary` | $208.8$ |
-| **`HX_03`** | $10.803120, 106.710350$ | Xô Viết Nghệ Tĩnh – Bạch Đằng | `primary, secondary` | $234.7$ |
-| **`HX_04`** | $10.799810, 106.709210$ | Điện Biên Phủ – Cầu vượt Hàng Xanh (Nhánh Tây) | `primary, trunk` | $296.7$ |
-| **`HX_05`** | $10.803512, 106.713501$ | Điện Biên Phủ – Nguyễn Gia Trí (D2) | `primary, secondary` | $367.1$ |
-| **`HX_06`** | $10.804210, 106.708915$ | Bạch Đằng – Đinh Bộ Lĩnh | `primary, secondary` | $412.3$ |
-| **`HX_07`** | $10.805118, 106.711820$ | Xô Viết Nghệ Tĩnh – D5 | `primary, tertiary` | $489.6$ |
-| **`HX_08`** | $10.798120, 106.707510$ | Điện Biên Phủ – Cầu Văn Thánh | `primary, trunk` | $542.8$ |
-| **`HX_09`** | $10.805910, 106.714210$ | Nguyễn Gia Trí (D2) – Ung Văn Khiêm | `secondary, tertiary` | $612.4$ |
-| **`HX_10`** | $10.806815, 106.709812$ | Đinh Bộ Lĩnh – Bùi Đình Túy | `primary, secondary` | $685.2$ |
-| **`HX_11`** | $10.807510, 106.712910$ | Xô Viết Nghệ Tĩnh – Ung Văn Khiêm | `primary, secondary` | $741.5$ |
-| **`HX_12`** | $10.808210, 106.708510$ | Đinh Bộ Lĩnh – Cổng Bến xe Miền Đông cũ | `primary, trunk` | $820.1$ |
-| **`HX_13`** | $10.796510, 106.705810$ | Điện Biên Phủ – Ngã ba Hàng Xanh Nam | `primary` | $865.4$ |
-| **`HX_14`** | $10.809120, 106.711210$ | Đinh Bộ Lĩnh – Cầu Đinh Bộ Lĩnh | `primary` | $912.7$ |
-| **`HX_15`** | $10.804910, 106.706120$ | Bạch Đằng – Phan Chu Trinh | `secondary` | $935.0$ |
-| **`HX_16`** | $10.809815, 106.713810$ | Xô Viết Nghệ Tĩnh – Cầu Sơn | `primary` | $962.3$ |
-| **`HX_17`** | $10.806210, 106.717110$ | Ung Văn Khiêm – Nguyễn Gia Trí nối dài | `secondary` | $978.9$ |
-| **`HX_18`** | $10.801120, 106.719810$ | Điện Biên Phủ – Chân Cầu Sài Gòn | `trunk, primary` | $985.4$ |
-| **`HX_19`** | $10.795210, 106.704210$ | Điện Biên Phủ – Nguyễn Cửu Vân | `primary` | $991.2$ |
-| **`HX_20`** | $10.807120, 106.704510$ | Bạch Đằng – Lê Quang Định (Chợ Bà Chiểu) | `secondary` | $998.6$ |
+| Mã nút (`node_code`) | Tọa độ (Vĩ độ, Kinh độ) | Các trục đường giao cắt chính | Bậc vào / ra (`in/out`) | Khoảng cách tới tâm (m) |
+| :---: | :---: | :--- | :---: | :---: |
+| **`HX_01`** | $10.801603, 106.711366$ | Điện Biên Phủ \| Bạch Đằng \| Xô Viết Nghệ Tĩnh \| Cầu Sơn / XVNT | $4 / 5$ | $44.7$ |
+| **`HX_02`** | $10.801380, 106.713300$ | Cầu vượt Hàng Xanh \| Điện Biên Phủ | $3 / 3$ | $208.8$ |
+| **`HX_03`** | $10.801059, 106.709259$ | Đinh Bộ Lĩnh \| Điện Biên Phủ \| Cầu vượt Hàng Xanh | $4 / 3$ | $234.7$ |
+| **`HX_04`** | $10.802984, 106.709374$ | Đinh Bộ Lĩnh / Cầu Đinh Bộ Lĩnh \| Bạch Đằng \| Đinh Bộ Lĩnh | $3 / 3$ | $296.7$ |
+| **`HX_05`** | $10.797919, 106.710895$ | Xô Viết Nghệ Tĩnh | $2 / 2$ | $367.1$ |
+| **`HX_06`** | $10.803061, 106.708427$ | Bạch Đằng | $2 / 2$ | $384.8$ |
+| **`HX_07`** | $10.801015, 106.715132$ | Nguyễn Gia Trí \| Điện Biên Phủ | $2 / 2$ | $408.7$ |
+| **`HX_08`** | $10.800665, 106.715680$ | Điện Biên Phủ \| Điện Biên Phủ / Cầu Văn Thánh 1 | $2 / 2$ | $471.8$ |
+| **`HX_09`** | $10.800225, 106.716685$ | Điện Biên Phủ \| Điện Biên Phủ / Cầu Văn Thánh 1 | $2 / 2$ | $588.0$ |
+| **`HX_10`** | $10.804326, 106.715886$ | Nguyễn Gia Trí | $2 / 2$ | $600.2$ |
+| **`HX_11`** | $10.806824, 106.711564$ | Cầu Sơn / Xô Viết Nghệ Tĩnh \| Xô Viết Nghệ Tĩnh | $1 / 1$ | $622.4$ |
+| **`HX_12`** | $10.795451, 106.709931$ | Xô Viết Nghệ Tĩnh | $2 / 2$ | $655.9$ |
+| **`HX_13`** | $10.803327, 106.704822$ | Bạch Đằng | $1 / 1$ | $756.9$ |
+| **`HX_14`** | $10.808347, 106.709284$ | Đinh Bộ Lĩnh / Cầu Đinh Bộ Lĩnh *(cửa ngõ đi vào)* | $0 / 1$ | $823.8$ |
+| **`HX_15`** | $10.807596, 106.716359$ | Nguyễn Gia Trí \| Ung Văn Khiêm | $2 / 1$ | $891.5$ |
+| **`HX_16`** | $10.797312, 106.704242$ | Điện Biên Phủ | $1 / 1$ | $893.1$ |
+| **`HX_17`** | $10.793405, 106.708020$ | Xô Viết Nghệ Tĩnh | $1 / 2$ | $938.2$ |
+| **`HX_18`** | $10.809741, 106.712401$ | Xô Viết Nghệ Tĩnh \| Ung Văn Khiêm | $1 / 1$ | $951.1$ |
+| **`HX_19`** | $10.798529, 106.719770$ | Điện Biên Phủ | $1 / 1$ | $961.9$ |
+| **`HX_20`** | $10.792216, 106.706729$ | Xô Viết Nghệ Tĩnh *(nút biên hướng Thị Nghè)* | $1 / 0$ | $1117.4$ |
 
 ---
 

@@ -28,7 +28,7 @@ Toàn bộ biểu mẫu tuân thủ chuẩn văn bản CITD/UIT và đáp ứng 
 | 1 | [De_Cuong_Chi_Tiet_Do_An_Phan_Tich_Du_Lieu_Lon.md](De_Cuong_Chi_Tiet_Do_An_Phan_Tich_Du_Lieu_Lon.md) | Thuyết minh Đề cương chi tiết 7 mục + lộ trình `Tuần 4 – Tuần 9` (Markdown). |
 | 2 | [De_Cuong_Chi_Tiet_Do_An_Phan_Tich_Du_Lieu_Lon.docx](De_Cuong_Chi_Tiet_Do_An_Phan_Tich_Du_Lieu_Lon.docx) | Bản Đề cương Word định dạng bảng chuẩn **CITD/UIT** (`Table 0` Quốc hiệu + `Table 1` 8x2) sẵn sàng ký duyệt. |
 | 3 | [Ke_Hoach_Thuc_Hien_Do_An_Phan_Tich_Du_Lieu_Lon.xlsx](Ke_Hoach_Thuc_Hien_Do_An_Phan_Tich_Du_Lieu_Lon.xlsx) | Bảng theo dõi tiến độ `Tuần 4 – Tuần 9` (`11/11 – 20/12/2026`, cột `SV tự đánh giá` / `GV đánh giá`). |
-| - | [Ke_Hoach_Thuc_Hien_Tuan_4.md](Ke_Hoach_Thuc_Hien_Tuan_4.md) \| [Tuan_5.md](Ke_Hoach_Thuc_Hien_Tuan_5.md) \| [Tuan_6.md](Ke_Hoach_Thuc_Hien_Tuan_6.md) | Kế hoạch chi tiết từng tuần: phân công 4 thành viên, ma trận phụ thuộc, sơ đồ Mermaid và checklist DoD. |
+| - | [Ke_Hoach_Thuc_Hien_Tuan_4.md](Ke_Hoach_Thuc_Hien_Tuan_4.md) \| [Tuan_5.md](Ke_Hoach_Thuc_Hien_Tuan_5.md) \| [Tuan_6.md](Ke_Hoach_Thuc_Hien_Tuan_6.md) \| [Tuan_7.md](Ke_Hoach_Thuc_Hien_Tuan_7.md) | Kế hoạch chi tiết từng tuần: phân công 4 thành viên, ma trận phụ thuộc, sơ đồ Mermaid và checklist DoD. |
 | 4 | [Bao_Cao_Tuan_4_Phan_Tich_Du_Lieu_Lon.docx](Bao_Cao_Tuan_4_Phan_Tich_Du_Lieu_Lon.docx) | Báo cáo tiến độ Tuần 4 chính thức (chuẩn biểu mẫu CITD/UIT, bảng 3 cột). |
 | 5 | [Bao_Cao_Tuan_5_Phan_Tich_Du_Lieu_Lon.docx](Bao_Cao_Tuan_5_Phan_Tich_Du_Lieu_Lon.docx) | Báo cáo tiến độ Tuần 5 chính thức (chuẩn biểu mẫu CITD/UIT, cập nhật nghiệm thu PR #6). |
 | 6 | [Mau_Bao_Cao_Tuan_Phan_Tich_Du_Lieu_Lon.docx](Mau_Bao_Cao_Tuan_Phan_Tich_Du_Lieu_Lon.docx) | Mẫu báo cáo tiến độ tuần chuẩn CITD điền sẵn danh sách 4 thành viên Nhóm 11. |
@@ -42,8 +42,8 @@ Toàn bộ biểu mẫu tuân thủ chuẩn văn bản CITD/UIT và đáp ứng 
 | `01_data_ingestion/` | Thu thập dữ liệu giao thông thô, trích xuất cấu trúc đồ thị mạng lưới đường Hàng Xanh (`20` nút giao, `37` cạnh) và cào dữ liệu thời tiết Open-Meteo. |
 | `02_pyspark_gigo/` | Pipeline tiền xử lý PySpark, kiểm tra môi trường (`spark_env_check.py`), Data Contract lưu trữ cột Parquet phân vùng tháng theo chuẩn Snappy, cấu hình Spark tinh chỉnh cho lát cắt $1\text{M} \to 17\text{M}$ dòng (`spark_tuning.py`, `[K4]`). |
 | `03_benchmarks_similarity/` | Khung đo kiểm tài nguyên `benchmark_profiler.py`, benchmark Pandas vs. PySpark $1\text{M} \to 17\text{M}$ dòng (`benchmark_scaling_pandas_vs_spark.py`), vectorizer cửa sổ trượt & đối chứng Exact KNN vs. Spark LSH vs. FAISS HNSW (`smoke_test_lsh_faiss.py`, `[K3]`; `benchmark_knn_lsh_faiss.py`, `[K6]`). |
-| `04_hcm_dashboard/` | Trực quan hóa bản đồ GIS Folium (`build_gis_inspection_map.py`), kiểm chứng tọa độ 20 nút Hàng Xanh và 207 cảm biến METR-LA. |
-| `05_report_slides/` | Bản thảo học thuật Mở đầu & Chương 1, chuyên đề Chương 2 (đồ thị $G=(V, E, W)$ và kiến trúc Spark/Parquet + toán học LSH/HNSW `draft_c2_spark_lsh_math.md`, `[K5]`), biên bản họp GVHD và tài liệu khảo sát 5 công trình IEEE/ACM. |
+| `04_hcm_dashboard/` | Trực quan hóa bản đồ GIS Folium (`build_gis_inspection_map.py`), kiểm chứng thực địa 20 nút Hàng Xanh (`hang_xanh_field_verification.md`), 207 cảm biến METR-LA và ứng dụng **Web Dashboard Streamlit 3 trang** (`app.py`, `views/`). |
+| `05_report_slides/` | Bản thảo học thuật Mở đầu & Chương 1, toàn văn **Chương 2 (`draft_toan_van_chuong_2.md`, $> 13$ trang)**, khung **Chương 3 (`draft_chuong_3_khung_thuc_nghiem.md`)**, sơ đồ hình vẽ `figures/`, biên bản họp GVHD và khảo sát 5 công trình IEEE/ACM. |
 
 ---
 
@@ -73,6 +73,6 @@ Nguồn và quy chuẩn tái tạo dữ liệu được ghi nhận chi tiết t�
 - [x] Chốt đề tài độc lập Hướng 3 & cập nhật Hàng 33 [Final_Project.xlsx](../Final_Project.xlsx)
 - [x] **Tuần 4 (`11/11 – 17/11`):** Tải `METR-LA` & `PEMS-BAY`, trích xuất đồ thị `OSMnx` TP.HCM & API `Open-Meteo` (Đã hoàn thành 100%, xuất bản Báo cáo Tuần 4)
 - [x] **Tuần 5 (`18/11 – 24/11`):** Pipeline **PySpark GIGO + Parquet**, hoàn thành **Mở đầu + Chương 1**, bản đồ GIS Folium & hoàn tất các PR #1–#4, PR #6 (Đạt ~92%)
-- [ ] **Tuần 6 (`25/11 – 01/12`):** Thi giữa kỳ 90p, hoàn thành **Chương 2 (> 13 trang)** *(Phần Benchmark `Pandas vs. PySpark` 1M–17M dòng đã hoàn thành trước tại PR #6)*
-- [ ] **Tuần 7 (`02/12 – 08/12`):** Đối chứng **KNN vs. LSH vs. ANN (FAISS)**, Case Study TP.HCM & hoàn thành **Chương 3 (> 13 trang)**
+- [x] **Tuần 6 (`25/11 – 01/12`):** Thi giữa kỳ 90p, tinh chỉnh Spark `[K4]`, dựng khung Web Dashboard Streamlit `[D4]`, đo sơ bộ KNN/LSH/FAISS `[K6]`, tổng biên tập toàn văn **Chương 2 (> 13 trang)** nạp vào Word & xuất Báo cáo Tuần 6 *(Đang chờ hợp nhất bổ sung nhánh GIGO của Trung)*
+- [ ] **Tuần 7 (`02/12 – 08/12`):** Chốt PR GIGO `[T4/T5/T6]`, thực nghiệm chính thức `stride=1` (6,28M–16,92M vector) **KNN vs. LSH vs. ANN (FAISS)**, Case Study TP.HCM, nâng cấp Dashboard & hoàn thành **Chương 3 (> 13 trang)**
 - [ ] **Tuần 8–9 (`09/12 – 20/12`):** Web Dashboard `Streamlit/Folium`, xuất **Báo cáo > 40 trang (Word + PDF đồng nhất)**, **Slide 26 trang**, **Video Demo (10–15p)** & **Video Thuyết trình 4 thành viên (20–30p)**.

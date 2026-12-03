@@ -123,7 +123,7 @@
   * Chuẩn hóa hình học không gian, giữ nguyên thuộc tính địa lý thực (kinh độ, vĩ độ, chiều dài đoạn đường, vận tốc thiết kế, số làn xe).
   * Tự động đơn giản hóa topo mạng lưới (loại bỏ các nút trung gian trên một cung đường cong mà không làm thay đổi đặc tính liên thông), tạo ma trận kề $W_{ij}$ phục vụ mô hình hóa mạng lưới giao thông phức tạp.
 * **Ứng dụng trong đề tài:**
-  * Trích xuất mạng lưới đường bộ thực tế khu vực trọng điểm Ngã tư Hàng Xanh (quận Bình Thạnh, TP.HCM), lọc các trục huyết mạch (Xô Viết Nghệ Tĩnh, Điện Biên Phủ, Đinh Bộ Lĩnh, Bạch Đằng, Nguyễn Gia Trí, Ung Văn Khiêm) thành đồ thị $25$ nút thực địa.
+  * Trích xuất mạng lưới đường bộ thực tế khu vực trọng điểm Ngã tư Hàng Xanh (quận Bình Thạnh, TP.HCM), lọc các trục huyết mạch (Xô Viết Nghệ Tĩnh, Điện Biên Phủ, Đinh Bộ Lĩnh, Bạch Đằng, Nguyễn Gia Trí, Ung Văn Khiêm) thành đồ thị rút gọn $20$ nút và $37$ cung đường có hướng thực địa.
 
 ```bibtex
 @article{boeing2017osmnx,
