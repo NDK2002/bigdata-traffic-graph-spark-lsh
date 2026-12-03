@@ -122,7 +122,7 @@ Bản mới: executor ghi 12 cột `float32` ra Parquet tạm (đã `orderBy(end
 liên tiếp), rồi pyarrow đọc thẳng từng file vào ma trận `numpy` cấp phát sẵn; thư mục tạm bị xóa sau đó. Thứ tự dòng
 giữ nguyên như bản cũ nên tập truy vấn/chỉ mục của `[K3]`/`[K6]` không đổi.
 
-Đo một lần trên VM (script thăm dò riêng, cùng vectorizer, `--stride 1`, driver 4g trừ khi ghi khác):
+Đo một lần trên lab VM (7,75 GB RAM trước nâng cấp; script thăm dò riêng, cùng vectorizer, `--stride 1`, driver 4g trừ khi ghi khác):
 
 | Dữ liệu | Số vector | Cách đưa về driver | Driver | Thời gian (s) | RAM đỉnh cả cây (MB) | RAM JVM (MB) |
 | :--- | ---: | :--- | :---: | ---: | ---: | ---: |
@@ -190,16 +190,26 @@ python 03_benchmarks_similarity/benchmark_knn_lsh_faiss.py --stride 1 --skip-lsh
 
 Giới hạn bộ nhớ khi FAISS chạy cùng tiến trình với Spark driver:
 
-- Ma trận vector `N × 12 × 4` byte, cộng một bản đã trừ trung bình: 2 × 0,81 GB với N = 16,9M.
-- HNSW `M=32` tầng 0 tốn `N·(4d + 8M)` = 304 byte/vector: 1,5 GB với 5M, **5,1 GB với 16,9M**. Cộng JVM driver 2g
-  và ma trận, mốc 16,9M cần khoảng 9–10 GB (ước tính theo công thức, chưa đo). Lab VM đã nâng lên 16 GB RAM
-  (15 GiB khả dụng, vẫn 6 vCPU), theo ước tính này đủ cho mốc `all` của PEMS-BAY với `M=32`. Trên máy ≤ 8 GB, dừng ở 5M;
-  `M=16` (176 byte/vector, 3,0 GB) vừa bộ nhớ hơn nhưng recall chỉ 0,948 ở 1,41M vector (nhật ký `[K6]`).
-- Driver 2g đủ cho bước vectorize + export 16,9M vector (§4) và nhường RAM cho FAISS.
-- Số liệu §3–§4 đo khi VM còn 7,75 GB RAM; báo cáo cần ghi rõ cấu hình phần cứng cho từng bảng.
+- Ma trận vector `N × 12 × 4` byte tốn 0,81 GB với N = 16,9M (`0,76 GiB`). Tuy nhiên trong `benchmark_knn_lsh_faiss.py`,
+  `x`, `pool` (từ `split_base_queries()`) và `base_c` (từ `center()`) cùng tồn tại phía Python (**3 × 0,81 GB = 2,43 GB**),
+  chưa kể đỉnh tạm `float64` ở `exact_kth()` (~4,87 GB gồm `b`, `b - q`, `(b - q)**2`) và `center()` (`base - mu` tạm 1,62 GB).
+- HNSW `M=32` tầng 0 tốn `N·(4d + 8M)` = 304 byte/vector: 1,5 GB với 5M, **5,1 GB với 16,9M** (đã gồm bản copy vector trong
+  FAISS); cộng ~5,3% các tầng trên và metadata (đo được 320 byte/vector ở 1,41M tại `[K6]`) là **~5,4 GB**. Cộng các bản
+  ma trận phía Python (2,43 GB) và Spark JVM (`--driver-memory 2g`, RSS JVM đo ở §4 là 2.517 MB và chỉ gọi `spark.stop()` ở
+  cuối `main()`), đỉnh RSS ước tính khoảng **10,5–11,5 GB** (~10–11 GiB; ước tính từ công thức và số đo §4/`[K6]`, chưa đo thực tế).
+  Lab VM đã nâng lên 16 GB RAM (`15 GiB` ≈ `16,1 GB` khả dụng, vẫn 6 vCPU), theo ước tính này vẫn đủ biên cho mốc `all` của
+  PEMS-BAY với `M=32`. Trên máy ≤ 8 GB (`7,75 GiB`), dừng ở 5M; `M=16` (176 byte/vector, 3,0 GB tầng 0) nhẹ hơn nhưng recall
+  chỉ 0,948 ở 1,41M vector (nhật ký `[K6]`).
+- Driver 2g đủ cho bước vectorize + export 16,9M vector (§4) và nhường RAM cho FAISS. Khi chạy `[K6]` Tuần 7 với `--skip-lsh`,
+  nếu cần nới thêm biên RAM, có thể dừng Spark ngay sau `windows_to_numpy()` và giải phóng `x` sau `split_base_queries()`
+  (tiết kiệm ~3,3 GB).
 
 ## 6. Hạn chế
 
+- Số liệu §3–§4 và nhật ký sơ bộ `[K6]` đo khi lab VM còn `7,75 GiB` RAM (hiển thị `7,75 GB` theo `1024³` byte trong CSV;
+  thường gọi gọn `7,8 GB`), trước khi VM nâng lên `15 GiB` (`16,1 GB`, `16 GB` cấp phát). Báo cáo cần ghi rõ cấu hình phần
+  cứng cho từng bảng; lưu ý các ước tính dung lượng ở §5.3 dùng hệ thập phân (`GB`, `10⁹` byte), còn `total_ram_gb`, `index_mb`,
+  `peak_rss_mb`/`build_peak_rss_mb` trong CSV dùng hệ nhị phân (`1024`).
 - Một máy `local[*]`: các khóa liên quan tới mạng/cluster (`spark.executor.*`, `spark.locality.wait`, broadcast join)
   không đo được. Kết luận về số partition gắn với 6 lõi; `tuned_conf()` tính theo số lõi của máy chạy.
 - Mỗi ô là trung vị 3 lần đo trong một lượt chạy; chênh lệch dưới ~10% giữa các profile nằm trong mức dao động giữa
