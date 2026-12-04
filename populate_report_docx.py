@@ -833,7 +833,7 @@ def build_report():
     # ==========================================================================
     b3 = SectionBuilder(doc, anchor_c3)
     b3.add_p(
-        "Chương 3 trình bày chi tiết quy mô dữ liệu đa nguồn, kiểm định hạ tầng thực thi, quá trình tinh chỉnh Spark Tuning và kết quả đánh giá bốn kịch bản thực nghiệm cốt lõi của đề tài. Toàn bộ số liệu dưới đây được tổng hợp trực tiếp từ các tệp CSV và nhật ký đã nghiệm thu trên nhánh main (PR #1–#4, PR #6–#9); riêng hai hạng mục kiểm chứng phân phối sau làm sạch GIGO ([T4]/[T5]) và mẻ đo chính thức stride = 1 quy mô 6,28M–16,92M vector ([K7]) được giữ khung đối chiếu sẵn sàng cho Tuần 7."
+        "Chương 3 trình bày chi tiết quy mô dữ liệu đa nguồn, kiểm định hạ tầng thực thi, quá trình tinh chỉnh Spark Tuning và kết quả đánh giá bốn kịch bản thực nghiệm cốt lõi của đề tài. Toàn bộ số liệu dưới đây được tổng hợp trực tiếp từ các tệp CSV, bản thảo phân tích [D5] và nhật ký đã nghiệm thu trên nhánh main (PR #1–#4, PR #6–#10); riêng hai hạng mục kiểm chứng phân phối sau làm sạch GIGO ([T4]/[T5]) và mẻ đo chính thức stride = 1 quy mô 6,28M–16,92M vector ([K7]) được giữ khung đối chiếu sẵn sàng cho Tuần 7."
     )
 
     # --- 3.1 ---
@@ -1009,19 +1009,23 @@ def build_report():
     b3.add_figure(FIG_3_4, "Hình 3.5: Hệ số tăng tốc (Speedup = Pandas / PySpark) theo quy mô dữ liệu", width_in=5.8)
 
     b3.add_p(
-        "Từ đường cong mở rộng ở Hình 3.3–3.5, thực nghiệm rút ra ba quy luật hiệu năng cốt lõi:"
+        "Từ đường cong mở rộng ở Hình 3.3–3.5 và phân tích chi tiết tại [D5] (05_report_slides/draft_c3_benchmark_analysis.md), thực nghiệm rút ra bốn kết luận kỹ thuật cốt lõi:"
     )
     b3.add_bullet(
         "Pha 1 (1M–5M dòng) — Chi phí cố định DAG/JVM của Spark",
-        "Ở mốc 1 triệu dòng, Pandas nhanh hơn PySpark từ 1,8× (Rolling) đến 8,5× (Đọc+quét) và tiêu thụ ít RAM hơn (228–386 MB so với 527–827 MB). Nguyên nhân là Spark chịu chi phí cố định lập lịch DAG, sinh mã Catalyst và vùng nhớ nền JVM (~527 MB, ~120 ms). Đến mốc 5M dòng, khoảng cách thu hẹp mạnh (Speedup đạt 0,53×–0,78×) và RAM hai hệ thống gần tiệm cận nhau.",
+        "Ở mốc 1 triệu dòng, Pandas nhanh hơn PySpark từ 1,8× (Rolling) đến 8,2× (Đọc+quét: 0,015 s vs. 0,127 s) và tiêu thụ ít RAM hơn (228–386 MiB so với 527–827 MiB). Nguyên nhân là Spark chịu chi phí cố định lập lịch DAG, sinh mã Catalyst và vùng nhớ nền JVM (~420–440 MiB sau khởi động, ~120 ms mỗi lệnh). Đến mốc 5M dòng, khoảng cách thu hẹp mạnh (Speedup đạt 0,53×–0,78×).",
     )
     b3.add_bullet(
         "Pha 2 (10M dòng) — Điểm đảo chiều quy mô (Scale Crossover)",
-        "Tại ngưỡng 10 triệu bản ghi, PySpark chính thức vượt Pandas cả về tốc độ lẫn bộ nhớ: GroupBy nhanh hơn 1,40× (0,298 s vs. 0,417 s) với RAM chỉ 993 MB so với 1.371 MB; Rolling mean nhanh hơn 1,03× (2,435 s vs. 2,506 s) với RAM tiết kiệm 516 MB.",
+        "Tại ngưỡng 10 triệu bản ghi, PySpark chính thức vượt Pandas cả về tốc độ lẫn bộ nhớ: GroupBy nhanh hơn 1,40× (0,298 s vs. 0,417 s) với RAM chỉ 993 MiB so với 1.371 MiB; Rolling mean nhanh hơn 1,03× (2,435 s vs. 2,506 s) với RAM tiết kiệm 516 MiB.",
     )
     b3.add_bullet(
-        "Pha 3 (16,94M dòng) — Điểm gãy bộ nhớ (mem_limit) của Pandas và ưu thế I/O Parquet",
-        "Khi xử lý toàn bộ PEMS-BAY, phép Đọc+quét của PySpark chỉ tiêu thụ 566 MB (so với 1.343 MB của Pandas, tiết kiệm 2,37×) nhờ cắt tỉa cột và đọc vector hóa Parquet; GroupBy nhanh hơn 1,68× và tiết kiệm hơn nửa RAM (1.153 MB vs. 2.450 MB). Đặc biệt ở tác vụ Rolling mean 60 phút, Pandas vượt trần bộ nhớ (> 3.217 MB, kích hoạt mem_limit) do phải cấp phát bản sao nhóm cảm biến và sắp xếp trong RAM Python, trong khi PySpark thực thi ổn định sau 4,179 giây với đỉnh RAM 2.185 MB.",
+        "Pha 3 (16,94M dòng) — Điểm gãy bộ nhớ (mem_limit) của Pandas và cắt tỉa cột Parquet",
+        "Ở tác vụ Rolling mean 60 phút, RAM Pandas tăng khá tuyến tính khoảng 200 MiB cho mỗi triệu dòng (386 → 1.123 → 2.154 MiB) nên chạm trần mem_limit (> 3.217 MiB) ở 16,94M dòng (tái lập kết quả run 53585bbd bị hệ điều hành dừng ở ~3,1 GiB), trong khi PySpark vẫn hoàn tất sau 4,179 giây với 2.185 MiB. Ở phép Đọc+quét, PySpark chỉ dùng 566 MiB nhờ Parquet đọc riêng cột speed (script Pandas đọc cả 3 cột nên tốn 1.343 MiB).",
+    )
+    b3.add_bullet(
+        "Độ tin cậy số đo, checksum và độ nhạy tinh chỉnh Spark",
+        "Số dòng/nhóm đầu ra khớp tuyệt đối giữa hai công cụ và tổng giá trị checksum chỉ lệch ở chữ số thứ 13 (≤ 1,3×10⁻¹³). Với các tác vụ dưới 0,5 s, thời gian PySpark giữa 5 lần lặp dao động tới 57%, nhưng ổn định còn ~15% (PySpark) và ~5% (Pandas) từ 10M dòng; theo khảo sát [K4], cấu hình tuned chỉ làm thời gian GroupBy/Rolling thay đổi 0,92–1,18× nên không làm đổi các kết luận trên.",
     )
 
     # --- 3.4 ---
@@ -1159,9 +1163,9 @@ def build_report():
         font_pt=8.2,
     )
 
-    b3.add_heading("Triển khai Web Dashboard tương tác (Streamlit + Folium, [D4])", level=3)
+    b3.add_heading("Triển khai Web Dashboard tương tác (Streamlit + Folium, [D4], [D6])", level=3)
     b3.add_p(
-        "Ứng dụng Web Dashboard đa trang tại 04_hcm_dashboard/app.py (cùng dashboard_data.py và thư mục views/) được thiết kế gọn nhẹ, đọc trực tiếp từ các tệp CSV/HTML đã nghiệm thu mà không đòi hỏi cài đặt Spark hay Parquet trên máy trình diễn. Kiến trúc 3 trang hiện tại gồm: (1) Tổng quan pipeline (views/overview.py) hiển thị chỉ số quy mô dữ liệu, sơ đồ Graphviz phân biệt luồng đã nối vs. dự kiến Tuần 7, bảng audit GIGO và quy tắc ghép dữ liệu; (2) GIS Hàng Xanh & METR-LA (views/gis.py) nhúng bản đồ Folium tương tác cho 20 nút/37 cạnh (hiển thị cạnh một chiều nét đứt, nút tải HTML) và 207 cảm biến phân tầng zero sentinel kèm bảng kiểm tra 15+5 tiêu chí; và (3) Benchmark Explorer (views/benchmark.py) dùng Altair hỗ trợ lọc theo run_id/tác vụ/độ đo, hiển thị dải min–max, điểm dừng mem_limit, tương thích Dark Mode và tự động làm mới cache theo thời gian sửa tệp (mtime). Trang đối chứng LSH/ANN và lớp bối cảnh thời tiết Open-Meteo sẽ được Duy tích hợp trong Tuần 7 ([D6])."
+        "Ứng dụng Web Dashboard đa trang tại 04_hcm_dashboard/app.py (cùng dashboard_data.py và thư mục views/) được thiết kế gọn nhẹ, đọc trực tiếp từ các tệp CSV/HTML đã nghiệm thu mà không đòi hỏi cài đặt Spark hay Parquet trên máy trình diễn. Kiến trúc 4 trang hoàn chỉnh (PR #8 & PR #10) gồm: (1) Tổng quan pipeline (views/overview.py) hiển thị chỉ số quy mô dữ liệu, sơ đồ Graphviz nối trực tiếp luồng LSH/ANN và thời tiết Open-Meteo, bảng audit GIGO và quy tắc ghép dữ liệu; (2) GIS Hàng Xanh, METR-LA & thời tiết (views/gis.py) nhúng bản đồ Folium tương tác cho 20 nút/37 cạnh và 207 cảm biến kèm tab Bối cảnh thời tiết Open-Meteo (lượng mưa theo ngày, phân bố giờ mưa ≥ 2,0 mm/h và bản đồ vị trí ô lưới cách tâm Hàng Xanh 1.151 m); (3) Benchmark Explorer (views/benchmark.py) dùng Altair hiển thị dải min–max, điểm dừng mem_limit, tương thích Dark Mode và tự động làm mới cache theo mtime; và (4) LSH/ANN Explorer (views/similarity.py) trực quan hóa đường cong đánh đổi Recall@10 – độ trễ, scaling cấu hình đại diện, bảng cấu hình bị bỏ qua và tự động lấy trung vị khi [K7] bổ sung lần chạy lặp mới."
     )
 
     # --- 3.6 ---
@@ -1195,7 +1199,7 @@ def build_report():
             ["Mục tiêu 2: Kiểm toán & Tiền xử lý GIGO", "Script gigo_data_audit.py ([T3]) và thiết kế nội suy tuyến tính có chặn bảo toàn lưới 5 phút trên Spark Window", "Kiểm toán trọn vẹn 24.032.004 ô: phát hiện 8,11% zero sentinel (METR-LA), 868 ngoại lai > 80 mph (PEMS-BAY) và hở lưới DST; đang chốt PR làm sạch [T4]/[T5]"],
             ["Mục tiêu 3: Đối chứng Pandas vs. PySpark (1M–17M)", "Module benchmark_profiler.py đo cô lập Wall-clock Time và Peak RSS trên 4 lát cắt PEMS-BAY ([D1], [D3])", "Xác định điểm đảo chiều quy mô ở 10M dòng (GroupBy 1,40×) và điểm gãy mem_limit của Pandas tại 16,94M dòng (> 3.217 MB), trong khi PySpark xong trong 4,18 s (2.185 MB)"],
             ["Mục tiêu 4: Đối chứng KNN vs. LSH vs. ANN FAISS", "Khắc phục triệt tiêu float32 bằng refine_fp64; đối chứng sơ bộ 10K → 1,41M vector; chuẩn bị mẻ stride=1 ([K6], [K7])", "FAISS HNSW (M=32, ef=64) đạt Recall@10 = 0,981 với trễ 0,148 ms (nhanh 35× so với Exact KNN 5,19 ms) và chỉ quét 0,10% ứng viên; lý giải toán học giới hạn Spark BRP-LSH"],
-            ["Mục tiêu 5: Case Study TP.HCM & Web Dashboard", "Đồ thị OSMnx Hàng Xanh, chuỗi khí tượng Open-Meteo 90 ngày, kiểm chứng GIS ([D2]/[H9]) & Dashboard Streamlit 3 trang ([D4])", "Đạt 14/15 tiêu chí GIS PASS (0 FAIL), 9 cung một chiều khớp thực địa; 2.160 giờ mưa Open-Meteo hiển thị tách biệt đúng chuẩn phương pháp luận trên Web Dashboard"],
+            ["Mục tiêu 5: Case Study TP.HCM & Web Dashboard", "Đồ thị OSMnx Hàng Xanh, chuỗi khí tượng Open-Meteo 90 ngày, kiểm chứng GIS ([D2]/[H9]) & Dashboard Streamlit 4 trang ([D4], [D6])", "Đạt 14/15 tiêu chí GIS PASS (0 FAIL), 9 cung một chiều khớp thực địa; Web Dashboard 4 trang hoàn chỉnh (gồm LSH/ANN Explorer và tab bối cảnh Open-Meteo tách biệt đúng chuẩn phương pháp luận)"],
         ],
         [1.45, 2.25, 2.60],
         font_pt=8.2,

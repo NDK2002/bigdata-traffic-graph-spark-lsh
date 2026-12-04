@@ -461,10 +461,10 @@ def build_slides():
     )
     add_card(
         s7, 8.55, 5.10, 3.95, 1.62,
-        "Demo Chạy Trực tiếp Trên Lớp [D4]",
+        "Demo Chạy Trực tiếp Trên Lớp [D4, D6]",
         [
             "• streamlit run 04_hcm_dashboard/app.py",
-            "• 3 trang: Tổng quan, GIS Folium tương tác & Benchmark Explorer (độc lập Spark, chạy mượt).",
+            "• 4 trang: Tổng quan, GIS + Open-Meteo, Benchmark & LSH/ANN Explorer (PR #10).",
         ],
         fill_rgb=BG_GREEN, border_rgb=TEAL, header_rgb=TEAL, header_pt=12.5, body_pt=10.8,
     )
@@ -476,23 +476,23 @@ def build_slides():
 
     add_card(
         s8, 0.85, 1.42, 5.65, 5.30,
-        "ĐÃ HOÀN THÀNH & NGHIỆM THU (~75% Khối lượng)",
+        "ĐÃ HOÀN THÀNH & NGHIỆM THU (~80% Khối lượng)",
         [
             "1. Hạ tầng & Dữ liệu (PR #1–#4): Nạp METR-LA (7,09M) & PEMS-BAY (16,94M), Data Contract Parquet Snappy, Audit GIGO thô, đồ thị Hàng Xanh & Open-Meteo.",
-            "2. Thực nghiệm (PR #6–#9): Benchmark Pandas vs. PySpark (1M–16,94M dòng), Spark Tuning 48p + Parquet trung gian, Sơ bộ KNN vs. LSH vs. HNSW (đến 1,41M vector).",
-            "3. Sản phẩm Trực quan: Bản đồ GIS kiểm chứng PASS 0 FAIL & Web Dashboard Streamlit 3 trang chạy được trên laptop.",
-            "4. Hồ sơ Học thuật: Báo cáo Word đạt 51 trang (Mở đầu, Ch.1 6tr, Ch.2 14tr > 13tr, Ch.3 14tr > 13tr, Kết luận 2tr, 15 TLTK IEEE) & khung 26 Slide.",
+            "2. Thực nghiệm & Phân tích (PR #6–#10): Benchmark Pandas vs. PySpark (1M–16,94M) kèm bản thảo [D5], Spark Tuning 48p + Parquet trung gian, Sơ bộ KNN vs. LSH vs. HNSW.",
+            "3. Sản phẩm Trực quan: Bản đồ GIS kiểm chứng 0 FAIL & Web Dashboard Streamlit 4 trang (thêm LSH/ANN Explorer & tab Open-Meteo, PR #10).",
+            "4. Hồ sơ Học thuật: Báo cáo Word đạt 52 trang (Mở đầu, Ch.1–3, Kết luận, 15 TLTK IEEE) & khung 26 Slide.",
         ],
-        fill_rgb=BG_GREEN, border_rgb=TEAL, header_rgb=TEAL, header_pt=13.5, body_pt=12.2,
+        fill_rgb=BG_GREEN, border_rgb=TEAL, header_rgb=TEAL, header_pt=13.5, body_pt=11.8,
     )
     add_card(
         s8, 6.80, 1.42, 5.68, 2.72,
         "KẾ HOẠCH CHỐT TUẦN 7–9 (Hạn chót 20/12/2026)",
         [
-            "• Tuần 7: Merge PR làm sạch GIGO [T4/T5] (đóng Issue #5); chạy lặp ≥ 3 lần --stride 1 (6,28M & 16,92M vector trên VM 16 GB) + dữ liệu sạch [K7]; thêm tab LSH/ANN & thời tiết lên Dashboard [D6].",
+            "• Tuần 7 (còn lại): Merge PR làm sạch GIGO [T4/T5] (đóng Issue #5); chạy lặp ≥ 3 lần --stride 1 (6,28M & 16,92M vector trên VM 16 GB) + dữ liệu sạch [K7] (Dashboard tự động nhận csv mới).",
             "• Tuần 8–9: Khóa số liệu Chương 3 (> 15 trang), xuất Word + PDF đồng nhất, hoàn thiện 26 Slide & quay 2 Video (Demo 10–15p + Thuyết trình đủ 4 thành viên 20–30p).",
         ],
-        fill_rgb=BG_BLUE, border_rgb=BLUE, header_rgb=NAVY, header_pt=13.5, body_pt=11.2,
+        fill_rgb=BG_BLUE, border_rgb=BLUE, header_rgb=NAVY, header_pt=13.5, body_pt=11.0,
     )
     add_card(
         s8, 6.80, 4.30, 5.68, 2.42,

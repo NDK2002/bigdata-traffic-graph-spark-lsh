@@ -1,8 +1,8 @@
 # CHƯƠNG 3. TRIỂN KHAI HỆ THỐNG, THỰC NGHIỆM & ĐÁNH GIÁ
 ## KẾT QUẢ THỰC NGHIỆM TRÊN METR-LA, PEMS-BAY, HỆ THỐNG ĐỐI CHỨNG VÀ CASE STUDY TP.HCM
 
-> **Trạng thái bản thảo:** Phiên bản mở rộng đồng bộ với [populate_report_docx.py](../populate_report_docx.py) (`03/12/2026`). Toàn bộ số liệu dưới đây lấy trực tiếp từ các tệp thực nghiệm và nhật ký đã nghiệm thu trên nhánh `main` (`PR #1–#4`, `PR #6–#9`).  
-> **Các ô đánh dấu `[CHỜ TUẦN 7]`** là phần đang chờ nhánh GIGO sạch của Trung (`[T4]`, `[T5]`, `[T7]`), mẻ đo `stride=1` quy mô `6,28M–16,92M` vector của Khang (`[K7]`) và tab LSH/ANN trên Dashboard của Duy (`[D6]`).
+> **Trạng thái bản thảo:** Phiên bản mở rộng đồng bộ với [populate_report_docx.py](../populate_report_docx.py) (`04/12/2026`). Toàn bộ số liệu dưới đây lấy trực tiếp từ các tệp thực nghiệm và nhật ký đã nghiệm thu trên nhánh `main` (`PR #1–#4`, `PR #6–#10`).  
+> **Các ô đánh dấu `[CHỜ TUẦN 7]`** là phần đang chờ nhánh GIGO sạch của Trung (`[T4]`, `[T5]`, `[T7]`) và mẻ đo `stride=1` quy mô `6,28M–16,92M` vector của Khang (`[K7]`). *(Phần phân tích KB2 `[D5]` và nâng cấp Dashboard 4 trang `[D6]` đã nghiệm thu trong `PR #10`.)*
 
 ---
 
@@ -75,10 +75,11 @@ Kịch bản sử dụng [benchmark_scaling_pandas_vs_spark.py](../03_benchmarks
 | `16.937.700` | GroupBy cảm biến × giờ | `0,837` | `0,498` | **`1,68×`** | `2.450` | **`1.153`** |
 | `16.937.700` | Rolling mean 60 phút | **`mem_limit`** | **`4,179`** | **—** | **`> 3.217`** | **`2.185`** |
 
-**Ba pha quy luật hiệu năng:**
+**Ba pha quy luật & Phân tích kỹ thuật (`[D5]` — chi tiết tại [draft_c3_benchmark_analysis.md](./draft_c3_benchmark_analysis.md)):**
 1. **Pha 1 (`1M–5M` dòng):** Pandas nhanh hơn `1,8×–8,5×` ở mốc `1M` vì Spark chịu chi phí cố định DAG/JVM (`~527 MB` nền, `~120 ms`).
 2. **Pha 2 (`10M` dòng — Điểm đảo chiều quy mô):** PySpark vượt lên ở cả `GroupBy` (`1,40×`) và `Rolling` (`1,03×`) cùng đỉnh RAM thấp hơn rõ rệt.
-3. **Pha 3 (`16,94M` dòng — Điểm gãy bộ nhớ Pandas):** Pandas chạm ngưỡng **`mem_limit` (`> 3.217 MB`)** ở *Rolling mean 60 phút*, trong khi PySpark hoàn tất trong **`4,179 giây / 2.185 MB`**; ở tác vụ *Đọc + quét*, Parquet cắt tỉa cột giúp Spark chỉ tốn **`566 MB`** (`2,37×` ít hơn Pandas).
+3. **Pha 3 (`16,94M` dòng — Điểm gãy bộ nhớ Pandas):** Ở *Rolling mean 60 phút*, RAM Pandas tăng đều `~200 MiB/1M dòng` (`386 → 1.123 → 2.154`) và chạm ngưỡng **`mem_limit` (`> 3.217 MiB`)** (khớp lần chạy `53585bbd` bị hệ điều hành kill ở `~3,1 GiB`), trong khi PySpark hoàn tất trong **`4,179 giây / 2.185 MiB`**. Ở tác vụ *Đọc + quét*, Parquet cắt tỉa cột giúp Spark chỉ đọc cột `speed` (`566 MiB`, `2,37×` ít hơn Pandas do script Pandas đọc cả 3 cột).
+4. **Kiểm chứng tính đúng, độ dao động & tinh chỉnh Spark:** Checksum hai engine khớp tới chữ số thứ `13` (sai lệch tương đối `≤ 1,3×10⁻¹³`). Độ dao động giữa 5 lần lặp ở tác vụ nhỏ (`< 0,5 s`) đạt tới `57%` với PySpark nhưng giảm còn `~15%` (PySpark) và `~5%` (Pandas) từ `10M` dòng; theo `[K4]`, cấu hình `tuned` chỉ làm `GroupBy`/`Rolling` đổi `0,92–1,18×` nên kết luận quy mô không đổi.
 
 ---
 
@@ -115,8 +116,8 @@ Sử dụng [benchmark_knn_lsh_faiss.py](../03_benchmarks_similarity/benchmark_k
 * **Đồ thị Hàng Xanh (`[D2]`, `[H9]`):** Đạt **19/20 tiêu chí `PASS` tổng hợp (14/15 Hàng Xanh + 5/5 METR-LA), 0 `FAIL`**, 1 `WARN` duy nhất tại nút biên `HX_20` (`1.117,4 m` trục Xô Viết Nghệ Tĩnh hướng Thị Nghè) được giữ lại để bảo toàn liên thông hành lang Nam; sai lệch tâm UTM 48N – Haversine tối đa `4,9 m`. Toàn bộ `9` cung một chiều (`E_05, E_08, E_13, E_19, E_21, E_27, E_31, E_35, E_36`) và `14` cặp hai chiều (`28` cung) khớp tổ chức giao thông thực tế ([hang_xanh_field_verification.md](../04_hcm_dashboard/hang_xanh_field_verification.md)).
 * **Khí tượng `Open-Meteo` (`90` ngày, `2.160` giờ `16/08–13/11/2026`):** Ghi nhận **`898/2.160` giờ có mưa (`41,6%`)**, **`88/90` ngày có mưa** (tổng `696,5 mm`, ngày cao nhất `41,6 mm` ngày `22/09/2026`), cường độ giờ cực đại `10,4 mm/h` (`18/08 11:00`). Trong `111` giờ mưa vừa–lớn ($\ge 2{,}0\text{ mm/h}$), tần suất tập trung đậm vào khung tan tầm **`13:00–17:00`** (16h: `18` lần, 17h: `11` lần). Nhiệt độ TB `27,82°C` (`24,2–34,7°C`), ẩm TB `82,51%`, gió TB `7,37 km/h`. Tuân thủ Mục 2.5.2, dữ liệu chỉ đóng vai trò bối cảnh GIS và **không chạy hồi quy OLS chéo vùng**.
 
-### 3.5.2. Ứng dụng Web Dashboard Streamlit (`[D4]`)
-Ứng dụng đa trang [04_hcm_dashboard/app.py](../04_hcm_dashboard/app.py) gồm 3 trang hiện hành: (1) *Tổng quan pipeline* (`views/overview.py`); (2) *GIS Hàng Xanh & METR-LA* (`views/gis.py`); và (3) *Benchmark Explorer* (`views/benchmark.py`, hỗ trợ Dark Mode, hiển thị `mem_limit`, tự làm mới cache theo `mtime`). *([CHỜ TUẦN 7 — `[D6]`]: tích hợp thêm trang đối chứng LSH/ANN và lớp bối cảnh thời tiết Open-Meteo lên Dashboard.)*
+### 3.5.2. Ứng dụng Web Dashboard Streamlit (`[D4]`, `[D6]` — `PR #8`, `PR #10`)
+Ứng dụng đa trang [04_hcm_dashboard/app.py](../04_hcm_dashboard/app.py) đã hoàn thiện **4 trang tương tác** đọc trực tiếp CSV/HTML đã nghiệm thu: (1) *Tổng quan pipeline* (`views/overview.py`, sơ đồ Graphviz nối trực tiếp LSH/ANN và bối cảnh thời tiết); (2) *GIS Hàng Xanh, METR-LA & thời tiết* (`views/gis.py`), tích hợp bản đồ Folium kèm tab **Bối cảnh thời tiết Open-Meteo** (`[D6]`: lượng mưa theo ngày, số giờ mưa `≥ 2,0 mm/h` theo giờ trong ngày và bản đồ đối chiếu vị trí ô lưới cách tâm Hàng Xanh `1.151 m`); (3) *Benchmark Explorer* (`views/benchmark.py`, hỗ trợ Dark Mode, hiển thị `mem_limit`, tự làm mới cache theo `mtime`); và (4) *LSH/ANN Explorer* (`views/similarity.py`, `[D6]`: vẽ đường cong đánh đổi `Recall@10` – độ trễ, scaling cấu hình đại diện, xử lý lặp trung vị và tự động nhận lần chạy chính thức `[K7]` khi cập nhật `knn_lsh_faiss_results.csv`).
 
 ---
 

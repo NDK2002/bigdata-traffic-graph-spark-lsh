@@ -8,14 +8,14 @@
 
 ---
 
-## I. TÌNH TRẠNG BÀN GIAO TỪ TUẦN 6 SANG TUẦN 7 (CẬP NHẬT 03/12/2026)
+## I. TÌNH TRẠNG BÀN GIAO TỪ TUẦN 6 & CẬP NHẬT TUẦN 7 (`04/12/2026`)
 
-1. **Những hạng mục đã hoàn thành và hợp nhất vào `main` (`PR #7`, `PR #8`, `PR #9`):**
+1. **Những hạng mục đã hoàn thành và hợp nhất vào `main` (`PR #7` – `PR #10`):**
    * **Khang (`[K3]`, `[K4]`, `[K5]`, `[K6]` sơ bộ):** Hoàn thiện vectorizer cửa sổ trượt, script đối chứng `benchmark_knn_lsh_faiss.py`, cấu hình tinh chỉnh `spark_tuning.py` (48 partitions + AQE + Kryo), chuyển `windows_to_numpy()` qua Parquet trung gian (chạy thông `16,92M` vector trên driver `2g`), bản thảo Chương 2 mục Spark/LSH (`draft_c2_spark_lsh_math.md`) và nhật ký sơ bộ `10K → 1,41M` vector (`knn_lsh_faiss_prelim_log.md`).
-   * **Duy (`[D4]`):** Hoàn thành bộ khung ứng dụng Streamlit đa trang `04_hcm_dashboard/app.py` (Tổng quan pipeline, GIS Hàng Xanh & METR-LA, Benchmark Explorer 1M–17M dòng).
-   * **Hôn (`[H9]`):** Chuẩn hóa thống nhất số liệu Hàng Xanh (`20 nút, 37 cạnh`, $\sigma = 626{,}83\text{ m}$), lập báo cáo kiểm chứng thực địa `hang_xanh_field_verification.md`, tổng biên tập toàn văn Chương 2 (`Bản thảo Toàn văn Chương 2.md`), dựng khung Chương 3 (`Bản thảo Chương 3 Khung thực nghiệm.md`), nạp đầy đủ vào `Khung Báo cáo Đồ án Phân tích dữ liệu lớn.docx`, và xuất bản Báo cáo Tuần 6.
-2. **Điểm nghẽn cần giải quyết ngay trong 48 giờ đầu Tuần 7 (`03/12 – 04/12`):**
-   * **GitHub Issue `#5` vẫn `OPEN`:** Nhánh code GIGO (`[T4]`, `[T5]`), bản thảo GIGO (`[T6]`) và thiết kế Case Study TP.HCM (`[T7]`) của **Phạm Thành Trung** chưa được nộp PR/merge vào `main`. Mẻ chạy chính thức `[K6]` trên dữ liệu sạch `metr_la_cleaned.parquet/` và phần Kịch bản 1 sau làm sạch trong Chương 3 phụ thuộc trực tiếp vào nút thắt này.
+   * **Duy (`[D4]`, `[D5]`, `[D6]` — hoàn tất `PR #8` & `PR #10` ngày `04/12`):** Hoàn thành phân tích sâu Kịch bản 2 (`05_report_slides/draft_c3_benchmark_analysis.md`) và nâng cấp ứng dụng Streamlit `04_hcm_dashboard/app.py` lên **4 trang hoàn chỉnh** (Tổng quan pipeline, GIS Hàng Xanh & METR-LA kèm tab **Bối cảnh thời tiết Open-Meteo**, Benchmark Explorer 1M–17M dòng, và **LSH/ANN Explorer** sẵn sàng tự nhận kết quả lặp `[K7]`).
+   * **Hôn (`[H9]`, `[H11]`):** Chuẩn hóa thống nhất số liệu Hàng Xanh (`20 nút, 37 cạnh`, $\sigma = 626{,}83\text{ m}$), lập báo cáo kiểm chứng thực địa `hang_xanh_field_verification.md`, tổng biên tập toàn văn Chương 2 (`Bản thảo Toàn văn Chương 2.md`), dựng khung mở rộng Chương 3 (`51` trang Word tại `2fcfe0c`), xuất bộ Slide tiến độ Buổi 8 (`7a53296`) và review/fix hợp nhất `PR #10`.
+2. **Điểm nghẽn cần giải quyết gấp (`04/12 – 05/12`):**
+   * **GitHub Issue `#5` vẫn `OPEN`:** Nhánh code GIGO (`[T4]`, `[T5]`), bản thảo GIGO (`[T6]`) và thiết kế Case Study TP.HCM (`[T7]`) của **Phạm Thành Trung** chưa được nộp PR/merge vào `main` (đến hạn `23:59 04/12/2026`). Mẻ chạy chính thức `[K7]` trên dữ liệu sạch `metr_la_cleaned.parquet/` và phần Kịch bản 1 sau làm sạch trong Chương 3 phụ thuộc trực tiếp vào nút thắt này.
 
 ---
 
@@ -59,7 +59,7 @@ flowchart LR
 | **Trần Hoàng Hôn** *(Trưởng nhóm / PM & Đồ thị TP.HCM)* | `26410046` | • Rà soát xong Chương 2 (> 13 trang) trong Word, xuất Báo cáo Tuần 6 & Kế hoạch Tuần 7.<br>• Hoàn thiện khung Chương 3 các phần đã có số liệu (Hạ tầng, Audit thô, Benchmark 1M–17M, GIS Hàng Xanh). | • `[H11a]` Chờ PR GIGO của Trung để merge và đóng Issue `#5`.<br>• `[H11b]` Chờ số liệu `[K7]`, `[T8]`, `[D6]` để khóa 100% Chương 3 cuối tuần. | Liên tục trong tuần (`08/12`) |
 | **Phạm Thành Trung** *(Kỹ sư Dữ liệu & GIGO)* | `26410141` | • **Ưu tiên số 1:** Đẩy ngay PR `[T4]/[T5]` (`02_pyspark_gigo/gigo_clean_pipeline.py`, bảng thống kê sau làm sạch) và `[T6]` (`draft_c2_gigo_imputation.md`).<br>• Soạn thiết kế Case Study TP.HCM (`04_hcm_dashboard/case_study_hcm_design.md`). | • Phối hợp với Hôn kiểm tra nguyên tắc ghép OLS (tuyệt đối không ghép chéo Open-Meteo TP.HCM với California). | **Trước `23:59` `04/12/2026`** |
 | **Nguyễn Duy Khang** *(Kỹ sư PySpark & Thuật toán LSH/ANN)* | `26410055` | • Chạy trước kiểm tra `smoke_test_lsh_faiss.py` với `build_tuned_spark` mới và chuẩn bị script vẽ đường cong `Recall@10` – `Latency` (`efConstruction ∈ {100, 200}`). | • `[K7]` Chờ PR `[T5]` được merge (hoặc chạy song song với `--keep-zero` khi test trên `metr_la_cleaned.parquet`) để xuất `knn_lsh_faiss_results.csv` bản chính thức lặp $\ge 3$ lần. | **Trước `23:59` `06/12/2026`** |
-| **Vũ Văn Duy** *(Kỹ sư Benchmark & Dashboard)* | `26410031` | • Viết phân tích thực nghiệm Kịch bản 2 (`05_report_slides/draft_c3_benchmark_analysis.md`) từ số liệu `benchmark_summary_pems_bay.md` đã có.<br>• Thiết kế layout trang LSH/ANN & thời tiết cho Dashboard `04_hcm_dashboard/`. | • `[D6]` Nhận `knn_lsh_faiss_results.csv` bản chính thức từ Khang (`[K7]`) để nối dữ liệu thật lên tab LSH/ANN của Streamlit. | **Trước `23:59` `07/12/2026`** |
+| **Vũ Văn Duy** *(Kỹ sư Benchmark & Dashboard)* | `26410031` | • **Đã xong (`PR #10`, `04/12`):** `[D5]` phân tích Kịch bản 2 (`draft_c3_benchmark_analysis.md`) & `[D6]` nâng cấp Dashboard Streamlit **4 trang** (thêm trang LSH/ANN Explorer + tab Open-Meteo). | • Sau khi `[K7]` cập nhật `knn_lsh_faiss_results.csv` bản chính thức, kiểm tra hiển thị Dashboard (tự động nhận `run_id` mới, không cần sửa code) và phối hợp hoàn thiện Slide cuối kỳ. | **Đã xong `PR #10` (`04/12`)** |
 
 ---
 
@@ -67,6 +67,6 @@ flowchart LR
 
 - [ ] **Đóng tồn đọng GIGO (`[T4]`, `[T5]`, `[T6]`, `[H11a]`):** Merge PR GIGO vào `main`, xác nhận tỷ lệ `0.0` sau làm sạch giảm từ `8,11%` xuống `0%` mà không gãy lưới thời gian 5 phút; đóng GitHub Issue `#5`.
 - [ ] **Mẻ đo chính thức KNN vs. LSH vs. FAISS HNSW (`[K7]`):** Có số liệu lặp $\ge 3$ lần (trung vị) ở quy mô `--stride 1` (`6,28M` vector `METR-LA`, `16,92M` vector `PEMS-BAY` trên VM 16 GB), đối chiếu dữ liệu trước & sau làm sạch GIGO, kèm biểu đồ đường cong `Recall@10` – `Query Latency`.
-- [ ] **Case Study TP.HCM & Web Dashboard nâng cấp (`[T7]`, `[D6]`):** Dashboard `04_hcm_dashboard/app.py` hiển thị đủ **Tổng quan**, **GIS Hàng Xanh + Bối cảnh thời tiết Open-Meteo**, **Benchmark Pandas vs. Spark** và **LSH/ANN Explorer**.
-- [ ] **Toàn văn Chương 3 $> 13$ trang (`[H11b]`, `[D5]`):** Nạp hoàn chỉnh Kịch bản 1–4 kèm đầy đủ bảng và biểu đồ vào `Khung Báo cáo Đồ án Phân tích dữ liệu lớn.docx`, đưa tổng dung lượng báo cáo tiến sát ngưỡng $\ge 40$ trang trước khi bước vào Tuần 8 (hoàn thiện slide 26 trang & quay 2 video).
-- [ ] **Báo cáo Tuần 7 & Đồng bộ Excel:** Họp sync tối Thứ Hai `07/12`, xuất `Báo cáo Tuần 7 Phân tích dữ liệu lớn.docx` và cập nhật `Kế hoạch thực hiện Đồ án Phân tích dữ liệu lớn.xlsx`.
+- [x] **Web Dashboard nâng cấp (`[D6]` — `PR #10`, `04/12/2026`):** Dashboard `04_hcm_dashboard/app.py` đã hiển thị đủ 4 trang (**Tổng quan**, **GIS Hàng Xanh, METR-LA & Bối cảnh thời tiết Open-Meteo**, **Benchmark Pandas vs. Spark**, **LSH/ANN Explorer**) và tự hỗ trợ mẻ lặp `[K7]`. *(Phần tài liệu thiết kế Case Study `[T7]` của Trung vẫn đang chờ cùng Issue `#5`.)*
+- [ ] **Toàn văn Chương 3 $> 13$ trang (`[H11b]`, `[D5]`):** Đã xong `[D5]` (`draft_c3_benchmark_analysis.md`, `PR #10`) và nạp khung + hình Chương 3 đạt `51` trang Word; còn chờ ghép nốt kết quả `[T4/T5]` & `[K7]` vào `Khung Báo cáo Đồ án Phân tích dữ liệu lớn.docx`.
+- [ ] **Báo cáo Tuần 7 & Đồng bộ Excel:** Họp sync tối Thứ Hai `07/12` (đã cập nhật tiến độ Tuần 7 lên `55%` trong `Kế hoạch thực hiện Đồ án Phân tích dữ liệu lớn.xlsx`), xuất `Báo cáo Tuần 7 Phân tích dữ liệu lớn.docx`.
