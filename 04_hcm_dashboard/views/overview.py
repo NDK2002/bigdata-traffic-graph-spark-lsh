@@ -52,11 +52,11 @@ digraph pipeline {
   parquet -> bench -> dash;
   src_osm -> gis -> dash;
   src_met -> gis [style=dashed];
-  src_met -> dash [style=dashed];
+  src_met -> dash;
 }
 """, width="stretch")
-st.caption("Nét liền: luồng đã kết nối trực tiếp lên bản dashboard này. "
-           "Nét đứt: kết quả LSH/FAISS ([K6]) và bối cảnh thời tiết Open-Meteo dự kiến tích hợp ở Tuần 7.")
+st.caption("Nét liền: luồng đã kết nối trực tiếp lên bản dashboard này (gồm LSH/ANN và bối cảnh thời tiết Open-Meteo). "
+           "Nét đứt: Open-Meteo chưa ghép định lượng lên đồ thị Hàng Xanh vì chưa có dữ liệu tốc độ thực địa.")
 
 st.subheader("Dữ liệu nguồn")
 if sizes.empty:

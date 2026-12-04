@@ -50,10 +50,10 @@ METHOD_COLORS = {"exact_knn": "#2a78d6", "spark_lsh": "#eb6834", "faiss_hnsw": "
 METHOD_SHAPES = {"exact_knn": "circle", "spark_lsh": "square", "faiss_hnsw": "diamond", "spark_lsh_join": "triangle-up"}
 # Cấu hình đại diện theo knn_lsh_faiss_prelim_log.md của [K6]: LSH bucketLength=4, HNSW M=32 / efSearch=64.
 REPRESENTATIVE = {
-    "exact_knn": (),
-    "spark_lsh": ("bucketLength=4;",),
-    "spark_lsh_join": ("bucketLength=4;",),
-    "faiss_hnsw": ("M=32;", "efSearch=64"),
+    "exact_knn": {},
+    "spark_lsh": {"bucketLength": "4"},
+    "spark_lsh_join": {"bucketLength": "4"},
+    "faiss_hnsw": {"M": "32", "efSearch": "64"},
 }
 HEAVY_RAIN_MM = 2.0
 
@@ -66,6 +66,8 @@ def fmt_int(value) -> str:
     """Số nguyên có dấu chấm phân cách nghìn kiểu Việt Nam: 16937700 -> 16.937.700."""
     if isinstance(value, str):
         return value
+    if pd.isna(value):
+        return "—"
     return f"{int(round(value)):,}".replace(",", ".")
 
 
@@ -201,21 +203,41 @@ def speedups(summary: pd.DataFrame) -> pd.DataFrame:
     return scaling.speedups(summary)
 
 
+def parse_params(params: str) -> dict[str, str]:
+    if not isinstance(params, str):
+        return {}
+    return {k.strip(): v.strip() for kv in params.split(";") if "=" in kv for k, v in (kv.split("=", 1),)}
+
+
 def config_label(method: str, params: str) -> str:
-    """Rút gọn chuỗi tham số: bỏ phần cố định (numHashTables=8, efConstruction=40, ngưỡng join)."""
+    """Rút gọn chuỗi tham số; vẫn giữ L hoặc efConstruction nếu khác mặc định [K6] (8 và 40)."""
     if not isinstance(params, str):
         return "—"
-    parts = dict(kv.split("=", 1) for kv in params.split(";") if "=" in kv)
+    parts = parse_params(params)
     if method in ("spark_lsh", "spark_lsh_join"):
-        return f"bucketLength={parts.get('bucketLength', '?')}"
+        items = [f"bucketLength={parts.get('bucketLength', '?')}"]
+        tables = parts.get("numHashTables")
+        if tables and tables != "8":
+            items.append(f"L={tables}")
+        return ", ".join(items)
     if method == "faiss_hnsw":
-        return f"M={parts.get('M', '?')}, efSearch={parts.get('efSearch', '?')}"
-    return "vét cạn + refine fp64"
+        items = [f"M={parts.get('M', '?')}"]
+        ef_c = parts.get("efConstruction")
+        if ef_c and ef_c != "40":
+            items.append(f"efC={ef_c}")
+        items.append(f"efSearch={parts.get('efSearch', '?')}")
+        return ", ".join(items)
+    if "refine_fp64" in params:
+        return "vét cạn + refine fp64"
+    return params
 
 
 def is_representative(method: str, params: str) -> bool:
-    keys = REPRESENTATIVE.get(method)
-    return keys is not None and isinstance(params, str) and all(k in params for k in keys)
+    expected = REPRESENTATIVE.get(method)
+    if expected is None or not isinstance(params, str):
+        return False
+    parts = parse_params(params)
+    return all(parts.get(k) == v for k, v in expected.items())
 
 
 @st.cache_data(show_spinner=False)
@@ -224,13 +246,35 @@ def _similarity_results(path: str, mtime_ns: int) -> pd.DataFrame:
     df = pd.read_csv(path, dtype={"run_id": str})
     if df.empty:
         return df
-    df["dataset_name"] = (df["dataset"].astype(str).str.replace(".parquet", "", regex=False)
-                          .str.replace("_sample", "", regex=False).str.replace("_cleaned", " (sạch)", regex=False)
-                          .str.replace("_", "-", regex=False).str.upper())
+    raw_ds = df["dataset"].astype(str)
+    is_cleaned = raw_ds.str.contains("_cleaned", regex=False)
+    name = (raw_ds.str.replace(".parquet", "", regex=False)
+            .str.replace("_sample", "", regex=False).str.replace("_cleaned", "", regex=False)
+            .str.replace("_", "-", regex=False).str.upper())
+    df["dataset_name"] = name.where(~is_cleaned, name + " (sạch)")
     df["method_label"] = df["method"].map(METHOD_LABELS).fillna(df["method"])
     df["config"] = [config_label(m, p) for m, p in zip(df["method"], df["params"])]
     df["representative"] = [is_representative(m, p) for m, p in zip(df["method"], df["params"])]
     return df
+
+
+def summarise_similarity(subset: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+    """Gom trung vị nếu một cấu hình có nhiều lần đo trong cùng run_id (hỗ trợ mẻ lặp [K7])."""
+    if subset.empty:
+        return subset, 0
+    ok = subset[subset["status"] == "ok"].copy()
+    if ok.empty:
+        return subset.drop_duplicates(subset=["n_base", "method", "params", "status"]), 1
+    key_cols = ["dataset", "dataset_name", "n_base", "method", "params", "method_label", "config", "representative", "status"]
+    counts = ok.groupby(key_cols, sort=False, dropna=False).size()
+    max_repeats = int(counts.max())
+    if max_repeats <= 1:
+        return subset, 1
+    num_cols = [c for c in ("recall_at_k", "candidate_frac", "lat_mean_ms", "lat_p50_ms", "lat_p95_ms",
+                            "qps", "build_s", "index_mb", "queries_timed") if c in ok.columns]
+    agg_ok = ok.groupby(key_cols, sort=False, dropna=False, as_index=False)[num_cols].median()
+    non_ok = subset[subset["status"] != "ok"].drop_duplicates(subset=["n_base", "method", "params", "status"])
+    return pd.concat([agg_ok, non_ok], ignore_index=True), max_repeats
 
 
 def similarity_results() -> pd.DataFrame:

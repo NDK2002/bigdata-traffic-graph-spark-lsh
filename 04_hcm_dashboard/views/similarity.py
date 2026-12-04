@@ -11,9 +11,11 @@ import streamlit as st  # noqa: E402
 
 import dashboard_data as data  # noqa: E402
 
-METHOD_DOMAIN = [data.METHOD_LABELS[m] for m in data.METHOD_ORDER]
-METHOD_RANGE = [data.METHOD_COLORS[m] for m in data.METHOD_ORDER]
-SHAPE_RANGE = [data.METHOD_SHAPES[m] for m in data.METHOD_ORDER]
+def method_scale_params(methods: list[str]) -> tuple[list[str], list[str], list[str]]:
+    domain = [data.METHOD_LABELS.get(m, m) for m in methods]
+    colors = [data.METHOD_COLORS.get(m, "#6c6a65") for m in methods]
+    shapes = [data.METHOD_SHAPES.get(m, "circle") for m in methods]
+    return domain, colors, shapes
 
 
 def styled(chart: alt.Chart) -> alt.Chart:
@@ -22,9 +24,10 @@ def styled(chart: alt.Chart) -> alt.Chart:
             .configure_legend(orient="top", title=None))
 
 
-def method_encodings():
-    color = alt.Color("method_label:N", scale=alt.Scale(domain=METHOD_DOMAIN, range=METHOD_RANGE), title=None)
-    shape = alt.Shape("method_label:N", scale=alt.Scale(domain=METHOD_DOMAIN, range=SHAPE_RANGE), title=None)
+def method_encodings(methods: list[str]):
+    domain, colors, shapes = method_scale_params(methods)
+    color = alt.Color("method_label:N", scale=alt.Scale(domain=domain, range=colors), title=None)
+    shape = alt.Shape("method_label:N", scale=alt.Scale(domain=domain, range=shapes), title=None)
     return color, shape
 
 
@@ -37,31 +40,50 @@ TOOLTIP = [
     alt.Tooltip("candidate_frac:Q", title="Tỷ lệ ứng viên", format=".2%"),
     alt.Tooltip("build_s:Q", title="Build (s)", format=".2f"),
     alt.Tooltip("index_mb:Q", title="Chỉ mục (MB)", format=",.1f"),
-    alt.Tooltip("queries_timed:Q", title="Số truy vấn đo"),
+    alt.Tooltip("queries_timed:Q", title="Số truy vấn đo", format=","),
 ]
 
 
-def tradeoff_chart(view: pd.DataFrame) -> alt.Chart:
-    color, shape = method_encodings()
+def tradeoff_chart(view: pd.DataFrame, methods: list[str]) -> alt.Chart | None:
+    valid = view[(view["lat_mean_ms"] > 0) & view["recall_at_k"].notna()].copy()
+    if valid.empty:
+        return None
+    color, shape = method_encodings(methods)
     x = alt.X("lat_mean_ms:Q", title="Trễ trung bình mỗi truy vấn (ms, thang log)", scale=alt.Scale(type="log"))
-    y = alt.Y("recall_at_k:Q", title="Recall@10", scale=alt.Scale(domain=[max(0.0, view["recall_at_k"].min() - 0.02), 1.005]))
-    hnsw = view[view["method"] == "faiss_hnsw"].copy()
-    hnsw["Đường"] = "HNSW M=" + hnsw["params"].str.extract(r"M=(\d+)")[0].fillna("?")
-    hnsw["ef"] = pd.to_numeric(hnsw["params"].str.extract(r"efSearch=(\d+)")[0], errors="coerce")
+    y = alt.Y("recall_at_k:Q", title="Recall@10",
+              scale=alt.Scale(domain=[max(0.0, float(valid["recall_at_k"].min()) - 0.02), 1.005]))
+    hnsw = valid[valid["method"] == "faiss_hnsw"].copy()
+    points = alt.Chart(valid).mark_point(filled=True, size=90, opacity=0.95, stroke="white", strokeWidth=0.8).encode(
+        x=x, y=y, color=color, shape=shape, tooltip=TOOLTIP)
+    if hnsw.empty:
+        return points.properties(height=380)
+    m_col = hnsw["params"].astype(str).str.extract(r"M=(\d+)")[0].fillna("?")
+    efc_col = hnsw["params"].astype(str).str.extract(r"efConstruction=(\d+)")[0].fillna("?")
+    hnsw["Đường"] = "HNSW M=" + m_col + (", efC=" + efc_col if efc_col.nunique() > 1 else "")
+    hnsw["ef"] = pd.to_numeric(hnsw["params"].astype(str).str.extract(r"efSearch=(\d+)")[0], errors="coerce")
     lines = alt.Chart(hnsw).mark_line(strokeWidth=1.5, opacity=0.6, color=data.METHOD_COLORS["faiss_hnsw"]).encode(
         x=x, y=y, detail="Đường:N", order="ef:Q")
-    points = alt.Chart(view).mark_point(filled=True, size=90, opacity=0.95, stroke="white", strokeWidth=0.8).encode(
-        x=x, y=y, color=color, shape=shape, tooltip=TOOLTIP)
     return alt.layer(lines, points).properties(height=380)
 
 
-def scaling_chart(view: pd.DataFrame, field: str, title: str, log_y: bool = True) -> alt.Chart:
-    color, shape = method_encodings()
+def scaling_chart(view: pd.DataFrame, field: str, title: str, methods: list[str],
+                  log_y: bool = True) -> alt.Chart | None:
+    valid = view[view[field].notna() & (view["n_base"] > 0)].copy()
+    if log_y:
+        valid = valid[valid[field] > 0]
+    if valid.empty:
+        return None
+    multi_cfg = valid.groupby("method_label")["config"].nunique() > 1
+    valid["series"] = valid.apply(
+        lambda r: f"{r['method_label']} · {r['config']}" if multi_cfg.get(r["method_label"], False) else r["method_label"],
+        axis=1,
+    )
+    color, shape = method_encodings(methods)
     x = alt.X("n_base:Q", title="Số vector trong chỉ mục (thang log)", scale=alt.Scale(type="log"))
     y = alt.Y(f"{field}:Q", title=title, scale=alt.Scale(type="log") if log_y else alt.Undefined)
-    base = alt.Chart(view)
+    base = alt.Chart(valid)
     return alt.layer(
-        base.mark_line(strokeWidth=2).encode(x=x, y=y, color=color, detail="method_label:N"),
+        base.mark_line(strokeWidth=2).encode(x=x, y=y, color=color, detail="series:N"),
         base.mark_point(filled=True, size=80, stroke="white", strokeWidth=0.8, opacity=1).encode(
             x=x, y=y, color=color, shape=shape, tooltip=TOOLTIP),
     ).properties(height=300)
@@ -72,7 +94,9 @@ def results_table(view: pd.DataFrame) -> pd.DataFrame:
         return data.fmt_float(v, digits) if pd.notna(v) else "—"
 
     order = {m: i for i, m in enumerate(data.METHOD_ORDER)}
-    out = view.assign(_order=view["method"].map(order).fillna(len(order))).sort_values(["n_base", "_order"])
+    out = view.assign(_order=view["method"].map(order).fillna(len(order))).sort_values(
+        ["n_base", "_order"], kind="stable"
+    )
     return pd.DataFrame({
         "Số vector": out["n_base"].map(data.fmt_int),
         "Phương pháp": out["method_label"],
@@ -85,6 +109,11 @@ def results_table(view: pd.DataFrame) -> pd.DataFrame:
         "Build (s)": out["build_s"].map(lambda v: num(v, 2)),
         "Chỉ mục (MB)": out["index_mb"].map(lambda v: num(v, 1)),
     })
+
+
+def _opt_int(row: pd.Series, col: str) -> str:
+    val = row.get(col)
+    return str(int(val)) if pd.notna(val) else "?"
 
 
 st.title("LSH/ANN Explorer: Exact KNN vs. Spark LSH vs. FAISS HNSW")
@@ -101,31 +130,51 @@ run_id = c1.selectbox("Lần chạy", runs, format_func=lambda r: data.similarit
 run = results[results["run_id"] == run_id]
 datasets = sorted(run["dataset_name"].unique())
 dataset = c2.selectbox("Bộ dữ liệu", datasets)
-subset = run[run["dataset_name"] == dataset]
-env = subset.iloc[0]
+raw_subset = run[run["dataset_name"] == dataset]
+env = raw_subset.iloc[0]
+subset, n_repeats = data.summarise_similarity(raw_subset)
+repeat_note = f"mỗi cấu hình lấy median của {n_repeats} lần đo" if n_repeats > 1 else "mỗi cấu hình đo 1 lần trong lần chạy này"
 st.caption(
-    f"{env['machine']}, {int(env['cpu_logical'])} CPU, {env['total_ram_gb']} GB RAM · PySpark {env['pyspark']}, "
-    f"FAISS {env['faiss']} · vector {int(env['dim'])} chiều (cửa sổ 60 phút), stride {int(env['stride'])}, "
-    f"k = {int(env['k'])}, {int(env['n_queries'])} truy vấn · mỗi cấu hình đo 1 lần trong lần chạy này"
+    f"{env.get('machine', '?')}, {_opt_int(env, 'cpu_logical')} CPU, {env.get('total_ram_gb', '?')} GB RAM · "
+    f"PySpark {env.get('pyspark', '?')}, FAISS {env.get('faiss', '?')} · vector {_opt_int(env, 'dim')} chiều "
+    f"(cửa sổ 60 phút), stride {_opt_int(env, 'stride')}, k = {_opt_int(env, 'k')}, "
+    f"{_opt_int(env, 'n_queries')} truy vấn · {repeat_note}"
 )
+
+avail_methods = [m for m in data.METHOD_ORDER if m in set(subset["method"])]
+for m in subset["method"].unique():
+    if m not in avail_methods:
+        avail_methods.append(m)
 
 sizes = sorted(subset["n_base"].unique())
 c3, c4 = st.columns([2, 3])
 n_base = c3.select_slider("Số vector trong chỉ mục", options=sizes, value=sizes[-1], format_func=data.fmt_int)
-methods = c4.multiselect("Phương pháp", data.METHOD_ORDER, default=data.METHOD_ORDER,
-                         format_func=data.METHOD_LABELS.get)
+methods = c4.multiselect("Phương pháp", avail_methods, default=avail_methods,
+                         format_func=lambda m: data.METHOD_LABELS.get(m, m))
 
 ok = subset[(subset["status"] == "ok") & subset["method"].isin(methods)]
 at_size = ok[ok["n_base"] == n_base]
 
 st.subheader("Đánh đổi Recall@10 – độ trễ")
-if at_size.empty:
+chart_tradeoff = tradeoff_chart(at_size, avail_methods) if not at_size.empty else None
+if chart_tradeoff is None:
     st.info("Không có cấu hình nào chạy xong với lựa chọn hiện tại.")
 else:
-    st.altair_chart(styled(tradeoff_chart(at_size)), width="stretch")
-    st.caption("Mỗi điểm là một cấu hình. Đường nối các điểm FAISS HNSW cùng M theo efSearch tăng dần "
-               "(16 → 128): efSearch lớn hơn cho recall cao hơn và trễ lớn hơn. Trễ của Spark LSH (join theo lô) "
-               "là thời gian cả lô chia cho số truy vấn.")
+    st.altair_chart(styled(chart_tradeoff), width="stretch")
+    ef_vals = pd.to_numeric(
+        at_size.loc[at_size["method"] == "faiss_hnsw", "params"].astype(str).str.extract(r"efSearch=(\d+)")[0],
+        errors="coerce",
+    ).dropna().astype(int)
+    ef_range = (
+        f" ({int(ef_vals.min())} → {int(ef_vals.max())})"
+        if not ef_vals.empty and ef_vals.min() != ef_vals.max()
+        else (f" ({int(ef_vals.iloc[0])})" if not ef_vals.empty else "")
+    )
+    st.caption(
+        f"Mỗi điểm là một cấu hình. Đường nối các điểm FAISS HNSW cùng M (và efConstruction) theo efSearch tăng dần"
+        f"{ef_range}: efSearch lớn hơn cho recall cao hơn và trễ lớn hơn. Trễ của Spark LSH (join theo lô) "
+        "là thời gian cả lô chia cho số truy vấn."
+    )
 
 st.subheader("Cấu hình đại diện theo quy mô chỉ mục")
 st.caption("Spark LSH bucketLength=4, FAISS HNSW M=32 / efSearch=64, theo nhật ký sơ bộ "
@@ -136,15 +185,33 @@ if rep.empty:
 else:
     t1, t2, t3 = st.tabs(["Độ trễ", "Recall@10", "Bộ nhớ chỉ mục và thời gian build"])
     with t1:
-        st.altair_chart(styled(scaling_chart(rep, "lat_mean_ms", "Trễ trung bình (ms, thang log)")), width="stretch")
+        chart_lat = scaling_chart(rep, "lat_mean_ms", "Trễ trung bình (ms, thang log)", avail_methods)
+        if chart_lat is None:
+            st.info("Không có số đo độ trễ hợp lệ.")
+        else:
+            st.altair_chart(styled(chart_lat), width="stretch")
     with t2:
-        st.altair_chart(styled(scaling_chart(rep, "recall_at_k", "Recall@10", log_y=False)), width="stretch")
+        chart_rec = scaling_chart(rep, "recall_at_k", "Recall@10", avail_methods, log_y=False)
+        if chart_rec is None:
+            st.info("Không có số đo Recall@10 hợp lệ.")
+        else:
+            st.altair_chart(styled(chart_rec), width="stretch")
     with t3:
-        a, b = st.columns(2)
         built = rep[rep["method"] != "spark_lsh_join"]
-        a.altair_chart(styled(scaling_chart(built, "index_mb", "Chỉ mục (MB, thang log)")), width="stretch")
-        b.altair_chart(styled(scaling_chart(built[built["build_s"] > 0], "build_s", "Build (s, thang log)")),
-                       width="stretch")
+        chart_idx = scaling_chart(built, "index_mb", "Chỉ mục (MB, thang log)", avail_methods)
+        chart_bld = scaling_chart(built, "build_s", "Build (s, thang log)", avail_methods)
+        if chart_idx is None and chart_bld is None:
+            st.info("Spark LSH (join theo lô) dùng chung chỉ mục đã băm với Spark LSH; chọn thêm phương pháp khác để xem biểu đồ.")
+        else:
+            a, b = st.columns(2)
+            if chart_idx is None:
+                a.info("Không có số đo kích thước chỉ mục.")
+            else:
+                a.altair_chart(styled(chart_idx), width="stretch")
+            if chart_bld is None:
+                b.info("Không có số đo thời gian build > 0.")
+            else:
+                b.altair_chart(styled(chart_bld), width="stretch")
 
 skipped = subset[subset["status"] != "ok"]
 if not skipped.empty:
@@ -153,7 +220,8 @@ if not skipped.empty:
         "Số vector": skipped["n_base"].map(data.fmt_int), "Phương pháp": skipped["method_label"],
         "Cấu hình": skipped["config"], "Trạng thái": skipped["status"],
     }), hide_index=True, width="stretch")
-    st.caption("Theo nhật ký [K6]: Spark LSH join theo lô bị bỏ qua ở quy mô lớn vì tràn bộ nhớ driver.")
+    if (skipped["method"] == "spark_lsh_join").any():
+        st.caption("Theo nhật ký [K6]: Spark LSH join theo lô bị bỏ qua hoặc lỗi ở quy mô lớn vì tràn bộ nhớ driver.")
 
 st.subheader(f"Bảng chi tiết · {dataset} · {data.fmt_int(n_base)} vector")
 st.dataframe(results_table(subset[(subset["n_base"] == n_base) & subset["method"].isin(methods)]),

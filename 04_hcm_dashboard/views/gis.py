@@ -134,4 +134,4 @@ with tab_wx:
             "không phải đo tại giao lộ."
         )
         with st.expander("Dữ liệu theo giờ"):
-            st.dataframe(w.drop(columns=["date", "hour"]), hide_index=True, width="stretch")
+            st.dataframe(w.drop(columns=["time", "date", "hour"]), hide_index=True, width="stretch")
