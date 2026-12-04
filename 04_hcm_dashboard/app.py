@@ -13,8 +13,9 @@ st.set_page_config(page_title="Nhóm 11 · Big Data giao thông", page_icon=":ma
 
 navigation = st.navigation([
     st.Page(VIEWS / "overview.py", title="Tổng quan pipeline", icon=":material/hub:", default=True),
-    st.Page(VIEWS / "gis.py", title="GIS Hàng Xanh & METR-LA", icon=":material/map:"),
+    st.Page(VIEWS / "gis.py", title="GIS Hàng Xanh, METR-LA & thời tiết", icon=":material/map:"),
     st.Page(VIEWS / "benchmark.py", title="Benchmark Explorer", icon=":material/speed:"),
+    st.Page(VIEWS / "similarity.py", title="LSH/ANN Explorer", icon=":material/scatter_plot:"),
 ])
 st.sidebar.caption("Nhóm 11 · DS200 Phân tích dữ liệu lớn · UIT")
 navigation.run()

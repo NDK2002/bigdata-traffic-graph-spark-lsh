@@ -46,12 +46,13 @@ digraph pipeline {
   vec     [label="Vector cửa sổ trượt\\n12 bước = 60 phút [K3, K6]"];
   knn     [label="Exact KNN · Spark LSH\\nFAISS HNSW [K6]"];
   gis     [label="GIS kiểm chứng\\nFolium [D2]"];
-  dash    [label="Dashboard\\nStreamlit [D4]", fillcolor="#e7effa", color="#2a78d6"];
+  dash    [label="Dashboard\\nStreamlit [D4, D6]", fillcolor="#e7effa", color="#2a78d6"];
   src_la -> parquet -> gigo -> vec -> knn;
-  knn -> dash [style=dashed];
+  knn -> dash;
   parquet -> bench -> dash;
   src_osm -> gis -> dash;
   src_met -> gis [style=dashed];
+  src_met -> dash [style=dashed];
 }
 """, width="stretch")
 st.caption("Nét liền: luồng đã kết nối trực tiếp lên bản dashboard này. "

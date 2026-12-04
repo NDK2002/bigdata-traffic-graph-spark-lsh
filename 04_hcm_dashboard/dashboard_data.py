@@ -36,6 +36,27 @@ FAIL_STATUSES = scaling.FAIL_STATUSES
 
 DATASET_COLUMNS = ["Bộ dữ liệu", "Cảm biến", "Mốc thời gian (5 phút)", "Tổng bản ghi", "Tỷ lệ giá trị 0 (%)"]
 
+SIMILARITY_CSV = BENCH / "knn_lsh_faiss_results.csv"
+WEATHER_CSV = INGESTION / "open_meteo_hcm_sample.csv"
+HANG_XANH_CENTER = gis.HANG_XANH_CENTER
+METHOD_ORDER = ["exact_knn", "spark_lsh", "faiss_hnsw", "spark_lsh_join"]
+METHOD_LABELS = {
+    "exact_knn": "Exact KNN",
+    "spark_lsh": "Spark LSH (từng truy vấn)",
+    "faiss_hnsw": "FAISS HNSW",
+    "spark_lsh_join": "Spark LSH (join theo lô)",
+}
+METHOD_COLORS = {"exact_knn": "#2a78d6", "spark_lsh": "#eb6834", "faiss_hnsw": "#1baf7a", "spark_lsh_join": "#eda100"}
+METHOD_SHAPES = {"exact_knn": "circle", "spark_lsh": "square", "faiss_hnsw": "diamond", "spark_lsh_join": "triangle-up"}
+# Cấu hình đại diện theo knn_lsh_faiss_prelim_log.md của [K6]: LSH bucketLength=4, HNSW M=32 / efSearch=64.
+REPRESENTATIVE = {
+    "exact_knn": (),
+    "spark_lsh": ("bucketLength=4;",),
+    "spark_lsh_join": ("bucketLength=4;",),
+    "faiss_hnsw": ("M=32;", "efSearch=64"),
+}
+HEAVY_RAIN_MM = 2.0
+
 
 def _mtime(path: Path) -> int:
     return path.stat().st_mtime_ns if path.exists() else -1
@@ -43,6 +64,8 @@ def _mtime(path: Path) -> int:
 
 def fmt_int(value) -> str:
     """Số nguyên có dấu chấm phân cách nghìn kiểu Việt Nam: 16937700 -> 16.937.700."""
+    if isinstance(value, str):
+        return value
     return f"{int(round(value)):,}".replace(",", ".")
 
 
@@ -176,3 +199,113 @@ def speedups(summary: pd.DataFrame) -> pd.DataFrame:
     if summary.empty or not {"status", "wall_med"} <= set(summary.columns):
         return pd.DataFrame(columns=["rows", "task", "pandas", "spark", "speedup"])
     return scaling.speedups(summary)
+
+
+def config_label(method: str, params: str) -> str:
+    """Rút gọn chuỗi tham số: bỏ phần cố định (numHashTables=8, efConstruction=40, ngưỡng join)."""
+    if not isinstance(params, str):
+        return "—"
+    parts = dict(kv.split("=", 1) for kv in params.split(";") if "=" in kv)
+    if method in ("spark_lsh", "spark_lsh_join"):
+        return f"bucketLength={parts.get('bucketLength', '?')}"
+    if method == "faiss_hnsw":
+        return f"M={parts.get('M', '?')}, efSearch={parts.get('efSearch', '?')}"
+    return "vét cạn + refine fp64"
+
+
+def is_representative(method: str, params: str) -> bool:
+    keys = REPRESENTATIVE.get(method)
+    return keys is not None and isinstance(params, str) and all(k in params for k in keys)
+
+
+@st.cache_data(show_spinner=False)
+def _similarity_results(path: str, mtime_ns: int) -> pd.DataFrame:
+    del mtime_ns
+    df = pd.read_csv(path, dtype={"run_id": str})
+    if df.empty:
+        return df
+    df["dataset_name"] = (df["dataset"].astype(str).str.replace(".parquet", "", regex=False)
+                          .str.replace("_sample", "", regex=False).str.replace("_cleaned", " (sạch)", regex=False)
+                          .str.replace("_", "-", regex=False).str.upper())
+    df["method_label"] = df["method"].map(METHOD_LABELS).fillna(df["method"])
+    df["config"] = [config_label(m, p) for m, p in zip(df["method"], df["params"])]
+    df["representative"] = [is_representative(m, p) for m, p in zip(df["method"], df["params"])]
+    return df
+
+
+def similarity_results() -> pd.DataFrame:
+    if not SIMILARITY_CSV.exists():
+        return pd.DataFrame()
+    return _similarity_results(str(SIMILARITY_CSV), _mtime(SIMILARITY_CSV))
+
+
+def similarity_run_label(df: pd.DataFrame, run_id: str) -> str:
+    row = df[df["run_id"] == run_id].iloc[0]
+    stride = int(row["stride"]) if "stride" in row and row["stride"] == row["stride"] else "?"
+    return (f"{run_id} · stride={stride} · {row['machine']} {int(row['cpu_logical'])} CPU {row['total_ram_gb']} GB · "
+            f"FAISS {row.get('faiss', '?')}")
+
+
+@st.cache_data(show_spinner=False)
+def _weather(path: str, mtime_ns: int) -> pd.DataFrame:
+    del mtime_ns
+    w = pd.read_csv(path, encoding="utf-8-sig")
+    # Giữ giờ địa phương Asia/Ho_Chi_Minh như trong file, bỏ offset để biểu đồ không đổi múi giờ theo trình duyệt.
+    w["time"] = pd.to_datetime(w["timestamp"], utc=False).map(lambda t: t.replace(tzinfo=None))
+    w["date"] = w["time"].dt.normalize()
+    w["hour"] = w["time"].dt.hour
+    return w
+
+
+def weather() -> pd.DataFrame:
+    if not WEATHER_CSV.exists():
+        return pd.DataFrame()
+    return _weather(str(WEATHER_CSV), _mtime(WEATHER_CSV))
+
+
+def weather_summary(w: pd.DataFrame) -> dict:
+    daily = w.groupby("date")["precipitation"].sum()
+    peak = w.loc[w["precipitation"].idxmax()]
+    grid = (float(w["latitude"].iloc[0]), float(w["longitude"].iloc[0]))
+    requested = (float(w["requested_latitude"].iloc[0]), float(w["requested_longitude"].iloc[0]))
+    return {
+        "hours": len(w),
+        "days": int(daily.size),
+        "start": w["time"].min(),
+        "end": w["time"].max(),
+        "rain_hours": int((w["precipitation"] > 0).sum()),
+        "rain_days": int((daily > 0).sum()),
+        "total_mm": float(w["precipitation"].sum()),
+        "max_day_mm": float(daily.max()),
+        "max_day": daily.idxmax(),
+        "max_hour_mm": float(peak["precipitation"]),
+        "max_hour": peak["time"],
+        "heavy_hours": int((w["precipitation"] >= HEAVY_RAIN_MM).sum()),
+        "temp_mean": float(w["temperature_2m"].mean()),
+        "temp_min": float(w["temperature_2m"].min()),
+        "temp_max": float(w["temperature_2m"].max()),
+        "humidity_mean": float(w["relative_humidity_2m"].mean()),
+        "wind_mean": float(w["wind_speed_10m"].mean()),
+        "grid": grid,
+        "requested": requested,
+        "grid_offset_m": gis.haversine_m(*grid, *requested),
+    }
+
+
+@st.cache_data(show_spinner=False)
+def _weather_map_html(grid: tuple[float, float], requested: tuple[float, float]) -> str:
+    import folium
+
+    fmap = folium.Map(location=requested, zoom_start=14, tiles="OpenStreetMap", control_scale=True)
+    folium.Circle(HANG_XANH_CENTER, radius=gis.EXTRACT_RADIUS_M, color="#555", weight=1, dash_array="6,6",
+                  fill=False, tooltip="Bán kính trích xuất đồ thị Hàng Xanh (1000 m)").add_to(fmap)
+    folium.Marker(requested, tooltip=f"Tọa độ yêu cầu Open-Meteo {requested}",
+                  icon=folium.Icon(color="gray", icon="screenshot", prefix="glyphicon")).add_to(fmap)
+    folium.Marker(grid, tooltip=f"Ô lưới mô hình Open-Meteo trả về {grid}",
+                  icon=folium.Icon(color="blue", icon="cloud", prefix="glyphicon")).add_to(fmap)
+    folium.PolyLine([requested, grid], color="#2a78d6", weight=2, dash_array="4,6").add_to(fmap)
+    return fmap.get_root().render()
+
+
+def weather_map_html(summary: dict) -> str:
+    return _weather_map_html(summary["grid"], summary["requested"])

@@ -5,6 +5,7 @@ _DASH_DIR = str(Path(__file__).resolve().parents[1])
 if _DASH_DIR not in sys.path:
     sys.path.insert(0, _DASH_DIR)
 
+import altair as alt  # noqa: E402
 import streamlit as st  # noqa: E402
 
 import dashboard_data as data  # noqa: E402
@@ -33,7 +34,7 @@ st.title("GIS kiểm chứng")
 st.caption("Bản đồ dựng lại trực tiếp từ CSV trong `01_data_ingestion/` bằng cùng code với "
            "`04_hcm_dashboard/build_gis_inspection_map.py`.")
 
-tab_hx, tab_la = st.tabs(["Đồ thị Hàng Xanh", "Cảm biến METR-LA"])
+tab_hx, tab_la, tab_wx = st.tabs(["Đồ thị Hàng Xanh", "Cảm biến METR-LA", "Bối cảnh thời tiết Open-Meteo"])
 
 with tab_hx:
     nodes, edges, checks = data.hang_xanh()
@@ -72,3 +73,65 @@ with tab_la:
     if audit is not None:
         with st.expander("Bảng audit theo cảm biến"):
             st.dataframe(audit, hide_index=True, width="stretch")
+
+with tab_wx:
+    w = data.weather()
+    if w.empty:
+        st.warning(f"Chưa có `{data.WEATHER_CSV.relative_to(data.PROJECT)}`. Chạy `01_data_ingestion/fetch_open_meteo.py`.")
+    else:
+        sm = data.weather_summary(w)
+        st.caption(f"Open-Meteo Historical Weather API, giờ địa phương Asia/Ho_Chi_Minh · "
+                   f"{sm['start']:%d/%m/%Y} – {sm['end']:%d/%m/%Y} · {data.fmt_int(sm['hours'])} giờ, {sm['days']} ngày.")
+        st.info("Đây là dữ liệu khí tượng tại Hàng Xanh, **không** phải tốc độ giao thông Hàng Xanh. Không ghép với "
+                "METR-LA / PEMS-BAY (California, khác kỳ quan sát) để chạy hồi quy mưa–tốc độ. Ở đây thời tiết chỉ "
+                "đóng vai trò bối cảnh cho đồ thị Hàng Xanh.")
+        m = st.columns(4)
+        m[0].metric("Giờ có mưa", f"{data.fmt_int(sm['rain_hours'])} / {data.fmt_int(sm['hours'])}",
+                    help=f"{data.fmt_float(100 * sm['rain_hours'] / sm['hours'], 1)}% số giờ có lượng mưa > 0")
+        m[1].metric("Ngày có mưa", f"{sm['rain_days']} / {sm['days']}")
+        m[2].metric("Tổng lượng mưa", f"{data.fmt_float(sm['total_mm'], 1)} mm",
+                    help=f"Ngày mưa nhiều nhất {sm['max_day']:%d/%m/%Y}: {data.fmt_float(sm['max_day_mm'], 1)} mm")
+        m[3].metric("Cường độ giờ cực đại", f"{data.fmt_float(sm['max_hour_mm'], 1)} mm/h",
+                    help=f"Lúc {sm['max_hour']:%H:%M %d/%m/%Y}")
+        m = st.columns(4)
+        m[0].metric(f"Giờ mưa ≥ {data.fmt_float(data.HEAVY_RAIN_MM, 1)} mm/h", data.fmt_int(sm["heavy_hours"]))
+        m[1].metric("Nhiệt độ trung bình", f"{data.fmt_float(sm['temp_mean'], 1)} °C",
+                    help=f"Thấp nhất {data.fmt_float(sm['temp_min'], 1)} °C, cao nhất {data.fmt_float(sm['temp_max'], 1)} °C")
+        m[2].metric("Độ ẩm trung bình", f"{data.fmt_float(sm['humidity_mean'], 1)}%")
+        m[3].metric("Gió trung bình (10 m)", f"{data.fmt_float(sm['wind_mean'], 1)} km/h")
+
+        st.subheader("Lượng mưa theo ngày")
+        daily = w.groupby("date", as_index=False)["precipitation"].sum()
+        st.altair_chart(
+            alt.Chart(daily).mark_bar(color="#2a78d6", cornerRadiusTopLeft=2, cornerRadiusTopRight=2).encode(
+                x=alt.X("date:T", title="Ngày", axis=alt.Axis(format="%d/%m")),
+                y=alt.Y("precipitation:Q", title="Lượng mưa ngày (mm)"),
+                tooltip=[alt.Tooltip("date:T", title="Ngày", format="%d/%m/%Y"),
+                         alt.Tooltip("precipitation:Q", title="Lượng mưa (mm)", format=".1f")],
+            ).properties(height=260).configure_view(strokeWidth=0),
+            width="stretch",
+        )
+
+        st.subheader(f"Số giờ mưa ≥ {data.fmt_float(data.HEAVY_RAIN_MM, 1)} mm/h theo giờ trong ngày")
+        heavy = (w[w["precipitation"] >= data.HEAVY_RAIN_MM].groupby("hour").size()
+                 .reindex(range(24), fill_value=0).rename("hours").reset_index())
+        st.altair_chart(
+            alt.Chart(heavy).mark_bar(color="#2a78d6", cornerRadiusTopLeft=2, cornerRadiusTopRight=2).encode(
+                x=alt.X("hour:O", title="Giờ trong ngày (giờ địa phương)"),
+                y=alt.Y("hours:Q", title="Số giờ"),
+                tooltip=[alt.Tooltip("hour:O", title="Giờ"), alt.Tooltip("hours:Q", title="Số giờ")],
+            ).properties(height=240).configure_view(strokeWidth=0),
+            width="stretch",
+        )
+        st.caption("Dùng để đối chiếu với khung giờ cao điểm khi có dữ liệu tốc độ giao thông tại Hàng Xanh.")
+
+        st.subheader("Vị trí điểm lấy thời tiết")
+        embed_map(data.weather_map_html(sm), height=420)
+        st.caption(
+            f"API trả dữ liệu của ô lưới mô hình gần nhất ({sm['grid'][0]:.4f}, {sm['grid'][1]:.4f}), "
+            f"cách tọa độ yêu cầu tại tâm Hàng Xanh khoảng {data.fmt_int(sm['grid_offset_m'])} m, tức nằm ngoài "
+            f"bán kính {data.fmt_int(data.gis.EXTRACT_RADIUS_M)} m của đồ thị. Số liệu là giá trị đại diện cho cả ô lưới, "
+            "không phải đo tại giao lộ."
+        )
+        with st.expander("Dữ liệu theo giờ"):
+            st.dataframe(w.drop(columns=["date", "hour"]), hide_index=True, width="stretch")
