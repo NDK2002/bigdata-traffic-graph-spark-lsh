@@ -9,7 +9,7 @@
 | Hạng mục | Giá trị |
 | :--- | :--- |
 | Máy | Ubuntu 24.04, 6 vCPU, 7,75 GB RAM; Python 3.12.3, PySpark 3.5.9 `local[*]` (`driver.memory=4g`, `shuffle.partitions=48`), JDK 17, faiss-cpu 1.16.0 |
-| Nguồn | Parquet `[K2]` chưa làm sạch: `metr_la_sample.parquet`, `pems_bay_sample.parquet`. `metr_la_cleaned.parquet` của `[T5]` chưa có trên `main`, nên cửa sổ chứa `0.0` bị loại |
+| Nguồn | Parquet `[K2]` chưa làm sạch: `metr_la_sample.parquet`, `pems_bay_sample.parquet`. Tại thời điểm đo sơ bộ 25/11/2026, Parquet sạch `[T5]` chưa được tạo nên cửa sổ chứa `0.0` bị loại. Sau khi PR GIGO được merge, tạo `metr_la_cleaned.parquet` theo [hướng dẫn GIGO](../02_pyspark_gigo/GIGO.md) để mẻ đo chính thức có thể dùng dữ liệu sạch |
 | Vector | Cửa sổ 12 mốc × 5 phút = 60 phút, 12 chiều, đơn vị mph, `stride = 12` (không chồng lấn). METR-LA: **523.899** vector (vectorize 17,1 s); PEMS-BAY: **1.410.954** vector (34,9 s) |
 | Truy vấn | 200 vector lấy ngẫu nhiên (`seed=11`), loại khỏi chỉ mục; `k = 10`. `spark_lsh` chỉ đo 30 truy vấn đầu vì mỗi truy vấn là một Spark job |
 | Quy mô chỉ mục | 10.000 → 100.000 → toàn bộ (lồng nhau, cùng tập truy vấn) |

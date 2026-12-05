@@ -34,3 +34,15 @@ data/external/*
 spark-warehouse/
 derby.log
 metastore_db/
+
+# Bản dữ liệu sạch bàn giao cho K7; chỉ giữ Parquet và báo cáo GIGO.
+!data/interim/metr_la_cleaned.parquet/
+!data/interim/pems_bay_cleaned.parquet/
+!data/interim/metr_la_cleaned.parquet/**/
+!data/interim/pems_bay_cleaned.parquet/**/
+!data/interim/metr_la_cleaned.parquet/**/*.parquet
+!data/interim/pems_bay_cleaned.parquet/**/*.parquet
+!data/interim/metr_la_cleaned_gigo_report.json
+!data/interim/pems_bay_cleaned_gigo_report.json
+data/interim/*_cleaned.parquet/**/.*.crc
+data/interim/*_cleaned.parquet/_SUCCESS

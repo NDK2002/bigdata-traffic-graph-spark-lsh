@@ -1,0 +1,39 @@
+{
+  "input": "/mnt/c/Users/THANH TRUNG/Desktop/Work/bigdata-traffic-graph-spark-lsh/data/interim/metr-la.parquet",
+  "output": "/mnt/c/Users/THANH TRUNG/Desktop/Work/bigdata-traffic-graph-spark-lsh/data/interim/metr_la_cleaned.parquet",
+  "method": {
+    "zero_nan_and_physical_outliers": "convert to missing; physical range is (0, 80] mph",
+    "interpolation": "linear by timestamp, only internal gaps up to max_gap_steps on exact 5-minute grid",
+    "iqr": "per-sensor 1.5*IQR candidates; preserved by default because low speeds may be real congestion",
+    "iqr_action": "flag"
+  },
+  "before_cleaning": {
+    "input_rows": 7094304,
+    "source_null_count": 0,
+    "source_nan_count": 0,
+    "zero_sentinel_count": 575302,
+    "physical_outlier_count": 0,
+    "iqr_candidate_count": 595110,
+    "imputed_count": 24254,
+    "unresolved_count": 551048,
+    "iqr_action": "flag",
+    "max_gap_steps": 3,
+    "max_gap_minutes": 15
+  },
+  "after_cleaning": {
+    "output_rows": 6543256,
+    "sensor_count": 207,
+    "null_or_nan_speed": 0,
+    "nonpositive_speed": 0,
+    "above_physical_limit": 0,
+    "speed_min_mph": 0.3333333333333333,
+    "speed_max_mph": 70.0,
+    "year_month_partitions": [
+      "2012-03",
+      "2012-04",
+      "2012-05",
+      "2012-06"
+    ]
+  },
+  "elapsed_seconds": 34.871
+}

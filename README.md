@@ -40,7 +40,7 @@ Toàn bộ biểu mẫu tuân thủ chuẩn văn bản CITD/UIT và đáp ứng 
 | Thư mục | Mục đích & Các thành phần chính |
 | :--- | :--- |
 | `01_data_ingestion/` | Thu thập dữ liệu giao thông thô, trích xuất cấu trúc đồ thị mạng lưới đường Hàng Xanh (`20` nút giao, `37` cạnh) và cào dữ liệu thời tiết Open-Meteo. |
-| `02_pyspark_gigo/` | Pipeline tiền xử lý PySpark, kiểm tra môi trường (`spark_env_check.py`), Data Contract lưu trữ cột Parquet phân vùng tháng theo chuẩn Snappy, cấu hình Spark tinh chỉnh cho lát cắt $1\text{M} \to 17\text{M}$ dòng (`spark_tuning.py`, `[K4]`). |
+| `02_pyspark_gigo/` | Pipeline tiền xử lý PySpark, kiểm tra môi trường (`spark_env_check.py`), Data Contract Parquet phân vùng tháng, làm sạch GIGO (`gigo_cleaning.py`) và cấu hình Spark cho lát cắt $1\text{M} \to 17\text{M}$ dòng (`spark_tuning.py`, `[K4]`). |
 | `03_benchmarks_similarity/` | Khung đo kiểm tài nguyên `benchmark_profiler.py`, benchmark Pandas vs. PySpark $1\text{M} \to 17\text{M}$ dòng (`benchmark_scaling_pandas_vs_spark.py`), vectorizer cửa sổ trượt & đối chứng Exact KNN vs. Spark LSH vs. FAISS HNSW (`smoke_test_lsh_faiss.py`, `[K3]`; `benchmark_knn_lsh_faiss.py`, `[K6]`). |
 | `04_hcm_dashboard/` | Trực quan hóa bản đồ GIS Folium (`build_gis_inspection_map.py`), kiểm chứng thực địa 20 nút Hàng Xanh (`hang_xanh_field_verification.md`), 207 cảm biến METR-LA và ứng dụng **Web Dashboard Streamlit 4 trang** (`app.py`, `views/`: Tổng quan, GIS & thời tiết Open-Meteo, Benchmark Explorer, LSH/ANN Explorer). |
 | `05_report_slides/` | Bản thảo học thuật Mở đầu & Chương 1, toàn văn **Chương 2 (`Bản thảo Toàn văn Chương 2.md`, $> 13$ trang)**, khung **Chương 3 (`Bản thảo Chương 3 Khung thực nghiệm.md`)**, sơ đồ hình vẽ `figures/`, biên bản họp GVHD và khảo sát 5 công trình IEEE/ACM. |
@@ -65,6 +65,7 @@ Toàn bộ biểu mẫu tuân thủ chuẩn văn bản CITD/UIT và đáp ứng 
 Nguồn và quy chuẩn tái tạo dữ liệu được ghi nhận chi tiết tại [01_data_ingestion/data_sources.md](01_data_ingestion/data_sources.md). CSV nguồn thô được lưu trữ tại `data/raw/`. Nhóm chuẩn bị 2 hình thức chuyển đổi Parquet phục vụ các mục đích khác nhau:
 - **Kiểm thử & Tiền xử lý cục bộ (`[T1]`):** Tạo bằng script [convert_traffic_to_parquet.py](01_data_ingestion/convert_traffic_to_parquet.py) (Pandas/PyArrow, nén Snappy, không partition, 3 cột: `timestamp[us]`, `sensor_id`, `speed`).
 - **Chuẩn hóa phân tán PySpark & Phân vùng tháng (`[K2]`):** Tuân thủ chặt chẽ [Data Contract](02_pyspark_gigo/parquet_schema_contract.md), tạo bằng script PySpark [csv_to_partitioned_parquet.py](02_pyspark_gigo/csv_to_partitioned_parquet.py) (6 cột: `timestamp` NTZ microsecond, `sensor_id`, `speed`, `hour`, `day_of_week`, `year_month`, tự động partition theo `year_month` tại `data/interim/<dataset>_sample.parquet/`).
+- **Làm sạch GIGO (`[T4]/[T5]`):** Chạy [gigo_cleaning.py](02_pyspark_gigo/gigo_cleaning.py) trên Parquet `[K2]` để nội suy khoảng thiếu ngắn, loại hàng chưa khôi phục được và ghi `metr_la_cleaned.parquet` cho benchmark LSH/ANN; quy tắc và lệnh chạy ở [GIGO.md](02_pyspark_gigo/GIGO.md).
 
 ---
 
