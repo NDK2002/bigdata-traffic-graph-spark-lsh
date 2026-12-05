@@ -367,7 +367,7 @@ def build_slides():
         s5, 0.85, 5.15, 3.70, 1.58,
         "Mốc nhỏ (1M – 5M dòng)",
         [
-            "• 1M: Pandas nhanh hơn 1,8×–8,5× (0,015s vs 0,127s) do Spark chịu chi phí cố định DAG/JVM (~527 MB nền).",
+            "• Ở mốc 1M, Pandas nhanh hơn 1,8×–8,5× (0,015s vs 0,127s) do Spark chịu chi phí cố định DAG/JVM (~527 MB nền).",
         ],
         fill_rgb=BG_LIGHT, border_rgb=SLATE_200, header_rgb=NAVY, header_pt=12.5, body_pt=11,
     )
@@ -409,7 +409,7 @@ def build_slides():
 
     add_card(
         s6, 8.58, 1.42, 3.92, 1.75,
-        "FAISS HNSW (M=32, ef=64)",
+        "Kết quả sơ bộ (10K–1,41M): FAISS HNSW",
         [
             "• PEMS-BAY (1,41M vector): trễ 0,148 ms (nhanh 35× so với Exact KNN 5,19 ms).",
             "• Recall@10 = 0,981 khi chỉ tính 0,10% ứng viên (METR-LA: 0,126 ms, Recall = 0,998).",
@@ -464,7 +464,7 @@ def build_slides():
         "Demo Chạy Trực tiếp Trên Lớp [D4, D6]",
         [
             "• streamlit run 04_hcm_dashboard/app.py",
-            "• 4 trang: Tổng quan, GIS + Open-Meteo, Benchmark & LSH/ANN Explorer (PR #10).",
+            "• 4 trang: Tổng quan; GIS + thời tiết; Benchmark Explorer; LSH/ANN Explorer (PR #10).",
         ],
         fill_rgb=BG_GREEN, border_rgb=TEAL, header_rgb=TEAL, header_pt=12.5, body_pt=10.8,
     )
@@ -476,7 +476,7 @@ def build_slides():
 
     add_card(
         s8, 0.85, 1.42, 5.65, 5.30,
-        "ĐÃ HOÀN THÀNH & NGHIỆM THU (~80% Khối lượng)",
+        "ĐÃ HOÀN THÀNH / ĐANG THỰC HIỆN (~80%, ước lượng nội bộ)",
         [
             "1. Hạ tầng & Dữ liệu (PR #1–#4): Nạp METR-LA (7,09M) & PEMS-BAY (16,94M), Data Contract Parquet Snappy, Audit GIGO thô, đồ thị Hàng Xanh & Open-Meteo.",
             "2. Thực nghiệm & Phân tích (PR #6–#10): Benchmark Pandas vs. PySpark (1M–16,94M) kèm bản thảo [D5], Spark Tuning 48p + Parquet trung gian, Sơ bộ KNN vs. LSH vs. HNSW.",
