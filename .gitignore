@@ -3,6 +3,7 @@
 ~$*.xlsx
 ~$*.pptx
 *.tmp
+*.local
 
 # OS generated files
 .DS_Store
