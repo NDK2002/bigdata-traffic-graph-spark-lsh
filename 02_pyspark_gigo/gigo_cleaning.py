@@ -13,9 +13,11 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import posixpath
 import sys
 import time
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 from pyspark.sql import DataFrame, SparkSession, Window
 from pyspark.sql import functions as F
@@ -31,6 +33,31 @@ SPEED_MIN_MPH = 0.0
 SPEED_MAX_MPH = 80.0
 STEP_SECONDS = 300
 OUTPUT_COLUMNS = ["timestamp", "sensor_id", "speed", "hour", "day_of_week", "year_month"]
+
+
+def canonical_location(path: str | Path) -> tuple[str, ...]:
+    """Normalize equivalent local paths and filesystem URIs before safety checks."""
+    value = str(path)
+    if value.lower().startswith("file:"):
+        parsed = urlsplit(value)
+        local_path = unquote(parsed.path)
+        if parsed.netloc and parsed.netloc.lower() != "localhost":
+            local_path = f"//{parsed.netloc}{local_path}"
+        elif os.name == "nt" and len(local_path) >= 3 and local_path[0] == "/" and local_path[2] == ":":
+            local_path = local_path[1:]
+        return "file", os.path.normcase(str(Path(local_path).resolve()))
+
+    if "://" in value:
+        parsed = urlsplit(value)
+        return (
+            parsed.scheme.lower(),
+            parsed.netloc.lower(),
+            posixpath.normpath(unquote(parsed.path)),
+            parsed.query,
+            parsed.fragment,
+        )
+
+    return "file", os.path.normcase(str(Path(value).resolve()))
 
 
 def to_uri(path: str | Path) -> str:
@@ -248,7 +275,7 @@ def main() -> int:
     if args.max_gap_steps < 0:
         raise SystemExit("--max-gap-steps phải lớn hơn hoặc bằng 0")
     input_path, output_path = Path(args.input).resolve(), Path(args.output).resolve()
-    if input_path == output_path:
+    if canonical_location(args.input) == canonical_location(args.output):
         raise SystemExit("Đường dẫn --output phải khác --input để tránh ghi đè dữ liệu nguồn")
     report_path = Path(args.report).resolve() if args.report else output_path.parent / f"{output_path.stem}_gigo_report.json"
 
