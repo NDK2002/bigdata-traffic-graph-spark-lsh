@@ -18,6 +18,8 @@ Quy tắc giới hạn nội suy ngăn việc nối hai điểm qua giờ bị t
 
 Chạy tại thư mục gốc repo, trong môi trường đã cài các dependency ở `requirements.txt` và Java phù hợp với Spark:
 
+> Trên Windows, Hadoop cần `winutils.exe` tương thích để Spark ghi Parquet. Nếu máy chưa cấu hình Hadoop native, chạy lệnh trong WSL/Linux hoặc Google Colab.
+
 ```powershell
 python 02_pyspark_gigo/gigo_cleaning.py
 

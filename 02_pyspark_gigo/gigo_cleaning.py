@@ -19,6 +19,7 @@ from pathlib import Path
 
 from pyspark.sql import DataFrame, SparkSession, Window
 from pyspark.sql import functions as F
+from pyspark.storagelevel import StorageLevel
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent
@@ -34,7 +35,31 @@ OUTPUT_COLUMNS = ["timestamp", "sensor_id", "speed", "hour", "day_of_week", "yea
 
 def to_uri(path: str | Path) -> str:
     value = str(path)
-    return value if "://" in value else Path(value).resolve().as_uri()
+    if "://" in value:
+        return value
+    resolved = Path(value).resolve()
+    # Without HADOOP_CONF_DIR, Spark's default filesystem is local; passing a
+    # raw absolute path also avoids Hadoop mishandling percent-encoded spaces.
+    if not os.environ.get("HADOOP_CONF_DIR"):
+        return str(resolved)
+    if os.name == "nt":
+        # Hadoop's Windows Path handling may treat %20 from Path.as_uri() as a
+        # literal sequence. Prefer 8.3 aliases for existing path components,
+        # including when the output leaf has not been created yet.
+        import ctypes
+
+        missing: list[str] = []
+        existing = resolved
+        while not existing.exists() and existing.parent != existing:
+            missing.append(existing.name)
+            existing = existing.parent
+        short = ctypes.create_unicode_buffer(32768)
+        length = ctypes.windll.kernel32.GetShortPathNameW(str(existing), short, len(short))
+        if 0 < length < len(short):
+            resolved = Path(short.value)
+            for part in reversed(missing):
+                resolved /= part
+    return resolved.as_uri()
 
 
 def read_source(spark: SparkSession, source: str) -> DataFrame:
@@ -53,7 +78,7 @@ def read_source(spark: SparkSession, source: str) -> DataFrame:
     )
 
 
-def clean_frame(df: DataFrame, max_gap_steps: int, iqr_action: str, iqr_accuracy: int) -> tuple[DataFrame, dict]:
+def clean_frame(df: DataFrame, max_gap_steps: int, iqr_action: str, iqr_accuracy: int) -> tuple[DataFrame, dict, DataFrame]:
     """Đánh dấu lỗi, nội suy khoảng trống ngắn và loại hàng không thể khôi phục."""
     if max_gap_steps < 0:
         raise ValueError("max_gap_steps phải lớn hơn hoặc bằng 0")
@@ -100,29 +125,36 @@ def clean_frame(df: DataFrame, max_gap_steps: int, iqr_action: str, iqr_accuracy
         staged = staged.withColumn("speed_for_fill", F.col("speed_observed"))
 
     before = Window.partitionBy("sensor_id").orderBy("timestamp").rowsBetween(Window.unboundedPreceding, Window.currentRow)
-    after = Window.partitionBy("sensor_id").orderBy("timestamp").rowsBetween(Window.currentRow, Window.unboundedFollowing)
-    staged = (
-        staged
-        .withColumn("prev_speed", F.last(F.when(F.col("speed_for_fill").isNotNull(), F.col("speed_for_fill")), True).over(before))
-        .withColumn("prev_ts", F.last(F.when(F.col("speed_for_fill").isNotNull(), F.col("timestamp")), True).over(before))
-        .withColumn("next_speed", F.first(F.when(F.col("speed_for_fill").isNotNull(), F.col("speed_for_fill")), True).over(after))
-        .withColumn("next_ts", F.first(F.when(F.col("speed_for_fill").isNotNull(), F.col("timestamp")), True).over(after))
+    # Quét ngược thời gian bằng last(..., ignorenulls=True) để lấy mốc hợp lệ kế tiếp.
+    # Cả hai cửa sổ đều là unbounded-preceding, cho phép Spark xử lý tuần tự thay vì
+    # giữ toàn bộ khung current-to-end cho mỗi hàng.
+    reverse_before = Window.partitionBy("sensor_id").orderBy(F.col("timestamp").desc()).rowsBetween(
+        Window.unboundedPreceding, Window.currentRow
+    )
+    staged = staged.withColumn(
+        "anchor",
+        F.when(
+            F.col("speed_for_fill").isNotNull(),
+            F.struct(F.col("timestamp").alias("ts"), F.col("speed_for_fill").alias("speed")),
+        ),
+    ).withColumn("prev_anchor", F.last("anchor", True).over(before)).withColumn(
+        "next_anchor", F.last("anchor", True).over(reverse_before)
     )
 
-    gap_seconds = F.expr("timestampdiff(SECOND, prev_ts, next_ts)")
-    elapsed_seconds = F.expr("timestampdiff(SECOND, prev_ts, timestamp)")
+    gap_seconds = F.expr("timestampdiff(SECOND, prev_anchor.ts, next_anchor.ts)")
+    elapsed_seconds = F.expr("timestampdiff(SECOND, prev_anchor.ts, timestamp)")
     max_anchor_gap = (max_gap_steps + 1) * STEP_SECONDS
     can_interpolate = (
         F.col("speed_for_fill").isNull()
-        & F.col("prev_speed").isNotNull()
-        & F.col("next_speed").isNotNull()
+        & F.col("prev_anchor").isNotNull()
+        & F.col("next_anchor").isNotNull()
         & (gap_seconds > 0)
         & (gap_seconds <= max_anchor_gap)
         & ((gap_seconds % STEP_SECONDS) == 0)
     )
     interpolated = (
-        F.col("prev_speed")
-        + (F.col("next_speed") - F.col("prev_speed"))
+        F.col("prev_anchor.speed")
+        + (F.col("next_anchor.speed") - F.col("prev_anchor.speed"))
         * elapsed_seconds.cast("double") / gap_seconds.cast("double")
     )
     cleaned = staged.withColumn(
@@ -130,7 +162,7 @@ def clean_frame(df: DataFrame, max_gap_steps: int, iqr_action: str, iqr_accuracy
         F.when(F.col("speed_for_fill").isNotNull(), F.col("speed_for_fill"))
         .when(can_interpolate, interpolated)
         .otherwise(F.lit(None).cast("double")),
-    )
+    ).persist(StorageLevel.DISK_ONLY)
 
     counts = cleaned.agg(
         F.count("*").alias("input_rows"),
@@ -160,7 +192,7 @@ def clean_frame(df: DataFrame, max_gap_steps: int, iqr_action: str, iqr_accuracy
         "iqr_action": iqr_action,
         "max_gap_steps": max_gap_steps,
         "max_gap_minutes": max_gap_steps * 5,
-    }
+    }, cleaned
 
 
 def validate_output(spark: SparkSession, output_uri: str) -> dict:
@@ -200,6 +232,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--report", default=None, help="Đường dẫn JSON báo cáo chất lượng")
     parser.add_argument("--master", default="local[*]")
     parser.add_argument("--driver-memory", default=os.environ.get("SPARK_DRIVER_MEMORY", "4g"))
+    parser.add_argument("--shuffle-partitions", type=int, default=None,
+                        help="Số shuffle partition (mặc định 8 × số luồng CPU, theo profile K4)")
     parser.add_argument("--max-gap-steps", type=int, default=3,
                         help="Số điểm thiếu liên tiếp tối đa để nội suy (mỗi điểm cách 5 phút)")
     parser.add_argument("--iqr-action", choices=("flag", "interpolate"), default="flag",
@@ -218,13 +252,29 @@ def main() -> int:
         raise SystemExit("Đường dẫn --output phải khác --input để tránh ghi đè dữ liệu nguồn")
     report_path = Path(args.report).resolve() if args.report else output_path.parent / f"{output_path.stem}_gigo_report.json"
 
-    spark = build_spark(args.master, args.driver_memory, app_name="Nhom11-T5-GIGO-cleaning")
+    shuffle_partitions = args.shuffle_partitions or 8 * (os.cpu_count() or 1)
+    if shuffle_partitions < 1:
+        raise SystemExit("--shuffle-partitions phải lớn hơn 0")
+    spark = build_spark(
+        args.master,
+        args.driver_memory,
+        conf={
+            "spark.sql.shuffle.partitions": str(shuffle_partitions),
+            "spark.sql.adaptive.enabled": "true",
+            "spark.sql.adaptive.coalescePartitions.enabled": "true",
+            "spark.sql.adaptive.advisoryPartitionSizeInBytes": "16m",
+        },
+        app_name="Nhom11-T5-GIGO-cleaning",
+    )
     # Ép Parquet timestamp chuẩn microsecond, giữ timestamp không múi giờ của Data Contract.
     spark.conf.set("spark.sql.parquet.outputTimestampType", "TIMESTAMP_MICROS")
+    cached_cleaned = None
     try:
         start = time.perf_counter()
         source = read_source(spark, args.input)
-        output, before_stats = clean_frame(source, args.max_gap_steps, args.iqr_action, args.iqr_accuracy)
+        output, before_stats, cached_cleaned = clean_frame(
+            source, args.max_gap_steps, args.iqr_action, args.iqr_accuracy
+        )
         (
             output.repartition("year_month")
             .sortWithinPartitions("year_month", "timestamp", "sensor_id")
@@ -236,6 +286,8 @@ def main() -> int:
         after_stats = validate_output(spark, to_uri(args.output))
         elapsed_s = time.perf_counter() - start
     finally:
+        if cached_cleaned is not None:
+            cached_cleaned.unpersist(blocking=True)
         spark.stop()
 
     report = {
