@@ -1,7 +1,7 @@
 """[K7] Đường cong Recall@10 – độ trễ truy vấn từ mẻ đo chính thức stride 1 (Nhóm 11).
 
 Đọc knn_lsh_faiss_results.csv (do benchmark_knn_lsh_faiss.py ghi nối, mỗi lần chạy một run_id), lấy các dòng
-stride = --stride và status = ok, gộp các lần lặp theo (dataset, n_base, method, params) bằng trung vị.
+k = 10, stride = --stride và status = ok, gộp các lần lặp theo (dataset, n_base, method, params) bằng trung vị.
 
 Mỗi bộ dữ liệu một ô, ở mốc n_base lớn nhất (hoặc --n-base): mỗi efConstruction của FAISS HNSW là một đường qua
 các giá trị efSearch; Exact KNN là một điểm. Thanh ngang là khoảng min–max độ trễ giữa các lần lặp.
@@ -46,9 +46,9 @@ def parse_args() -> argparse.Namespace:
 
 def load(path: str, stride: int) -> pd.DataFrame:
     df = pd.read_csv(path)
-    df = df[(df["stride"] == stride) & (df["status"] == "ok")].copy()
+    df = df[(df["k"] == 10) & (df["stride"] == stride) & (df["status"] == "ok")].copy()
     if df.empty:
-        sys.exit(f"Không có dòng stride={stride}, status=ok trong {path}")
+        sys.exit(f"Không có dòng k=10, stride={stride}, status=ok trong {path}")
     df["ef_construction"] = df["params"].str.extract(r"efConstruction=(\d+)", expand=False).astype("Int64")
     df["ef_search"] = df["params"].str.extract(r"efSearch=(\d+)", expand=False).astype("Int64")
     df["hnsw_m"] = df["params"].str.extract(r"\bM=(\d+)", expand=False).astype("Int64")
