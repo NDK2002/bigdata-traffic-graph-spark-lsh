@@ -182,9 +182,17 @@ def latency_stats(seconds: list[float]) -> dict:
 
 
 def faiss_index_mb(index) -> float:
+    """Kích thước chỉ mục khi tuần tự hóa (MiB), không tạo bản sao trong RAM."""
+    import tempfile
+
     import faiss
 
-    return round(faiss.serialize_index(index).size / 1024 ** 2, 3)
+    with tempfile.TemporaryFile(mode="w+b") as stream:
+        writer = faiss.PyCallbackIOWriter(stream.write)
+        faiss.write_index(index, writer)
+        size_bytes = stream.tell()
+        del writer
+    return round(size_bytes / 1024 ** 2, 3)
 
 
 def search_one_by_one(index, queries: np.ndarray, k: int) -> tuple[list[np.ndarray], list[float]]:

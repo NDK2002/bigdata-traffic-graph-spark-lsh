@@ -81,9 +81,11 @@ Trễ trung bình của Exact KNN ở mốc METR-LA 100.000 (0,381 ms so với p
 ## 5. Chuẩn bị cho mẻ đo chính thức Tuần 7
 
 - [ ] Chạy lại trên `metr_la_cleaned.parquet` của `[T5]` khi PR được merge (`--input ... --keep-zero` nếu dữ liệu đã chuẩn hóa), so sánh với kết quả trên dữ liệu thô ở trên.
-- [ ] Lặp lại ≥ 3 lần mỗi cấu hình, báo cáo trung vị (lượt này chỉ 1 lần).
-- [ ] Mở rộng lên `--stride 1`: METR-LA cho **6.275.355** vector, PEMS-BAY **16.924.298** vector, đúng quy mô "hàng triệu vector" của đề cương. `[K4]` đã đổi `windows_to_numpy()` sang Parquet trung gian để bước này chạy được trên VM 7,8 GB; giới hạn bộ nhớ HNSW và lệnh chạy ở [Hướng dẫn tối ưu Spark và lát cắt.md](../02_pyspark_gigo/Hướng%20dẫn%20tối%20ưu%20Spark%20và%20lát%20cắt.md) §5.3.
-- [ ] HNSW: thêm `efConstruction` ∈ {100, 200}; vẽ đường cong Recall@10 – độ trễ cho Chương 3 (dữ liệu có sẵn trong CSV).
-- [ ] Spark LSH: thử `bucketLength` < 2 cùng `numHashTables` 16–32 để tìm điểm có tỷ lệ ứng viên < 50% mà recall vẫn chấp nhận được; đo join theo lô với `driver.memory` lớn hơn hoặc trên YARN.
-- [ ] Chạy lại smoke-test `smoke_test_lsh_faiss.py` với cấu hình `build_tuned_spark` (Kryo) + `windows_to_numpy()` Parquet mới từ `[K4]` trước khi chạy mẻ Tuần 7.
+- [x] Lặp lại ≥ 3 lần mỗi cấu hình, báo cáo trung vị (lượt này chỉ 1 lần). *`[K7]` 03–04/12: mọi cấu hình mới lặp 3 lần; Recall@10 trùng khớp giữa các lần lặp.*
+- [x] Mở rộng lên `--stride 1`: METR-LA cho **6.275.355** vector, PEMS-BAY **16.924.298** vector, đúng quy mô "hàng triệu vector" của đề cương. `[K4]` đã đổi `windows_to_numpy()` sang Parquet trung gian để bước này chạy được trên VM 7,8 GB; giới hạn bộ nhớ HNSW và lệnh chạy ở [Hướng dẫn tối ưu Spark và lát cắt.md](../02_pyspark_gigo/Hướng%20dẫn%20tối%20ưu%20Spark%20và%20lát%20cắt.md) §5.3. *`[K7]`: chạy trên VM 16 GB; đỉnh RSS đo được và lỗi OOM của `serialize_index()` ghi ở §5.3 của hướng dẫn.*
+- [x] HNSW: thêm `efConstruction` ∈ {100, 200}; vẽ đường cong Recall@10 – độ trễ cho Chương 3 (dữ liệu có sẵn trong CSV). *`[K7]`: [plot_recall_latency.py](plot_recall_latency.py) → `figures/knn_lsh_faiss_recall_latency.png`.*
+- [x] Spark LSH: thử `bucketLength` < 2 cùng `numHashTables` 16–32 để tìm điểm có tỷ lệ ứng viên < 50% mà recall vẫn chấp nhận được; đo join theo lô với `driver.memory` lớn hơn hoặc trên YARN. *`[K7]`: không có cấu hình nào đạt ứng viên < 50% với Recall@10 ≥ 0,9; join `driver 8g` vẫn sập ở PEMS-BAY 1,41M với $L = 32$ (chưa thử YARN).*
+- [x] Chạy lại smoke-test `smoke_test_lsh_faiss.py` với cấu hình `build_tuned_spark` (Kryo) + `windows_to_numpy()` Parquet mới từ `[K4]` trước khi chạy mẻ Tuần 7. *`[K7]`: Recall@10 và tỷ lệ ứng viên trùng khớp lượt 25/11.*
 - [ ] Bàn giao CSV cho `[D4]`/Duy để đưa tab "LSH/ANN" vào Dashboard (trực quan hóa dung lượng bộ nhớ bằng cột `index_mb`, không dùng `build_peak_rss_mb`).
+
+Kết quả và phân tích của mẻ đo chính thức nằm ở `05_report_slides/Bản thảo Chương 3 Khung thực nghiệm.md` §3.4.2.

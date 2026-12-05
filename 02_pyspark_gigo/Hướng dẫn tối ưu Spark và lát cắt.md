@@ -196,9 +196,12 @@ Giới hạn bộ nhớ khi FAISS chạy cùng tiến trình với Spark driver:
 - HNSW `M=32` tầng 0 tốn `N·(4d + 8M)` = 304 byte/vector: 1,5 GB với 5M, **5,1 GB với 16,9M** (đã gồm bản copy vector trong
   FAISS); cộng ~5,3% các tầng trên và metadata (đo được 320 byte/vector ở 1,41M tại `[K6]`) là **~5,4 GB**. Cộng các bản
   ma trận phía Python (2,43 GB) và Spark JVM (`--driver-memory 2g`, RSS JVM đo ở §4 là 2.517 MB và chỉ gọi `spark.stop()` ở
-  cuối `main()`), đỉnh RSS ước tính khoảng **10,5–11,5 GB** (~10–11 GiB; ước tính từ công thức và số đo §4/`[K6]`, chưa đo thực tế).
-  Lab VM đã nâng lên 16 GB RAM (`15 GiB` ≈ `16,1 GB` khả dụng, vẫn 6 vCPU), theo ước tính này vẫn đủ biên cho mốc `all` của
-  PEMS-BAY với `M=32`. Trên máy ≤ 8 GB (`7,75 GiB`), dừng ở 5M; `M=16` (176 byte/vector, 3,0 GB tầng 0) nhẹ hơn nhưng recall
+  cuối `main()`), đỉnh RSS ước tính khoảng **10,5–11,5 GB** (~10–11 GiB; ước tính từ công thức và số đo §4/`[K6]`).
+  **Đo thực tế ở `[K7]`** (mốc `all` PEMS-BAY, `M=32`, `efConstruction=40`, 3 lần lặp): đỉnh RSS cả cây tiến trình lúc dựng
+  HNSW là **10.481 MiB (≈ 11,0 GB)**, trong đó riêng tiến trình Python 7,8 GiB (`/usr/bin/time -v`); chỉ mục 5.166,9 MiB
+  = 320 byte/vector, khớp dự toán. Lượt chạy đầu bị OOM killer dừng ở 13,7 GB riêng phía Python vì `faiss_index_mb()` khi đó
+  gọi `faiss.serialize_index()`, tạo thêm một bản sao 5,4 GB của chỉ mục; nay hàm ghi chỉ mục ra file tạm để lấy kích thước.
+  Lab VM đã nâng lên 16 GB RAM (`15 GiB` ≈ `16,1 GB` khả dụng, vẫn 6 vCPU), đủ biên cho mốc `all` của PEMS-BAY với `M=32`. Trên máy ≤ 8 GB (`7,75 GiB`), dừng ở 5M; `M=16` (176 byte/vector, 3,0 GB tầng 0) nhẹ hơn nhưng recall
   chỉ 0,948 ở 1,41M vector (nhật ký `[K6]`).
 - Driver 2g đủ cho bước vectorize + export 16,9M vector (§4) và nhường RAM cho FAISS. Khi chạy `[K6]` Tuần 7 với `--skip-lsh`,
   nếu cần nới thêm biên RAM, có thể dừng Spark ngay sau `windows_to_numpy()` và giải phóng `x` sau `split_base_queries()`

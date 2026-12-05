@@ -105,8 +105,90 @@ Sử dụng [benchmark_knn_lsh_faiss.py](../03_benchmarks_similarity/benchmark_k
 * **Giới hạn Spark BRP-LSH:** Do thiếu khuếch đại AND ($K=1$) trên $d=12$, tỷ lệ ứng viên bất biến theo $N$ (`65–97%`), trễ truy vấn đơn bị chi phối bởi job Spark (`281–488 ms`), `approxSimilarityJoin` OOM ở `1,41M` trên `4g`, và bộ nhớ `DenseVector` đạt `1.022,6 MiB`.
 * **Độ nhạy `M` và `efSearch` của HNSW:** Trên `PEMS-BAY 1,41M`, `M=16` bị kẹt tối đa ở `0,948` (`efSearch=128`, `0,148 ms`), trong khi `M=32` đạt `0,954 → 0,975 → 0,981 → 0,992` (từ `0,079 ms` đến `0,252 ms`), dung lượng `430,7 MiB` khớp sát công thức $N(4d + 8M)$ cộng ~5,3% tầng trên.
 
-### 3.4.2. Thực nghiệm chính thức Tuần 7 quy mô $6{,}28\text{M} \to 16{,}92\text{M}$ vector (`[CHỜ TUẦN 7 — [K7]]`)
-* **[CHỜ TUẦN 7]:** Bổ sung kết quả lặp $\ge 3$ lần của mẻ `stride=1` trên VM 16 GB (`METR-LA` 6,28M và `PEMS-BAY` 16,92M vector; dự toán đỉnh RSS `10,5–11,5 GB`), đường cong `Recall@10` – `Latency` với `efConstruction ∈ {100, 200}` và đối chứng trên dữ liệu sạch `metr_la_cleaned.parquet` của `[T5]`.
+### 3.4.2. Thực nghiệm chính thức Tuần 7 quy mô $6{,}28\text{M} \to 16{,}92\text{M}$ vector (`[K7]`)
+
+> **Trạng thái:** Mục (a)–(c) đã có trung vị 3 lần lặp (`03–04/12/2026`, số liệu thô trong [knn_lsh_faiss_results.csv](../03_benchmarks_similarity/knn_lsh_faiss_results.csv)). Mục (d) chờ PR GIGO `[T5]`.
+
+**(a) Thiết lập thực nghiệm.** Mẻ đo chính thức dùng lại [benchmark_knn_lsh_faiss.py](../03_benchmarks_similarity/benchmark_knn_lsh_faiss.py) với $\text{stride}=1$: mỗi cảm biến sinh một cửa sổ $w=12$ mốc (60 phút) tại *mọi* mốc 5 phút, thay vì cửa sổ không chồng lấn như §3.4.1. Quy mô vì vậy tăng $12\times$, đạt đúng yêu cầu "hàng triệu vector" của đề cương:
+
+| Tập dữ liệu | Cửa sổ hợp lệ | Tập chỉ mục $N$ (`all`) | Các mốc $N$ đo | Truy vấn |
+| :--- | ---: | ---: | :--- | ---: |
+| `METR-LA` | `6.275.355` | `6.275.155` | `1.000.000`, `all` | `200` |
+| `PEMS-BAY` | `16.924.298` | `16.924.098` | `1.000.000`, `5.000.000`, `all` | `200` |
+
+Các thiết lập còn lại giữ nguyên §3.4.1 để kết quả so sánh được: $k=10$, `200` truy vấn rút ngẫu nhiên (`seed=11`) và loại khỏi tập chỉ mục, *ground truth* `float64`, dung sai $\varepsilon = 10^{-3}$, Exact KNN dùng `IndexFlatL2 + refine_fp64(x4)`. Ba điểm khác biệt:
+
+* **Bỏ Spark LSH ở quy mô triệu vector (`--skip-lsh`).** Mỗi truy vấn `approxNearestNeighbors` là một Spark job quét toàn bộ tập đã băm, và tỷ lệ ứng viên của BRP-LSH bất biến theo $N$ (§3.4.1). Ở $N = 16{,}9\text{M}$, một truy vấn đơn ước tính tốn hàng giây, không còn ý nghĩa đối chứng với HNSW ở mức dưới mili-giây. Spark LSH được tinh chỉnh riêng ở mục (c).
+* **FAISS HNSW `M=32`, quét `efConstruction` ∈ {`40`, `100`, `200`}** và `efSearch` ∈ {`16`, `32`, `64`, `128`}. `M=16` bị loại vì đã kẹt ở Recall@10 `0,948` từ mốc `1,41M` (§3.4.1).
+* **Lặp 3 lần, báo cáo trung vị.** Mỗi lần lặp là một tiến trình mới (`run_id` riêng trong CSV). Đỉnh RSS của toàn tiến trình (Spark driver `2g` + bộ nhớ Python + FAISS) đo bằng `/usr/bin/time -v`.
+
+Hạ tầng: lab VM Ubuntu 24.04, 6 vCPU, `15 GiB` RAM, Spark `local[*]` với cấu hình `build_tuned_spark` của `[K4]` (48 shuffle partitions, AQE, Kryo). Trước mẻ đo, smoke-test `10.000` vector được chạy lại với cấu hình này và cho Recall@10 cùng tỷ lệ ứng viên trùng khớp lượt `25/11` (cùng `seed`), xác nhận việc tinh chỉnh Spark không làm thay đổi tính đúng của kết quả.
+
+**(b) Kết quả FAISS HNSW và Exact KNN ở quy mô đầy đủ.**
+
+Trung vị 3 lần lặp (`efConstruction=40`, `efSearch=64`):
+
+| Tập dữ liệu | $N$ | Phương pháp | Recall@10 | Ứng viên | Trễ TB / p95 (ms) | Build (s) | Index (MiB) |
+| :--- | ---: | :--- | ---: | ---: | :---: | ---: | ---: |
+| `METR-LA` | `1.000.000` | Exact KNN (`fp64`) | `1,0000` | `100%` | `3,389 / 3,739` | `0,06` | `45,8` |
+| | | FAISS HNSW (`M=32, ef=64`) | `0,9990` | `0,15%` | `0,142 / 0,169` | `20,0` | `305,3` |
+| `METR-LA` | `6.275.155` | Exact KNN (`fp64`) | `1,0000` | `100%` | `23,011 / 24,906` | `0,39` | `287,3` |
+| | | **FAISS HNSW** (`M=32, ef=64`) | **`0,9965`** | **`0,028%`** | **`0,204 / 0,235`** | `183,7` | `1.915,9` |
+| `PEMS-BAY` | `1.000.000` | Exact KNN (`fp64`) | `1,0000` | `100%` | `3,427 / 3,722` | `0,06` | `45,8` |
+| | | FAISS HNSW (`M=32, ef=64`) | `0,9975` | `0,14%` | `0,137 / 0,170` | `19,4` | `305,3` |
+| `PEMS-BAY` | `5.000.000` | Exact KNN (`fp64`) | `1,0000` | `100%` | `18,325 / 20,268` | `0,31` | `228,9` |
+| | | FAISS HNSW (`M=32, ef=64`) | `0,9985` | `0,031%` | `0,181 / 0,220` | `135,0` | `1.526,6` |
+| `PEMS-BAY` | `16.924.098` | Exact KNN (`fp64`) | `1,0000` | `100%` | `81,698 / 83,330` | `1,06` | `774,7` |
+| | | **FAISS HNSW** (`M=32, ef=64`) | **`0,9740`** | **`0,0097%`** | **`0,516 / 0,628`** | `770,1` | `5.166,9` |
+
+So sánh `efConstruction` ở mốc `all` (`efSearch=64`):
+
+| Tập dữ liệu | $N$ | `efConstruction` | Recall@10 | Trễ TB / p95 (ms) | Build (s) |
+| :--- | ---: | ---: | ---: | :---: | ---: |
+| `METR-LA` | `6.275.155` | `40` | `0,9965` | `0,204 / 0,235` | `183,7` |
+| | | `100` | `0,9965` | `0,158 / 0,193` | `283,9` |
+| | | `200` | **`0,9995`** | `0,173 / 0,210` | `533,6` |
+| `PEMS-BAY` | `16.924.098` | `40` | `0,9740` | `0,516 / 0,628` | `770,1` |
+| | | `100` | `0,9620` | `0,366 / 0,460` | `1.253,2` |
+| | | `200` | `0,9685` | `0,406 / 0,500` | `2.513,7` |
+
+Đường cong đầy đủ theo `efSearch` cho từng `efConstruction` ở [Hình 3.7](../03_benchmarks_similarity/figures/knn_lsh_faiss_recall_latency.png), sinh bằng [plot_recall_latency.py](../03_benchmarks_similarity/plot_recall_latency.py) (trung vị 3 lần lặp, thanh ngang là khoảng min–max độ trễ).
+
+* **Độ ổn định giữa các lần lặp.** Recall@10 trùng khớp tuyệt đối ở cả 3 lần lặp (thứ tự thêm vector và tập truy vấn cố định); độ trễ trung bình dao động tối đa `14%` giữa lần nhanh nhất và chậm nhất (`PEMS-BAY 5M`, `efSearch=16`, mức dưới `0,1 ms` nên nhạy với nhiễu hệ thống), thời gian dựng chỉ mục dao động tối đa `5%`.
+* **Kiểm chứng mô hình bộ nhớ HNSW.** Chỉ mục `M=32` chiếm đúng `320` byte/vector ở cả ba quy mô đo: `1.915,9 MiB` với `6.275.155` vector `METR-LA`, `1.526,6 MiB` với `5M` và `5.166,9 MiB` với `16.924.098` vector `PEMS-BAY`. Con số này khớp số đo ở `1,41M` (§3.4.1) và công thức tầng 0 $N(4d + 8M) = 304$ byte/vector cộng ~5,3% các tầng trên, xác nhận bộ nhớ HNSW tăng tuyến tính theo $N$.
+* **Đỉnh RSS thực đo.** Đỉnh RSS của cả cây tiến trình (Python + JVM driver `2g`) lúc dựng HNSW là `5.674 MiB` ở `METR-LA 6,28M` và **`10.481 MiB` (≈ `11,0 GB`) ở `PEMS-BAY 16,92M`**, nằm trong dự toán `10,5–11,5 GB` của [Hướng dẫn tối ưu Spark và lát cắt.md](../02_pyspark_gigo/Hướng%20dẫn%20tối%20ưu%20Spark%20và%20lát%20cắt.md) §5.3 và vừa với VM `15 GiB`. Lượt chạy đầu tiên ở `16,92M` từng bị OOM killer dừng ở `13,7 GB` riêng phía Python, do hàm đo kích thước chỉ mục khi đó tuần tự hóa cả chỉ mục vào RAM (thêm `5,4 GB`); hàm này đã được sửa để ghi ra file tạm, cho cùng giá trị `index_mb`.
+* **Độ trễ theo quy mô.** Từ `1M` lên `16,92M` vector `PEMS-BAY` ($N$ tăng $16{,}9\times$), độ trễ Exact KNN tăng $23{,}8\times$ (`3,43 → 81,70 ms`), đúng bản chất vét cạn $\mathcal{O}(N)$; trong khi HNSW (`efSearch=64`) chỉ tăng $3{,}8\times$ (`0,137 → 0,516 ms`). Ở mốc `all`, HNSW nhanh hơn Exact KNN **$113\times$ trên `METR-LA`** và **$158\times$ trên `PEMS-BAY`**, trong khi chỉ phải tính khoảng cách với `0,028%` và `0,0097%` tập chỉ mục. Cái giá nằm ở bước dựng chỉ mục: `770 s` cho `16,92M` vector, tăng $39{,}6\times$ so với mốc `1M` (nhanh hơn tuyến tính), so với `1,06 s` của `IndexFlatL2`.
+* **Recall giảm khi $N$ tăng với `efConstruction=40`.** Trên `PEMS-BAY`, Recall@10 ở `efSearch=16` giữ quanh `0,97` tới mốc `5M` (`0,9765 → 0,9725`) rồi rơi xuống `0,929` ở `16,92M`; ở `efSearch=64` là `0,9975 → 0,9985 → 0,9740`. Để đạt lại Recall@10 `0,992` ở `16,92M` phải tăng `efSearch` lên `128` (`0,914 ms`, vẫn nhanh hơn Exact KNN $89\times$). `METR-LA` suy giảm nhẹ hơn (`efSearch=16`: `0,9745 → 0,9630`) vì quy mô chỉ bằng ~37% `PEMS-BAY`. Đây là lý do quét thêm `efConstruction` lớn hơn.
+* **Ảnh hưởng của `efConstruction`: phải so trên đường cong, không so theo `efSearch`.** Ở cùng một `efSearch`, đồ thị dựng với `efConstruction` lớn hơn cho Recall@10 *thấp hơn* nhưng độ trễ cũng thấp hơn (vd `PEMS-BAY`, `efSearch=16`: `0,929 → 0,892 → 0,911`). Nguyên nhân là tìm kiếm trên đồ thị chất lượng cao hội tụ sớm hơn: số phép tính khoảng cách mỗi truy vấn giảm `19–25%` với `efConstruction=100` và `13–17%` với `200` so với `40`, ở cả hai tập dữ liệu. Vì vậy `efSearch` không còn là thước đo chung giữa các đồ thị, và so sánh đúng là Recall@10 ở cùng độ trễ, tức đường cong ở [Hình 3.7](../03_benchmarks_similarity/figures/knn_lsh_faiss_recall_latency.png).
+* **Trên `METR-LA` (`6,28M`), `efConstruction` lớn có lợi ở vùng recall cao.** Để đạt Recall@10 $\ge 0{,}999$, đồ thị `efConstruction=200` chỉ cần `efSearch=64` (`0,173 ms`), trong khi `efConstruction=40` cần `efSearch=128` (`0,350 ms`): độ trễ giảm một nửa, đổi lại thời gian dựng chỉ mục tăng $2{,}9\times$ (`184 → 534 s`). Ở vùng recall thấp hơn (`< 0,99`), ba đường cong gần như trùng nhau.
+* **Trên `PEMS-BAY` (`16,92M`), tăng `efConstruction` không đáng chi phí.** Ba đường cong gần như chồng lên nhau; ở cùng độ trễ, chênh lệch Recall@10 chỉ khoảng nửa điểm phần trăm (vd quanh `0,67 ms`: `efConstruction=100` đạt `0,9875`, nội suy từ `efConstruction=40` khoảng `0,982`), trong khi thời gian dựng tăng $1{,}6\times$ (`100`) và $3{,}3\times$ (`200`, `42` phút). Recall@10 cao nhất đo được vẫn thuộc về `efConstruction=40` với `efSearch=128` (`0,992`, `0,914 ms`). Như vậy ở quy mô `16,92M`, giới hạn recall không nằm ở `efConstruction`; đòn bẩy còn lại là `efSearch` lớn hơn hoặc `M` lớn hơn. `M=64` chưa được đo: theo công thức $N(4d + 8M)$, riêng tầng 0 đã cần ~`9,5 GB`, vượt ngân sách RAM của VM khi chạy cùng Spark driver.
+* **Khuyến nghị cấu hình.** `efConstruction=40` là lựa chọn mặc định hợp lý cho quy mô hàng chục triệu vector trên một máy (dựng nhanh nhất, recall cao nhất khi tăng `efSearch`); `efConstruction=200` chỉ đáng dùng khi tập nhỏ hơn (cỡ vài triệu vector) và yêu cầu recall $\ge 0{,}999$ ở độ trễ thấp.
+
+**(c) Tinh chỉnh Spark BRP-LSH (`stride = 12`).** Ở §3.4.1, tỷ lệ ứng viên của BRP-LSH không xuống dưới `65%`, nên Spark LSH gần như vét cạn mà vẫn mất recall. Mục này quét `bucketLength` $r$ ∈ {`0,25`, `0,5`, `1`} cùng số bảng băm $L$ ∈ {`16`, `32`} trên đúng các tập §3.4.1 (`10.000`, `100.000`, `all`), lặp 3 lần. Mục tiêu là tìm cấu hình có tỷ lệ ứng viên $< 50\%$ mà Recall@10 vẫn chấp nhận được. Driver được nâng lên `8g` để đo `approxSimilarityJoin` ở `PEMS-BAY 1,41M`, mốc đã OOM với `4g` trong lượt sơ bộ.
+
+Trung vị 3 lần lặp ở mốc `all` (Recall@10 của `ann` đo trên `30` truy vấn đầu, của `join` trên đủ `200` truy vấn):
+
+| Tập dữ liệu | $N$ | $r$ | $L$ | Recall@10 (`ann` / `join`) | Ứng viên | Trễ TB `ann` / `join` (ms) | Index (MiB) |
+| :--- | ---: | ---: | ---: | :---: | ---: | :---: | ---: |
+| `METR-LA` | `523.699` | `0,25` | `16` | `0,683 / 0,700` | **`26,5%`** | `341 / 424` | `667,3` |
+| | | `0,25` | `32` | `0,827 / 0,836` | **`38,2%`** | `561 / 1.453` | `1.242,7` |
+| | | `0,5` | `16` | `0,843 / 0,848` | **`43,7%`** | `316 / 673` | `667,3` |
+| | | `0,5` | `32` | `0,927 / 0,922` | `57,4%` | `555 / 1.901` | `1.242,7` |
+| | | `1` | `16` | `0,930 / 0,924` | `63,7%` | `327 / 994` | `667,3` |
+| | | `1` | `32` | `0,987 / 0,957` | `75,6%` | `565 / 2.272` | `1.242,7` |
+| `PEMS-BAY` | `1.410.754` | `0,25` | `16` | `0,887 / —` | **`44,1%`** | `773 / —` | `1.797,6` |
+| | | `0,25` | `32` | `0,950 / —` | `57,0%` | `1.441 / —` | `3.347,7` |
+| | | `0,5` | `16` | `0,973 / —` | `63,6%` | `773 / —` | `1.797,6` |
+| | | `0,5` | `32` | `1,000 / —` | `74,8%` | `1.438 / —` | `3.347,7` |
+| | | `1` | `16` | `0,993 / —` | `79,3%` | `785 / —` | `1.797,6` |
+| | | `1` | `32` | `1,000 / —` | `87,2%` | `1.452 / —` | `3.347,7` |
+
+* **Không có cấu hình nào vừa lọc được hơn nửa tập dữ liệu vừa giữ Recall@10 $\ge 0{,}9$.** Bốn cấu hình có tỷ lệ ứng viên $< 50\%$ (in đậm) chỉ đạt Recall@10 `0,68–0,85` trên `METR-LA` và `0,887` trên `PEMS-BAY`. Muốn vượt `0,9`, tỷ lệ ứng viên phải lên `57%` trở lên. Đây là giới hạn của BRP-LSH với khuếch đại OR thuần ($K = 1$ hàm băm mỗi bảng) trên dữ liệu $d = 12$ chiều có các vector rất gần nhau (§2.4): thu hẹp bucket ($r$ nhỏ) giảm xác suất đụng độ của cả cặp gần lẫn cặp xa với tỷ lệ gần như nhau, nên không tách được hai nhóm.
+* **Tăng $L$ và giảm $r$ cải thiện đánh đổi một chút so với lượt sơ bộ.** Ở cùng Recall@10 `0,987` trên `METR-LA 524K`, cấu hình $r=1, L=32$ cần `75,6%` ứng viên so với `82,0%` của $r=4, L=8$ (§3.4.1); trên `PEMS-BAY 1,41M`, $r=0{,}5, L=32$ đạt Recall@10 `1,000` với `74,8%` ứng viên so với `0,997` và `81,6%` của $r=2, L=8$. Tỷ lệ ứng viên của từng cấu hình gần như không đổi theo $N$ (vd $r=0{,}25, L=16$ trên `METR-LA`: `26,6% → 26,4% → 26,5%` từ `10K` đến `524K`), khớp với phân tích ở §3.4.1.
+* **Cái giá là độ trễ và bộ nhớ tăng theo $L$.** Mỗi truy vấn `approxNearestNeighbors` quét toàn bộ tập đã băm, nên độ trễ gần như tỷ lệ với $L$: `~320–340 ms` với $L=16$ và `~555–565 ms` với $L=32$ trên `METR-LA 524K`; `~775 ms` và `~1.440 ms` trên `PEMS-BAY 1,41M`. Bộ nhớ chỉ mục (bảng đã băm được cache) lên tới `3.347,7 MiB` với $L=32$ ở `1,41M`, gấp `7,8` lần HNSW `M=32` cùng quy mô (`430,7 MiB`, §3.4.1). So với HNSW ở `1,41M` (`0,148 ms`, Recall@10 `0,981`), cấu hình LSH nhanh nhất có Recall@10 $\ge 0{,}97$ ($r=0{,}5, L=16$, `773 ms`) chậm hơn khoảng $5.000\times$.
+* **Join theo lô không mở rộng được quá `~500K` vector trên một máy.** Trên `METR-LA 524K`, `approxSimilarityJoin` còn *chậm hơn* truy vấn từng vector (`424–2.272 ms` mỗi truy vấn so với `316–565 ms`), vì số cặp ứng viên phải sinh ra tăng theo $N \times Q \times$ tỷ lệ ứng viên. Trên `PEMS-BAY 1,41M` với driver `8g`, lượt chạy đầu cho thấy hai cấu hình $L=16$ ($r = 0{,}25$ và $0{,}5$) chạy xong, nhưng $r=0{,}25, L=32$ làm đầy `27 GB` đĩa trống bằng dữ liệu shuffle sau `314 s` và $r=0{,}5, L=32$ hết heap JVM sau `282 s`, kéo theo sập driver (số liệu của các cấu hình đã xong trong lượt đó bị mất). Các lần lặp chính thức vì vậy bỏ qua join ở mốc này (`status = skipped`).
+
+**(d) Đối chứng trước và sau làm sạch GIGO.** `[K7-TODO — chờ PR [T5]]` Chạy lại mẻ `METR-LA` trên `metr_la_cleaned.parquet` (`--keep-zero`). Khi các ô `0,0` đã được nội suy, những cửa sổ trước đây bị loại sẽ được giữ lại, nên số cửa sổ hợp lệ tăng. Cần so sánh: số vector, Recall@10 và độ trễ của HNSW, cùng phân bố khoảng cách láng giềng thứ 10.
 
 ---
 
