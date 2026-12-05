@@ -60,6 +60,28 @@ def canonical_location(path: str | Path) -> tuple[str, ...]:
     return "file", os.path.normcase(str(Path(value).resolve()))
 
 
+def is_same_or_within(path: str | Path, parent: str | Path) -> bool:
+    """Return whether path resolves to parent or a descendant of it."""
+    path_location = canonical_location(path)
+    parent_location = canonical_location(parent)
+    if path_location[0] != parent_location[0]:
+        return False
+
+    if path_location[0] == "file":
+        try:
+            Path(path_location[1]).relative_to(Path(parent_location[1]))
+            return True
+        except ValueError:
+            return False
+
+    if path_location[1] != parent_location[1]:
+        return False
+    path_name, parent_name = path_location[2], parent_location[2].rstrip("/")
+    if not parent_name:
+        return path_name.startswith("/")
+    return path_name == parent_name or path_name.startswith(parent_name + "/")
+
+
 def to_uri(path: str | Path) -> str:
     value = str(path)
     if "://" in value:
@@ -275,9 +297,13 @@ def main() -> int:
     if args.max_gap_steps < 0:
         raise SystemExit("--max-gap-steps phải lớn hơn hoặc bằng 0")
     input_path, output_path = Path(args.input).resolve(), Path(args.output).resolve()
-    if canonical_location(args.input) == canonical_location(args.output):
-        raise SystemExit("Đường dẫn --output phải khác --input để tránh ghi đè dữ liệu nguồn")
     report_path = Path(args.report).resolve() if args.report else output_path.parent / f"{output_path.stem}_gigo_report.json"
+    if is_same_or_within(args.output, args.input):
+        raise SystemExit("--output không được trùng hoặc nằm bên trong --input")
+    if is_same_or_within(report_path, args.input):
+        raise SystemExit("--report không được trùng hoặc nằm bên trong --input")
+    if is_same_or_within(report_path, args.output):
+        raise SystemExit("--report không được trùng hoặc nằm bên trong --output")
 
     shuffle_partitions = args.shuffle_partitions or 8 * (os.cpu_count() or 1)
     if shuffle_partitions < 1:
