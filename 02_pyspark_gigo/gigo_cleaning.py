@@ -1,0 +1,262 @@
+"""Làm sạch Parquet giao thông theo quy tắc GIGO của Nhóm 11 bằng PySpark.
+
+Ví dụ (chạy từ thư mục gốc repo):
+    python 02_pyspark_gigo/gigo_cleaning.py
+    python 02_pyspark_gigo/gigo_cleaning.py \
+        --input data/interim/pems_bay_sample.parquet \
+        --output data/interim/pems_bay_cleaned.parquet
+
+Đầu ra giữ schema Data Contract [K2], phân vùng year_month và nén Snappy.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+from pyspark.sql import DataFrame, SparkSession, Window
+from pyspark.sql import functions as F
+
+HERE = Path(__file__).resolve().parent
+PROJECT = HERE.parent
+sys.path.insert(0, str(HERE))
+
+from spark_env_check import build_spark  # noqa: E402
+
+SPEED_MIN_MPH = 0.0
+SPEED_MAX_MPH = 80.0
+STEP_SECONDS = 300
+OUTPUT_COLUMNS = ["timestamp", "sensor_id", "speed", "hour", "day_of_week", "year_month"]
+
+
+def to_uri(path: str | Path) -> str:
+    value = str(path)
+    return value if "://" in value else Path(value).resolve().as_uri()
+
+
+def read_source(spark: SparkSession, source: str) -> DataFrame:
+    """Đọc Parquet [K2], đồng thời nhận tên cột speed_mph của bản Parquet cũ."""
+    df = spark.read.parquet(to_uri(source))
+    if "speed" not in df.columns and "speed_mph" in df.columns:
+        df = df.withColumnRenamed("speed_mph", "speed")
+    required = {"timestamp", "sensor_id", "speed"}
+    missing = required.difference(df.columns)
+    if missing:
+        raise ValueError(f"Thiếu cột bắt buộc trong {source}: {sorted(missing)}")
+    return df.select(
+        F.col("timestamp"),
+        F.col("sensor_id").cast("string").alias("sensor_id"),
+        F.col("speed").cast("double").alias("speed_raw"),
+    )
+
+
+def clean_frame(df: DataFrame, max_gap_steps: int, iqr_action: str, iqr_accuracy: int) -> tuple[DataFrame, dict]:
+    """Đánh dấu lỗi, nội suy khoảng trống ngắn và loại hàng không thể khôi phục."""
+    if max_gap_steps < 0:
+        raise ValueError("max_gap_steps phải lớn hơn hoặc bằng 0")
+    if iqr_accuracy < 100:
+        raise ValueError("iqr_accuracy phải từ 100 trở lên")
+
+    invalid_ts = df.where(F.col("timestamp").isNull() | F.col("sensor_id").isNull()).limit(1).count()
+    if invalid_ts:
+        raise ValueError("Nguồn có timestamp hoặc sensor_id null; cần sửa dữ liệu nguồn trước khi làm sạch")
+
+    # 0 là sentinel mất tín hiệu theo kiểm toán [T3]. Giá trị ngoài [0, 80] mph
+    # được xem là lỗi vật lý; NaN/null cũng chuyển thành khoảng trống cần nội suy.
+    finite = (
+        F.col("speed_raw").isNotNull()
+        & ~F.isnan("speed_raw")
+        & (F.col("speed_raw") > SPEED_MIN_MPH)
+        & (F.col("speed_raw") <= SPEED_MAX_MPH)
+    )
+    staged = df.withColumn(
+        "speed_observed", F.when(finite, F.col("speed_raw")).otherwise(F.lit(None).cast("double"))
+    )
+
+    # IQR tính riêng theo cảm biến trên vận tốc quan sát hợp lệ. IQR chỉ là cờ
+    # nghi vấn: tốc độ thấp có thể là ùn tắc thật nên mặc định không xóa các điểm này.
+    quantiles = staged.groupBy("sensor_id").agg(
+        F.percentile_approx("speed_observed", F.lit(0.25), iqr_accuracy).alias("q1"),
+        F.percentile_approx("speed_observed", F.lit(0.75), iqr_accuracy).alias("q3"),
+    ).withColumn("iqr", F.col("q3") - F.col("q1"))
+    staged = staged.join(quantiles, "sensor_id", "left").withColumn(
+        "iqr_candidate",
+        F.col("speed_observed").isNotNull()
+        & (
+            (F.col("speed_observed") < F.col("q1") - F.lit(1.5) * F.col("iqr"))
+            | (F.col("speed_observed") > F.col("q3") + F.lit(1.5) * F.col("iqr"))
+        ),
+    )
+
+    if iqr_action == "interpolate":
+        staged = staged.withColumn(
+            "speed_for_fill",
+            F.when(F.col("iqr_candidate"), F.lit(None).cast("double")).otherwise(F.col("speed_observed")),
+        )
+    else:
+        staged = staged.withColumn("speed_for_fill", F.col("speed_observed"))
+
+    before = Window.partitionBy("sensor_id").orderBy("timestamp").rowsBetween(Window.unboundedPreceding, Window.currentRow)
+    after = Window.partitionBy("sensor_id").orderBy("timestamp").rowsBetween(Window.currentRow, Window.unboundedFollowing)
+    staged = (
+        staged
+        .withColumn("prev_speed", F.last(F.when(F.col("speed_for_fill").isNotNull(), F.col("speed_for_fill")), True).over(before))
+        .withColumn("prev_ts", F.last(F.when(F.col("speed_for_fill").isNotNull(), F.col("timestamp")), True).over(before))
+        .withColumn("next_speed", F.first(F.when(F.col("speed_for_fill").isNotNull(), F.col("speed_for_fill")), True).over(after))
+        .withColumn("next_ts", F.first(F.when(F.col("speed_for_fill").isNotNull(), F.col("timestamp")), True).over(after))
+    )
+
+    gap_seconds = F.expr("timestampdiff(SECOND, prev_ts, next_ts)")
+    elapsed_seconds = F.expr("timestampdiff(SECOND, prev_ts, timestamp)")
+    max_anchor_gap = (max_gap_steps + 1) * STEP_SECONDS
+    can_interpolate = (
+        F.col("speed_for_fill").isNull()
+        & F.col("prev_speed").isNotNull()
+        & F.col("next_speed").isNotNull()
+        & (gap_seconds > 0)
+        & (gap_seconds <= max_anchor_gap)
+        & ((gap_seconds % STEP_SECONDS) == 0)
+    )
+    interpolated = (
+        F.col("prev_speed")
+        + (F.col("next_speed") - F.col("prev_speed"))
+        * elapsed_seconds.cast("double") / gap_seconds.cast("double")
+    )
+    cleaned = staged.withColumn(
+        "speed_clean",
+        F.when(F.col("speed_for_fill").isNotNull(), F.col("speed_for_fill"))
+        .when(can_interpolate, interpolated)
+        .otherwise(F.lit(None).cast("double")),
+    )
+
+    counts = cleaned.agg(
+        F.count("*").alias("input_rows"),
+        F.sum(F.col("speed_raw").isNull().cast("long")).alias("source_null_count"),
+        F.sum(F.isnan("speed_raw").cast("long")).alias("source_nan_count"),
+        F.sum((F.col("speed_raw") == 0).cast("long")).alias("zero_sentinel_count"),
+        F.sum(((F.col("speed_raw") < 0) | (F.col("speed_raw") > SPEED_MAX_MPH)).cast("long")).alias("physical_outlier_count"),
+        F.sum(F.col("iqr_candidate").cast("long")).alias("iqr_candidate_count"),
+        F.sum((F.col("speed_for_fill").isNull() & F.col("speed_clean").isNotNull()).cast("long")).alias("imputed_count"),
+        F.sum(F.col("speed_clean").isNull().cast("long")).alias("unresolved_count"),
+    ).first().asDict()
+
+    # Không gán lại timestamp hoặc kéo nội suy qua DST: các điểm không có hai
+    # mốc neo cách nhau đúng bội số 5 phút và trong giới hạn sẽ bị loại.
+    output = (
+        cleaned.where(F.col("speed_clean").isNotNull())
+        .select(
+            "timestamp",
+            "sensor_id",
+            F.col("speed_clean").alias("speed"),
+            F.hour("timestamp").cast("int").alias("hour"),
+            (F.weekday("timestamp") + 1).cast("int").alias("day_of_week"),
+            F.date_format("timestamp", "yyyy-MM").alias("year_month"),
+        )
+    )
+    return output, {key: int(value or 0) for key, value in counts.items()} | {
+        "iqr_action": iqr_action,
+        "max_gap_steps": max_gap_steps,
+        "max_gap_minutes": max_gap_steps * 5,
+    }
+
+
+def validate_output(spark: SparkSession, output_uri: str) -> dict:
+    result = spark.read.parquet(output_uri)
+    if result.columns != OUTPUT_COLUMNS:
+        raise AssertionError(f"Schema cột {result.columns} không khớp Data Contract {OUTPUT_COLUMNS}")
+    types = dict(result.dtypes)
+    expected = {
+        "timestamp": "timestamp_ntz", "sensor_id": "string", "speed": "double",
+        "hour": "int", "day_of_week": "int", "year_month": "string",
+    }
+    if types != expected:
+        raise AssertionError(f"Kiểu dữ liệu {types} không khớp Data Contract {expected}")
+    stats = result.agg(
+        F.count("*").alias("output_rows"),
+        F.countDistinct("sensor_id").alias("sensor_count"),
+        F.sum((F.col("speed").isNull() | F.isnan("speed")).cast("long")).alias("null_or_nan_speed"),
+        F.sum((F.col("speed") <= 0).cast("long")).alias("nonpositive_speed"),
+        F.sum((F.col("speed") > SPEED_MAX_MPH).cast("long")).alias("above_physical_limit"),
+        F.min("speed").alias("speed_min_mph"),
+        F.max("speed").alias("speed_max_mph"),
+    ).first().asDict()
+    stats["year_month_partitions"] = sorted(r.year_month for r in result.select("year_month").distinct().collect())
+    for key in ("output_rows", "sensor_count", "null_or_nan_speed", "nonpositive_speed", "above_physical_limit"):
+        stats[key] = int(stats[key] or 0)
+    if stats["null_or_nan_speed"] or stats["nonpositive_speed"] or stats["above_physical_limit"]:
+        raise AssertionError(f"Đầu ra còn vi phạm quy tắc GIGO: {stats}")
+    return stats
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--input", default=str(PROJECT / "data/interim/metr_la_sample.parquet"),
+                        help="Parquet long-format theo Data Contract [K2]")
+    parser.add_argument("--output", default=str(PROJECT / "data/interim/metr_la_cleaned.parquet"),
+                        help="Thư mục Parquet sạch, phân vùng theo year_month")
+    parser.add_argument("--report", default=None, help="Đường dẫn JSON báo cáo chất lượng")
+    parser.add_argument("--master", default="local[*]")
+    parser.add_argument("--driver-memory", default=os.environ.get("SPARK_DRIVER_MEMORY", "4g"))
+    parser.add_argument("--max-gap-steps", type=int, default=3,
+                        help="Số điểm thiếu liên tiếp tối đa để nội suy (mỗi điểm cách 5 phút)")
+    parser.add_argument("--iqr-action", choices=("flag", "interpolate"), default="flag",
+                        help="flag giữ nguyên ứng viên IQR; interpolate nội suy ứng viên IQR")
+    parser.add_argument("--iqr-accuracy", type=int, default=10000,
+                        help="Độ chính xác percentile_approx theo cảm biến")
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = parse_args()
+    if args.max_gap_steps < 0:
+        raise SystemExit("--max-gap-steps phải lớn hơn hoặc bằng 0")
+    input_path, output_path = Path(args.input).resolve(), Path(args.output).resolve()
+    if input_path == output_path:
+        raise SystemExit("Đường dẫn --output phải khác --input để tránh ghi đè dữ liệu nguồn")
+    report_path = Path(args.report).resolve() if args.report else output_path.parent / f"{output_path.stem}_gigo_report.json"
+
+    spark = build_spark(args.master, args.driver_memory, app_name="Nhom11-T5-GIGO-cleaning")
+    # Ép Parquet timestamp chuẩn microsecond, giữ timestamp không múi giờ của Data Contract.
+    spark.conf.set("spark.sql.parquet.outputTimestampType", "TIMESTAMP_MICROS")
+    try:
+        start = time.perf_counter()
+        source = read_source(spark, args.input)
+        output, before_stats = clean_frame(source, args.max_gap_steps, args.iqr_action, args.iqr_accuracy)
+        (
+            output.repartition("year_month")
+            .sortWithinPartitions("year_month", "timestamp", "sensor_id")
+            .write.mode("overwrite")
+            .option("compression", "snappy")
+            .partitionBy("year_month")
+            .parquet(to_uri(args.output))
+        )
+        after_stats = validate_output(spark, to_uri(args.output))
+        elapsed_s = time.perf_counter() - start
+    finally:
+        spark.stop()
+
+    report = {
+        "input": str(input_path),
+        "output": str(output_path),
+        "method": {
+            "zero_nan_and_physical_outliers": "convert to missing; physical range is (0, 80] mph",
+            "interpolation": "linear by timestamp, only internal gaps up to max_gap_steps on exact 5-minute grid",
+            "iqr": "per-sensor 1.5*IQR candidates; preserved by default because low speeds may be real congestion",
+            "iqr_action": args.iqr_action,
+        },
+        "before_cleaning": before_stats,
+        "after_cleaning": after_stats,
+        "elapsed_seconds": round(elapsed_s, 3),
+    }
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    print(json.dumps(report, ensure_ascii=False, indent=2, default=str))
+    print(f"Báo cáo GIGO: {report_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
