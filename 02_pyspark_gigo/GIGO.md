@@ -41,9 +41,11 @@ Parquet đầu ra giữ sáu cột Data Contract (`timestamp`, `sensor_id`, `spe
 
 Mặc định dùng số đo `speed` theo mph, không chuẩn hóa Min-Max/Z-score trong bản Parquet chuẩn này để giữ đơn vị vật lý và khoảng cách của benchmark K7 có thể diễn giải trực tiếp. Nếu cần scale cho mô hình khác, tạo đặc trưng riêng sau khi chốt cách so sánh giữa cảm biến.
 
-## Đầu ra không đưa lên Git
+## Dữ liệu sạch bàn giao trên Git
 
-Thư mục dữ liệu nằm trong `.gitignore`. Sau khi PR được merge, Khang có thể tải nguồn và chạy K2 rồi chạy script này; ví dụ METR-LA:
+Hai bộ Parquet sạch `data/interim/metr_la_cleaned.parquet/` và `data/interim/pems_bay_cleaned.parquet/` được lưu trực tiếp trên Git cùng báo cáo `*_cleaned_gigo_report.json`. Sau khi lấy nhánh PR hoặc pull bản đã merge, Khang có thể dùng ngay cho K7. Tổng dung lượng Parquet khoảng 37,5 MB; các file CRC và `_SUCCESS` của Spark không cần đưa lên Git.
+
+Để tái tạo từ nguồn, chạy K2 rồi pipeline GIGO; ví dụ METR-LA:
 
 ```powershell
 python 01_data_ingestion/download_traffic_datasets.py
@@ -51,4 +53,4 @@ python 02_pyspark_gigo/csv_to_partitioned_parquet.py
 python 02_pyspark_gigo/gigo_cleaning.py
 ```
 
-Không commit dữ liệu thô hoặc Parquet sinh ra; Git chỉ giữ script và quy tắc có thể tái lập.
+Dữ liệu CSV thô, Parquet trung gian và các lần xuất thử khác vẫn nằm trong `.gitignore`; chỉ hai bản sạch bàn giao ở trên được cho phép lưu trong Git.

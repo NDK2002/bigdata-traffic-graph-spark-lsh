@@ -1,0 +1,41 @@
+{
+  "input": "/mnt/c/Users/THANH TRUNG/Desktop/Work/bigdata-traffic-graph-spark-lsh/data/interim/pems-bay.parquet",
+  "output": "/mnt/c/Users/THANH TRUNG/Desktop/Work/bigdata-traffic-graph-spark-lsh/data/interim/pems_bay_cleaned.parquet",
+  "method": {
+    "zero_nan_and_physical_outliers": "convert to missing; physical range is (0, 80] mph",
+    "interpolation": "linear by timestamp, only internal gaps up to max_gap_steps on exact 5-minute grid",
+    "iqr": "per-sensor 1.5*IQR candidates; preserved by default because low speeds may be real congestion",
+    "iqr_action": "flag"
+  },
+  "before_cleaning": {
+    "input_rows": 16937700,
+    "source_null_count": 0,
+    "source_nan_count": 0,
+    "zero_sentinel_count": 521,
+    "physical_outlier_count": 868,
+    "iqr_candidate_count": 1632911,
+    "imputed_count": 868,
+    "unresolved_count": 521,
+    "iqr_action": "flag",
+    "max_gap_steps": 3,
+    "max_gap_minutes": 15
+  },
+  "after_cleaning": {
+    "output_rows": 16937179,
+    "sensor_count": 325,
+    "null_or_nan_speed": 0,
+    "nonpositive_speed": 0,
+    "above_physical_limit": 0,
+    "speed_min_mph": 3.0,
+    "speed_max_mph": 80.0,
+    "year_month_partitions": [
+      "2017-01",
+      "2017-02",
+      "2017-03",
+      "2017-04",
+      "2017-05",
+      "2017-06"
+    ]
+  },
+  "elapsed_seconds": 57.131
+}
