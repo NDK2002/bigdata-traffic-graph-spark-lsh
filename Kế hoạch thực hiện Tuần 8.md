@@ -33,15 +33,53 @@
 
 ---
 
-## III. PHÂN CÔNG ĐỀ XUẤT — CHỜ NHÓM XÁC NHẬN
+## III. ĐẦU VIỆC CHI TIẾT THEO THÀNH VIÊN — ĐỀ XUẤT CHỜ XÁC NHẬN
 
-| Thành viên | Vai trò đề xuất trong Tuần 8 | Kết quả chịu trách nhiệm |
+Các đầu việc dưới đây chia theo vai trò chuyên trách đã ghi trong README và các phần còn thiếu tại mốc đầu tuần. Đây **chưa phải xác nhận đã nhận việc**; nhóm cần thống nhất người phụ trách, thời lượng và ưu tiên tại sync `09/12`. Nếu một cổng kiểm tra không đạt, người phụ trách báo trạng thái và bằng chứng thay vì chạy tiếp trên dữ liệu không hợp lệ.
+
+### 1. Phạm Thành Trung — dữ liệu và GIGO
+
+| Thời điểm | Việc cần thực hiện | Bàn giao / tiêu chí hoàn thành |
 | :--- | :--- | :--- |
-| **Phạm Thành Trung** | Audit GIGO và lưới timestamp; giải thích nội suy/loại hàng; bàn giao tập dữ liệu và hướng dẫn tái lập. | Báo cáo kiểm tra khoảng thiếu theo cảm biến, số liệu đối chiếu, kết luận giới hạn và điều kiện tạo cửa sổ. |
-| **Nguyễn Duy Khang** | Benchmark K7 raw/clean sau khi qua Cổng A; quản lý cấu hình và log. | CSV/log có `run_id`, số vector thực tế, truy vấn, cấu hình và trạng thái; biểu đồ chỉ từ các hàng đã xác nhận. |
-| **Vũ Văn Duy** | Kiểm thử Dashboard 4 trang; xác nhận cách hiển thị và bộ lọc cho dữ liệu benchmark. | Checklist, ảnh minh chứng và danh sách lỗi; không gộp raw/clean hoặc các cấu hình khác nhau. |
-| **Trần Hoàng Hôn** | Điều phối mốc, tích hợp Chương 3/báo cáo; chủ trì review chéo và kế hoạch nộp Tuần 9. | Bản thảo cập nhật có nguồn số liệu, biên bản quyết định phạm vi và danh sách đầu việc cuối. |
-| **Cả nhóm** | Sync đầu tuần, review ngày `15/12`, thống nhất kết luận, slide/video và kiểm tra rubric. | Xác nhận nội dung cuối và người phụ trách từng sản phẩm; các đề xuất ở bảng này chỉ thành phân công chính thức sau khi được nhóm đồng ý. |
+| **09/12** | Xác nhận nguồn Parquet đầu vào và Parquet sạch, phiên bản script/cấu hình đã dùng, schema, tổng số hàng và các báo cáo JSON tương ứng. Chạy lại chỉ khi dữ liệu hoặc môi trường hiện có không khớp báo cáo đã merge. | Bảng đối chiếu `input_rows`, `imputed_count`, `unresolved_count`, `output_rows`, số cảm biến và nguồn tệp; chênh lệch phải được giải thích, không ghi đè báo cáo nguồn một cách im lặng. |
+| **09–10/12** | Kiểm tra từng cảm biến trên lưới 5 phút: đếm timestamp trùng/thiếu, phân loại đoạn liên tục và gap sau khi loại điểm chưa khôi phục; rà riêng khoảng DST của PEMS-BAY. Phân biệt rõ nội suy các giá trị tại timestamp tồn tại với việc mất cả hàng/timestamp. | Báo cáo/bảng audit có cách tính, số liệu theo tập và theo cảm biến, một số kiểm tra đối chiếu; kết luận được gap nào ngăn cửa sổ hợp lệ. Không khẳng định dữ liệu liên tục chỉ dựa trên số hàng hoặc kiểm tra null. |
+| **10–11/12** | Phối hợp Khang chốt quy tắc cửa sổ hợp lệ trên dữ liệu sạch; xác nhận không tạo cửa sổ đi qua gap/DST không hợp lệ. Chuẩn bị hướng dẫn tái lập đường dẫn và lệnh chạy trên máy benchmark. | Cung cấp đầu vào, schema và quy tắc cửa sổ đã xác nhận cho Khang; bàn giao đúng trước khi bắt đầu benchmark. |
+| **12–15/12** | Trả lời câu hỏi kỹ thuật về phương pháp GIGO, giới hạn nội suy và dữ liệu bị loại; rà phần mô tả GIGO trong Chương 3 và các con số trong báo cáo tuần. | Nội dung phương pháp khớp code/JSON; mọi giới hạn và quyết định xử lý gap được ghi lại để trích dẫn trong báo cáo. |
+
+### 2. Nguyễn Duy Khang — benchmark K7 và tính tái lập
+
+| Thời điểm | Việc cần thực hiện | Bàn giao / tiêu chí hoàn thành |
+| :--- | :--- | :--- |
+| **09/12** | Rà CSV/log K7 raw đã merge: `run_id`, dataset, stride, số cửa sổ, số vector chỉ mục, số truy vấn, seed, thuật toán, tham số, trạng thái và môi trường. Xác nhận baseline Chương 3 khớp CSV; không đổi kết quả raw cũ. | Danh sách kiểm tra các mốc kết quả dùng trong báo cáo và ghi nhận các cấu hình bị bỏ qua. Nêu rõ LSH stride=1 quy mô đầy đủ không được chạy. |
+| **09–10/12** | Phối hợp Trung chốt điều kiện timestamp/cửa sổ cho raw và clean. Chọn các mốc chung khả thi, tập truy vấn có thể so sánh, `k=10`, seed, cấu hình HNSW và chính sách đo thời gian/bộ nhớ trước khi chạy. | Cấu hình thử nghiệm được ghi trong log trước khi đo; chỉ bắt đầu sau khi Trung bàn giao điều kiện dữ liệu đạt Cổng A. Nếu không có điểm so sánh tương đương, báo lý do và đề xuất thu hẹp phạm vi, không tự trình bày thành đối chứng. |
+| **10–12/12** | Chạy Exact KNN/FAISS HNSW trên raw/clean tại các mốc chung đã chọn, trong giới hạn máy; lặp đủ theo thiết kế đã thống nhất hoặc ghi rõ số lần chạy thực tế. Không chạy lại Spark LSH quy mô đầy đủ mặc định nếu chưa có quyết định tài nguyên/phạm vi của nhóm. | CSV/log có `run_id` duy nhất, nguồn dữ liệu, `n_windows`, `n_base`, `n_queries`, tham số, recall, latency, build/index memory, nền tảng và status; failed/skipped được giữ nhãn rõ. Không tổng hợp median khi số lần lặp không đáp ứng điều kiện đã chốt. |
+| **12–13/12** | Cập nhật hoặc sinh lại biểu đồ chỉ từ các dòng benchmark hợp lệ; rà nhãn dataset, số vector, đơn vị và chú thích cấu hình. | Biểu đồ có liên kết tới CSV đầu vào; không gộp raw/clean hoặc khác cấu hình thành một đường cong thiếu chú thích. |
+| **14/12** | Bàn giao bảng số liệu và giải thích thiết kế thí nghiệm/giới hạn thuật toán cho Hôn cập nhật Chương 3. | Các con số trong bản thảo truy ngược được tới dòng CSV/log và không mâu thuẫn với kết quả PR #11. |
+
+### 3. Vũ Văn Duy — Dashboard, biểu đồ và trình bày
+
+| Thời điểm | Việc cần thực hiện | Bàn giao / tiêu chí hoàn thành |
+| :--- | :--- | :--- |
+| **09/12** | Xác định các tệp dữ liệu Dashboard đang đọc, schema CSV và trạng thái cache; xác nhận luồng 4 trang sau PR #10/PR #13. | Ghi đường dẫn nguồn, lệnh chạy và môi trường kiểm thử; lỗi khởi động hoặc thiếu dữ liệu phải được ghi lại, không thay bằng dữ liệu giả. |
+| **12–13/12** | Kiểm thử lần lượt Tổng quan, GIS/thời tiết, Benchmark Explorer và LSH/ANN Explorer. Đối chiếu bộ lọc, tiêu đề, đơn vị, nguồn dữ liệu, `run_id`, số vector, Recall@10 và latency với tệp nguồn. Kiểm tra hiển thị khi chưa có benchmark clean và khi có trạng thái `skipped`. | Checklist theo trang với PASS/FAIL, bước tái hiện lỗi và ảnh minh chứng. Raw và clean phải phân biệt rõ; trạng thái thiếu kết quả không được hiển thị như số 0 hoặc thành công giả. |
+| **13–14/12** | Sửa lỗi hiển thị có thể khắc phục trong phạm vi tuần; kiểm tra lại sau sửa. Chuẩn bị hình/ảnh Dashboard phù hợp cho báo cáo hoặc slide, nếu nhóm thống nhất sử dụng. | Diff nhỏ có kiểm tra lại; ảnh được chụp từ phiên bản và dữ liệu được ghi nguồn, không làm thay đổi số liệu benchmark. |
+| **15/12** | Tham gia review chéo phần trực quan, xác nhận sản phẩm Dashboard cần hoàn thiện trong Tuần 9 và các phụ thuộc dữ liệu. | Danh sách tồn đọng giao diện có mức ưu tiên, chủ sở hữu và hạn dự kiến. |
+
+### 4. Trần Hoàng Hôn — điều phối, tích hợp báo cáo và kiểm soát nộp bài
+
+| Thời điểm | Việc cần thực hiện | Bàn giao / tiêu chí hoàn thành |
+| :--- | :--- | :--- |
+| **09/12** | Chủ trì sync đầu tuần; chốt phân công thực tế, người dự phòng, thời lượng/môi trường, nơi lưu bằng chứng và cổng dừng khi audit chưa đạt. Xác nhận các đầu việc tuần có thể hoàn thành trước hạn cuối `20/12`. | Biên bản ngắn ghi quyết định, người nhận, hạn, phụ thuộc; cập nhật trạng thái kế hoạch từ “đề xuất” chỉ sau khi cả nhóm xác nhận. |
+| **09–10/12** | Rà nguồn Chương 3 hiện có; lập danh sách tuyên bố/số liệu cần đối chiếu với CSV, JSON, Dashboard và kết quả đã merge. Giữ ranh giới giữa đã đo, đã merge nhưng chưa nghiệm thu, và còn chờ. | Checklist số liệu có nguồn; không ghi bản thảo là Word/PDF cuối nếu chưa tích hợp và nghiệm thu. |
+| **12–14/12** | Tích hợp kết quả GIGO từ Trung và benchmark từ Khang vào Chương 3; cập nhật giới hạn Spark LSH, kiểm tra lưới thời gian và điều kiện so sánh raw/clean. Rà sự thống nhất giữa văn bản, bảng, hình và đơn vị. | Bản Chương 3 có truy vết nguồn cho từng số liệu và mô tả phương pháp khớp với log; mục chưa chạy được gắn rõ pending/limitation. |
+| **14–15/12** | Chủ trì review chéo; lập danh sách sửa và chốt phạm vi Tuần 9: báo cáo Word/PDF, slide, video demo/thuyết trình, phân công người chịu trách nhiệm và lịch review. | Biên bản chốt nội dung, checklist nghiệm thu, chủ sở hữu và hạn từng sản phẩm; chưa đánh dấu sản phẩm cuối hoàn tất nếu chưa có file và review. |
+
+### 5. Cả nhóm — đồng bộ và nghiệm thu
+
+- **09/12:** xác nhận phân công ở trên hoặc điều chỉnh theo thống nhất nhóm; thống nhất quy tắc gap/window, tập truy vấn benchmark và nơi lưu log.
+- **10/12:** cổng kiểm tra A — xem xét kết quả audit. Nếu quy tắc cửa sổ chưa an toàn hoặc đầu vào chưa tái lập được thì tạm dừng benchmark clean, thống nhất xử lý trước.
+- **12/12:** cổng kiểm tra B — xem số liệu benchmark, số lần lặp và trạng thái từng cấu hình; quyết định nội dung nào đủ điều kiện đưa vào biểu đồ/báo cáo.
+- **15/12:** review chéo kết quả, Chương 3, Dashboard và kế hoạch nộp. Mỗi thành viên xác nhận phần mình đã kiểm tra và các việc còn tồn.
 
 ---
 
