@@ -1,8 +1,8 @@
 # CHƯƠNG 3. TRIỂN KHAI HỆ THỐNG, THỰC NGHIỆM & ĐÁNH GIÁ
 ## KẾT QUẢ THỰC NGHIỆM TRÊN METR-LA, PEMS-BAY, HỆ THỐNG ĐỐI CHỨNG VÀ CASE STUDY TP.HCM
 
-> **Trạng thái bản thảo:** Phiên bản mở rộng đồng bộ với [populate_report_docx.py](../populate_report_docx.py) (`04/12/2026`). Toàn bộ số liệu dưới đây lấy trực tiếp từ các tệp thực nghiệm và nhật ký đã nghiệm thu trên nhánh `main` (`PR #1–#4`, `PR #6–#10`).  
-> **Các ô đánh dấu `[CHỜ TUẦN 7]`** là phần đang chờ nhánh GIGO sạch của Trung (`[T4]`, `[T5]`, `[T7]`) và mẻ đo `stride=1` quy mô `6,28M–16,92M` vector của Khang (`[K7]`). *(Phần phân tích KB2 `[D5]` và nâng cấp Dashboard 4 trang `[D6]` đã nghiệm thu trong `PR #10`.)*
+> **Trạng thái bản thảo:** Đối chiếu với bằng chứng đã merge trên `main` đến `06/12/2026` (gồm PR #11–#13). Đây vẫn là bản thảo; chưa xác nhận bản Word/PDF cuối đã khóa.
+> **Cập nhật Tuần 7:** Pipeline và Parquet GIGO đã merge qua PR #12; kết quả K7 stride=1 trên dữ liệu thô đã merge qua PR #11. Còn chờ kiểm tra tính liên tục thời gian sau làm sạch và benchmark đối chứng raw/clean. Phần phân tích KB2 `[D5]` và Dashboard 4 trang `[D6]` đã được nghiệm thu ở PR #10.
 
 ---
 
@@ -50,9 +50,15 @@ Phân tích sâu từ `metr-la_hourly_audit.csv` và `metr-la_sensor_audit.csv`:
 2. Theo giờ ghi nhận, tỷ lệ `0.0` đạt đỉnh lúc **`00:00` (`10,45%`)** và duy trì cao buổi sáng (`08:00–09:00` đạt `10,06%`), giảm thấp nhất lúc `20:00` (`3,96%`).
 3. Có **`34` cảm biến lỗi $\ge 10\%$** và **`8` cảm biến lỗi $\ge 15\%$**, dẫn đầu là `718076` (`20,10%`), `716939` (`18,86%`), `760987` (`16,14%`), `716955` (`15,68%`), `769418` (`15,61%`). Trong khi đó, `PEMS-BAY` có tối đa `0,0077%` (`4` ô/cảm biến) nhưng có khoảng nhảy 1 giờ DST `2017-03-12 01:55 → 03:00` cần lọc bằng điều kiện `span = 55 phút` khi tạo cửa sổ trượt.
 
-### 3.2.2. Tác động lên cửa sổ trượt & Kiểm chứng sau làm sạch GIGO (`[CHỜ TUẦN 7 — [T4], [T5]`)
-Trên dữ liệu thô `METR-LA`, loại bỏ cửa sổ chứa `0.0` làm mất **`11,38%`** mẫu ở `stride=12` (từ `591.192` xuống `523.899` cửa sổ) và giữ lại `6.275.355` cửa sổ ở `stride=1`.
-* **[CHỜ TUẦN 7]:** Khi PR pipeline làm sạch `02_pyspark_gigo/gigo_clean_pipeline.py` và dữ liệu `metr_la_cleaned.parquet/` được hợp nhất vào nhánh `main`, mục này sẽ bổ sung bảng đối chiếu Mean, Std, tỷ lệ `0.0` (`8,11% → 0%`), số cửa sổ trượt được phục hồi và thời gian chạy GIGO trên PySpark.
+### 3.2.2. Tác động lên cửa sổ trượt & kiểm chứng sau làm sạch GIGO (`[T4]`, `[T5]`)
+Trên dữ liệu thô `METR-LA`, loại bỏ cửa sổ chứa `0.0` làm mất **`11,38%`** mẫu ở `stride=12` (từ `591.192` xuống `523.899` cửa sổ) và giữ lại `6.275.355` cửa sổ ở `stride=1`. Pipeline GIGO và các bộ Parquet đã có trên `main` qua PR #12; báo cáo hiện ghi nhận:
+
+| Bộ dữ liệu | Dòng đầu vào | Điểm nội suy | Dòng chưa khôi phục bị loại | Dòng đầu ra |
+| :--- | ---: | ---: | ---: | ---: |
+| `METR-LA` | `7.094.304` | `24.254` | `551.048` | `6.543.256` |
+| `PEMS-BAY` | `16.937.700` | `868` | `521` | `16.937.179` |
+
+Báo cáo GIGO không ghi nhận speed null/NaN, không dương hoặc trên `80 mph` trong đầu ra. Tuy nhiên, do còn loại các hàng không thể khôi phục, **chưa thể suy ra lưới 5 phút vẫn liên tục**. Cần thống kê khoảng thiếu theo cảm biến và kiểm tra điều kiện khoảng cách timestamp trước khi tạo cửa sổ. Phân bố Mean/Std, số cửa sổ thực sự hợp lệ sau GIGO, ảnh hưởng lên Recall@10/độ trễ và so sánh raw/clean vẫn là kết quả cần bổ sung; không giả định số cửa sổ sẽ tăng trước khi kiểm tra.
 
 ---
 
@@ -107,7 +113,7 @@ Sử dụng [benchmark_knn_lsh_faiss.py](../03_benchmarks_similarity/benchmark_k
 
 ### 3.4.2. Thực nghiệm chính thức Tuần 7 quy mô $6{,}28\text{M} \to 16{,}92\text{M}$ vector (`[K7]`)
 
-> **Trạng thái:** Mục (a)–(c) đã có trung vị 3 lần lặp (`03–04/12/2026`, số liệu thô trong [knn_lsh_faiss_results.csv](../03_benchmarks_similarity/knn_lsh_faiss_results.csv)). Mục (d) chờ PR GIGO `[T5]`.
+> **Trạng thái:** Mục (a)–(c) có kết quả dữ liệu thô với trung vị 3 lần lặp (`03–04/12/2026`, số liệu trong [knn_lsh_faiss_results.csv](../03_benchmarks_similarity/knn_lsh_faiss_results.csv)); PR #11 đã merge. Kết quả này không bao gồm benchmark Spark LSH quy mô stride=1 đầy đủ. Mục (d) còn chờ kiểm tra lưới thời gian sau GIGO và chạy đối chứng raw/clean.
 
 **(a) Thiết lập thực nghiệm.** Mẻ đo chính thức dùng lại [benchmark_knn_lsh_faiss.py](../03_benchmarks_similarity/benchmark_knn_lsh_faiss.py) với $\text{stride}=1$: mỗi cảm biến sinh một cửa sổ $w=12$ mốc (60 phút) tại *mọi* mốc 5 phút, thay vì cửa sổ không chồng lấn như §3.4.1. Quy mô vì vậy tăng $12\times$, đạt đúng yêu cầu "hàng triệu vector" của đề cương:
 
@@ -188,7 +194,7 @@ Trung vị 3 lần lặp ở mốc `all` (Recall@10 của `ann` đo trên `30` t
 * **Cái giá là độ trễ và bộ nhớ tăng theo $L$.** Mỗi truy vấn `approxNearestNeighbors` quét toàn bộ tập đã băm, nên độ trễ gần như tỷ lệ với $L$: `~320–340 ms` với $L=16$ và `~555–565 ms` với $L=32$ trên `METR-LA 524K`; `~775 ms` và `~1.440 ms` trên `PEMS-BAY 1,41M`. Bộ nhớ chỉ mục (bảng đã băm được cache) lên tới `3.347,7 MiB` với $L=32$ ở `1,41M`, gấp `7,8` lần HNSW `M=32` cùng quy mô (`430,7 MiB`, §3.4.1). So với HNSW ở `1,41M` (`0,148 ms`, Recall@10 `0,981`), cấu hình LSH nhanh nhất có Recall@10 $\ge 0{,}97$ ($r=0{,}5, L=16$, `773 ms`) chậm hơn khoảng $5.000\times$.
 * **Join theo lô không mở rộng được quá `~500K` vector trên một máy.** Trên `METR-LA 524K`, `approxSimilarityJoin` còn *chậm hơn* truy vấn từng vector (`424–2.272 ms` mỗi truy vấn so với `316–565 ms`), vì số cặp ứng viên phải sinh ra tăng theo $N \times Q \times$ tỷ lệ ứng viên. Trên `PEMS-BAY 1,41M` với driver `8g`, lượt chạy đầu cho thấy hai cấu hình $L=16$ ($r = 0{,}25$ và $0{,}5$) chạy xong, nhưng $r=0{,}25, L=32$ làm đầy `27 GB` đĩa trống bằng dữ liệu shuffle sau `314 s` và $r=0{,}5, L=32$ hết heap JVM sau `282 s`, kéo theo sập driver (số liệu của các cấu hình đã xong trong lượt đó bị mất). Các lần lặp chính thức vì vậy bỏ qua join ở mốc này (`status = skipped`).
 
-**(d) Đối chứng trước và sau làm sạch GIGO.** `[K7-TODO — chờ PR [T5]]` Chạy lại mẻ `METR-LA` trên `metr_la_cleaned.parquet` (`--keep-zero`). Khi các ô `0,0` đã được nội suy, những cửa sổ trước đây bị loại sẽ được giữ lại, nên số cửa sổ hợp lệ tăng. Cần so sánh: số vector, Recall@10 và độ trễ của HNSW, cùng phân bố khoảng cách láng giềng thứ 10.
+**(d) Đối chứng trước và sau làm sạch GIGO.** `[K7-TODO — dữ liệu GIGO đã merge; benchmark clean còn chờ]` Trước khi vector hóa, kiểm tra lưới thời gian theo từng cảm biến; loại hoặc xử lý tường minh các khoảng nhảy không đúng quy tắc cửa sổ, gồm khoảng DST đã biết của `PEMS-BAY`. Sau đó chạy đối chứng raw/clean với cùng quy tắc tạo cửa sổ, cấu hình HNSW, cách lấy mẫu truy vấn và phần cứng; ghi rõ `run_id`, số vector thực tế và truy vấn so sánh được. So sánh số cửa sổ hợp lệ, Recall@10, độ trễ và phân bố khoảng cách láng giềng thứ 10. Không giả định GIGO sẽ làm tăng số cửa sổ trước khi kiểm tra khoảng thiếu; không gọi kết quả raw và clean là so sánh tương đương nếu cấu hình hoặc tập truy vấn khác nhau.
 
 ---
 
