@@ -1,105 +1,108 @@
 # Kịch bản thuyết trình báo cáo tiến độ Buổi 8
 
 **Nhóm 11 — Phân tích Dữ liệu lớn**<br>
-**Thời lượng dự kiến:** 7–9 phút
+**Thời lượng dự kiến:** 7–8 phút (khoảng 1 phút mỗi slide)
 
-> Kịch bản cập nhật ngày 07/12 theo các kết quả đã merge: GIGO sạch (PR #12) và mẻ đo [K7] chính thức (PR #11). Phần còn đang làm là đối chứng dữ liệu thô / sạch.
+> Kịch bản cập nhật ngày 07/12, khớp với bộ slide sau khi merge GIGO sạch (PR #12) và mẻ đo [K7] chính thức (PR #11). Phần còn đang làm là đối chứng dữ liệu thô / sạch.
+> Nếu một người trình bày cả bài thì đổi "nhóm" ở câu mở đầu thành "em xin thay mặt nhóm".
 
-## Slide 1 — Mở đầu
+## Slide 1 — Trang bìa
 
-“Kính chào thầy Tân và các bạn. Nhóm 11 xin báo cáo tiến độ đồ án với đề tài xây dựng pipeline xử lý dữ liệu lớn giao thông bằng Apache Spark, đồng thời thử nghiệm các phương pháp tìm kiếm dữ liệu tương tự như LSH và ANN.
+“Kính chào thầy Tân và các bạn. Nhóm 11 xin báo cáo tiến độ đồ án: xây dựng pipeline xử lý dữ liệu lớn giao thông bằng Apache Spark, và thử các phương pháp tìm dữ liệu tương tự như LSH và ANN.
 
-Bên cạnh hai bộ dữ liệu giao thông METR-LA và PEMS-BAY của Mỹ, nhóm có một phần minh họa địa phương tại khu vực Hàng Xanh, TP.HCM. Trong phần trình bày hôm nay, nhóm sẽ báo cáo dữ liệu, pipeline, các kết quả thử nghiệm hiện có và những nội dung nhóm mong được thầy góp ý.”
+Dữ liệu chính là hai bộ METR-LA và PEMS-BAY của Mỹ. Ngoài ra nhóm có một phần minh họa ở khu vực Hàng Xanh, TP.HCM. Hôm nay nhóm sẽ trình bày dữ liệu, pipeline, các kết quả đã có, và hai câu hỏi mong được thầy góp ý.”
 
-**Chuyển ý:** “Trước tiên, nhóm xin làm rõ các nguồn dữ liệu và vai trò của từng nguồn.”
+**Chuyển ý:** “Trước tiên là các nguồn dữ liệu.”
 
-## Slide 2 — Đề tài và bốn nguồn dữ liệu
+## Slide 2 — 1. Đề tài và 4 nguồn dữ liệu
 
-“Đồ án có bốn nguồn dữ liệu độc lập. METR-LA và PEMS-BAY là dữ liệu tốc độ giao thông của Mỹ, lần lượt có khoảng 7,1 triệu và 16,9 triệu giá trị cảm biến. Đây là phần dữ liệu chính để kiểm tra chất lượng, benchmark xử lý và thử nghiệm tìm kiếm tương tự.
+“Đồ án có bốn nguồn dữ liệu. METR-LA và PEMS-BAY là tốc độ xe đo bằng cảm biến ở Mỹ, khoảng 7,1 triệu và 16,9 triệu giá trị. Đây là dữ liệu chính để kiểm tra chất lượng, chạy benchmark và thử tìm kiếm tương tự.
 
-Phần Hàng Xanh được xây dựng từ OpenStreetMap thông qua OSMnx, gồm 20 nút và 37 cung có hướng. Ngoài ra, nhóm lấy dữ liệu thời tiết lịch sử cho khu vực Hàng Xanh trong 90 ngày để trình bày bối cảnh trên Dashboard.
+Phần Hàng Xanh lấy từ OpenStreetMap, gồm 20 nút và 37 cạnh có hướng. Nhóm lấy thêm thời tiết 90 ngày ở Hàng Xanh từ Open-Meteo để làm bối cảnh trên Dashboard.
 
-Nhóm muốn nhấn mạnh rằng dữ liệu tốc độ giao thông là ở California, còn thời tiết là ở TP.HCM. Do chưa có chuỗi tốc độ Hàng Xanh cùng thời kỳ, nhóm không ghép hai nguồn này để chạy hồi quy OLS hay kết luận thời tiết gây ra ùn tắc.”
+Ở đây nhóm lưu ý: tốc độ xe là ở California, còn thời tiết là ở TP.HCM. Theo góp ý của thầy buổi 16/11, vì chưa có tốc độ xe ở Hàng Xanh cùng thời gian, nhóm không ghép hai nguồn này để chạy hồi quy hay kết luận mưa gây kẹt xe.”
 
-**Chuyển ý:** “Từ các nguồn đó, nhóm tổ chức hệ thống thành ba tầng chính.”
+**Chuyển ý:** “Từ các nguồn đó, nhóm tổ chức pipeline thành ba tầng.”
 
-## Slide 3 — Kiến trúc pipeline ba tầng
+## Slide 3 — 2. Kiến trúc pipeline 3 tầng
 
-“Tầng thứ nhất là Data Contract và Parquet. Nhóm chuẩn hóa dữ liệu theo dạng dài, thống nhất các trường và phân vùng theo tháng để các bước sau đọc dữ liệu nhất quán.
+“Tầng một là lưu trữ. Nhóm chuyển CSV sang Parquet theo một định dạng chung, chia thư mục theo tháng, nén Snappy, giảm dung lượng khoảng 3 đến 7 lần.
 
-Tầng thứ hai là xử lý GIGO bằng PySpark. Với các giá trị 0 có thể biểu thị mất tín hiệu, nhóm không xóa dòng vì việc đó có thể làm đứt lưới thời gian 5 phút. Hướng xử lý là giữ cấu trúc thời gian, nội suy có giới hạn cho khoảng mất ngắn và theo dõi các điểm ngoại lai bằng cờ riêng.
+Tầng hai là làm sạch GIGO bằng PySpark. Giá trị 0 thường là cảm biến mất tín hiệu. Nhóm không xóa dòng vì sẽ làm đứt lưới 5 phút, mà nội suy các khoảng mất ngắn và đánh cờ các điểm bất thường.
 
-Tầng thứ ba gồm benchmark, tìm kiếm tương tự và phần minh họa GIS. Nhóm so sánh Pandas với PySpark, sau đó đối chiếu Exact KNN, Spark LSH và FAISS HNSW. Phần Hàng Xanh và Dashboard giúp trình bày kết quả trực quan hơn.”
+Tầng ba là phần thực nghiệm và trực quan: so sánh Pandas với PySpark, so sánh Exact KNN, Spark LSH và FAISS HNSW, cùng bản đồ Hàng Xanh và Dashboard.”
 
-**Chuyển ý:** “Tiếp theo là một số kết quả kiểm toán dữ liệu và tối ưu hạ tầng.”
+**Chuyển ý:** “Tiếp theo là kết quả làm sạch dữ liệu và tinh chỉnh Spark.”
 
-## Slide 4 — GIGO và Spark tuning
+## Slide 4 — 3. Làm sạch GIGO và tinh chỉnh Spark
 
-“Ở dữ liệu thô, METR-LA có 575.302 giá trị 0, khoảng 8,11%. Đây là dấu hiệu mất tín hiệu nên nhóm không coi là kẹt xe và cũng không xóa dòng một cách máy móc.
+“Ở dữ liệu thô, METR-LA có khoảng 8,11% giá trị 0. Sau khi làm sạch, nhóm nội suy được hơn 24 nghìn điểm, còn khoảng 551 nghìn dòng không khôi phục được thì loại, còn lại 6,54 triệu dòng. PEMS-BAY gần như sạch, chỉ nội suy 868 điểm và loại 521 dòng.
 
-Pipeline làm sạch GIGO bằng PySpark đã xong. Với METR-LA, nhóm nội suy được 24.254 điểm ở các khoảng mất ngắn, còn 551.048 dòng không khôi phục được thì loại, còn lại khoảng 6,54 triệu dòng. PEMS-BAY gần như sạch: nội suy 868 điểm và loại 521 dòng.
+Vì có dòng bị loại nên nhóm chưa dám khẳng định lưới 5 phút vẫn liên tục. Tuần 8 nhóm sẽ kiểm tra lại theo từng cảm biến.
 
-Vì có dòng bị loại nên nhóm chưa khẳng định lưới 5 phút vẫn liên tục. Tuần 8 nhóm sẽ kiểm tra theo từng cảm biến trước khi tạo cửa sổ.
+Về Spark, nhóm thay `toPandas()` bằng Parquet trung gian khi xuất vector. Nhờ vậy PEMS-BAY 16,92 triệu vector xuất xong trong khoảng 51 giây, dùng khoảng 3,9 GB. Cấu hình tinh chỉnh cũng nhanh hơn cấu hình gốc khoảng 1,2 đến 1,3 lần và dùng ít RAM hơn.”
 
-Về Spark, nhóm thay `toPandas()` bằng Parquet trung gian để xuất vector. Với PEMS-BAY 16,92 triệu vector, bước này chạy khoảng 51 giây, dùng khoảng 3,9 GB. Cấu hình 48 partitions, AQE và Kryo trên máy 16 GB giúp giảm thời gian và RAM ở các tác vụ lớn, trong môi trường thử nghiệm của nhóm.”
+**Chuyển ý:** “Tiếp theo là benchmark giữa Pandas và PySpark.”
 
-**Chuyển ý:** “Tiếp theo là benchmark trực tiếp giữa Pandas và Spark.”
+## Slide 5 — 4. Benchmark Pandas vs. PySpark
 
-## Slide 5 — Benchmark Pandas và PySpark
+“Nhóm đo ba tác vụ: đọc dữ liệu, GroupBy theo cảm biến và giờ, và trung bình trượt 60 phút, ở bốn mốc từ 1 triệu đến gần 17 triệu dòng. Mỗi tác vụ chạy 5 lần lấy trung vị, RAM giới hạn ở 3,2 GB.
 
-“Nhóm đo 3 tác vụ là đọc + quét, GroupBy theo cảm biến và giờ, và trung bình trượt 60 phút, ở 4 mốc từ 1 triệu đến gần 17 triệu dòng. Mỗi tác vụ chạy 5 lần, lấy trung vị, và giới hạn RAM ở 3,2 GB.
+Ở 1 triệu dòng, Pandas nhanh hơn 1,8 đến 8,5 lần, vì Spark tốn thời gian khởi động JVM và lập kế hoạch truy vấn.
 
-Ở 1 triệu dòng, Pandas nhanh hơn khoảng 1,8 đến 8,5 lần. Lý do là Spark tốn chi phí cố định cho JVM và lập kế hoạch truy vấn, riêng tiến trình Java đã chiếm khoảng 500 MB.
+Ở 10 triệu dòng, PySpark nhanh hơn ở GroupBy khoảng 1,4 lần, còn trung bình trượt thì gần ngang nhau. Ở gần 17 triệu dòng, Pandas không chạy xong trung bình trượt vì vượt giới hạn RAM, còn PySpark chạy xong trong khoảng 4,2 giây.
 
-Ở 10 triệu dòng, PySpark nhanh hơn ở GroupBy, khoảng 1,4 lần, còn trung bình trượt thì hai bên gần ngang nhau. Ở gần 17 triệu dòng, Pandas không chạy xong trung bình trượt vì vượt giới hạn RAM, còn PySpark chạy xong trong khoảng 4,18 giây với khoảng 2,2 GB.
+Vậy kết luận không phải là Spark luôn nhanh hơn. Trên một máy, Spark chỉ nhanh hơn khoảng 1,3 đến 1,7 lần. Lợi thế chính là vẫn chạy được khi dữ liệu lớn hơn RAM mà Pandas cần.”
 
-Kết luận của nhóm không phải là ‘Spark luôn tốt hơn’. Trên một máy, Spark chỉ nhanh hơn 1,3 đến 1,7 lần. Lợi thế chính là chạy được khi dữ liệu vượt quá RAM mà Pandas cần.”
+**Chuyển ý:** “Phần thứ hai là tìm các cửa sổ giao thông giống nhau.”
 
-**Chuyển ý:** “Phần thứ hai là so sánh các phương pháp tìm cửa sổ giao thông giống nhau.”
+## Slide 6 — 5. So sánh Exact KNN, Spark LSH và FAISS HNSW
 
-## Slide 6 — Exact KNN, Spark LSH và FAISS HNSW
+“Đây là kết quả chính thức Tuần 7. Mỗi vector là một cửa sổ 60 phút của một cảm biến, nên METR-LA có 6,28 triệu vector và PEMS-BAY có 16,92 triệu vector. Mỗi cấu hình chạy 3 lần lấy trung vị.
 
-“Đây là kết quả chính thức của mẻ đo Tuần 7. Mỗi cảm biến sinh một cửa sổ 60 phút ở mọi mốc 5 phút, nên METR-LA có 6,28 triệu vector và PEMS-BAY có 16,92 triệu vector. Mỗi cấu hình lặp 3 lần và lấy trung vị.
+FAISS HNSW nhanh hơn Exact KNN rất nhiều. Ở METR-LA, mỗi truy vấn mất khoảng 0,2 mili giây, nhanh hơn 113 lần, Recall@10 gần 0,997. Ở PEMS-BAY 16,92 triệu vector, mất khoảng 0,5 mili giây, nhanh hơn 158 lần, Recall@10 là 0,974. Tăng efSearch lên 128 thì recall lên 0,992.
 
-Với FAISS HNSW cấu hình M bằng 32, độ trễ ở METR-LA khoảng 0,2 mili giây, Recall@10 khoảng 0,997, nhanh hơn Exact KNN khoảng 113 lần. Ở PEMS-BAY 16,92 triệu vector, độ trễ khoảng 0,5 mili giây, Recall@10 là 0,974, nhanh hơn Exact KNN khoảng 158 lần. Nếu tăng efSearch lên 128 thì recall lên 0,992.
+Với Spark LSH, nhóm đã thử nhiều tham số nhưng không có cấu hình nào vừa bỏ được hơn nửa dữ liệu vừa giữ recall từ 0,9 trở lên. Mỗi truy vấn lại mất khoảng 770 mili giây, nên LSH chỉ đo ở quy mô nhỏ hơn. Nhóm ghi rõ đây là giới hạn.”
 
-Với Spark LSH, nhóm đã thử thêm nhiều giá trị bucketLength và số bảng băm. Kết quả là không có cấu hình nào vừa lọc bớt hơn một nửa dữ liệu vừa giữ Recall@10 từ 0,9 trở lên. Cấu hình tốt nhất cho recall khoảng 0,97 nhưng mất khoảng 770 mili giây mỗi truy vấn, chậm hơn HNSW hàng nghìn lần. Join theo lô thì tràn bộ nhớ ở 1,41 triệu vector. Vì vậy LSH chỉ được đo ở quy mô nhỏ hơn, và nhóm ghi rõ đây là giới hạn.
+**Chuyển ý:** “Song song với benchmark, nhóm có phần bản đồ và Dashboard cho Hàng Xanh.”
 
-Về bộ nhớ, chỉ mục HNSW tốn đúng 320 byte mỗi vector, khoảng 5 GB ở 16,92 triệu vector, vừa với máy ảo 15 GB.”
+## Slide 7 — 6. Case study Hàng Xanh và Dashboard
 
-**Chuyển ý:** “Song song với benchmark, nhóm có phần minh họa bản đồ và Dashboard cho khu vực Hàng Xanh.”
+“Đồ thị Hàng Xanh có 20 nút và 37 cạnh có hướng, trong đó 9 cạnh một chiều. Bộ kiểm tra GIS đạt 19 trên 20 tiêu chí, không có lỗi. Có một cảnh báo ở nút HX_20 nằm hơi ngoài bán kính 1 km, nhóm giữ lại để không làm đứt trục Xô Viết Nghệ Tĩnh.
 
-## Slide 7 — Case study Hàng Xanh và Dashboard
+Dữ liệu thời tiết gồm 90 ngày, có 898 giờ mưa. Trên Dashboard, thời tiết chỉ là bối cảnh cho bản đồ.
 
-“Đồ thị Hàng Xanh có 20 nút và 37 cạnh có hướng, trong đó 9 cạnh một chiều. Bộ kiểm tra GIS không có lỗi nghiêm trọng. Có một cảnh báo ở nút biên HX_20 nằm hơi ngoài bán kính 1 km. Nhóm giữ nút này để không làm đứt trục đường.
+Dashboard có 4 trang: Tổng quan, GIS và thời tiết, Benchmark và LSH/ANN. Nếu thầy muốn, nhóm có thể mở ứng dụng để minh họa.”
 
-Dữ liệu Open-Meteo gồm 90 ngày, 898 giờ có mưa. Trên Dashboard, thời tiết chỉ là bối cảnh cho bản đồ, nhóm không dùng nó để kết luận mưa làm chậm giao thông.
+**Chuyển ý:** “Cuối cùng là tiến độ và hai câu hỏi xin thầy góp ý.”
 
-Dashboard có 4 trang: Tổng quan, GIS và thời tiết, Benchmark và LSH/ANN. Trang LSH/ANN đã cập nhật để lấy trung vị các lần lặp của mẻ đo Tuần 7 và ghi rõ đang xem dữ liệu thô hay sạch. Nhóm có thể mở ứng dụng để minh họa nếu thầy yêu cầu.”
+## Slide 8 — 7. Tiến độ, kế hoạch và câu hỏi xin góp ý
 
-**Chuyển ý:** “Cuối cùng, nhóm xin tổng hợp tiến độ và nêu hai nội dung muốn xin ý kiến.”
+“Về tiến độ, phần dữ liệu, làm sạch GIGO, benchmark Pandas – Spark, mẻ đo KNN / LSH / HNSW quy mô lớn, bản đồ GIS và Dashboard đã có kết quả. Chương 3 đã cập nhật các số liệu này.
 
-## Slide 8 — Tiến độ, kế hoạch và xin góp ý
+Tuần 8, nhóm kiểm tra lưới thời gian sau làm sạch, so sánh dữ liệu thô và sạch nếu đủ điều kiện, kiểm thử Dashboard và chốt Chương 3. Tuần 9 là xuất báo cáo, làm slide và quay video, nộp trước 20/12.
 
-“Về tiến độ, phần dữ liệu, làm sạch GIGO, benchmark Pandas – Spark, mẻ đo KNN / LSH / HNSW quy mô lớn, bản đồ GIS và Dashboard đã có kết quả. Chương 3 của báo cáo đã cập nhật các số liệu này.
+Nhóm xin thầy góp ý hai câu hỏi. Thứ nhất, nhóm chỉ dùng đồ thị Hàng Xanh và thời tiết làm bối cảnh trên bản đồ, không ghép với dữ liệu California để chạy hồi quy. Như vậy đã đạt yêu cầu chưa ạ?
 
-Tuần 8, nhóm kiểm tra lưới thời gian sau làm sạch, chạy đối chứng trên dữ liệu thô và sạch nếu đủ điều kiện, kiểm thử Dashboard và chốt Chương 3. Tuần 9 là xuất báo cáo Word / PDF, làm slide và quay hai video, nộp trước 20/12.
-
-Nhóm xin thầy góp ý hai câu hỏi. Thứ nhất, với việc chưa có dữ liệu tốc độ Hàng Xanh cùng kỳ, cách trình bày đồ thị và thời tiết như bối cảnh GIS, không ghép chéo để chạy OLS, đã phù hợp chưa ạ?
-
-Thứ hai, sau khi làm sạch vẫn còn khoảng thiếu trên lưới 5 phút. Nhóm dự kiến bỏ các cửa sổ đi qua khoảng thiếu và chỉ so thô / sạch trên các mốc chung với cùng tập truy vấn. Cách thiết kế này đã hợp lý chưa ạ?
+Thứ hai, sau khi làm sạch vẫn còn khoảng thiếu trên lưới 5 phút. Nhóm định bỏ các cửa sổ đi qua khoảng thiếu, và chỉ so thô với sạch trên cùng tập truy vấn. Cách này có hợp lý không ạ?
 
 Nhóm xin cảm ơn thầy và các bạn đã lắng nghe.”
+
+## Nếu thầy hỏi thêm
+
+- **Sao 1 triệu dòng Pandas lại nhanh hơn?** Spark mất vài giây khởi động JVM và chia task. Dữ liệu nhỏ thì phần này lớn hơn phần tính toán thật.
+- **Sao Pandas hết RAM mà Spark không?** Pandas giữ cả bảng và các bản sao trung gian trong RAM. Spark xử lý theo từng partition và có thể ghi tạm ra đĩa.
+- **So sánh có công bằng không?** Cùng file, cùng phép tính, có checksum để so kết quả. Điểm chưa công bằng là ở tác vụ đọc, Spark chỉ đọc cột cần dùng, nhóm đã ghi rõ trong báo cáo.
+- **Sao không chạy Spark LSH ở 16,92 triệu vector?** Mỗi truy vấn là một Spark job quét gần hết dữ liệu, ở 1,41 triệu vector đã mất khoảng 0,8 giây và join theo lô thì tràn bộ nhớ. Lên 16,92 triệu vector sẽ mất vài giây mỗi truy vấn, không còn ý nghĩa so với HNSW.
+- **Thời tiết có đo đúng ở Hàng Xanh không?** Open-Meteo trả về dữ liệu của cả một ô lưới, tâm ô cách ngã tư khoảng 1,15 km. Dùng được để xem xu hướng mưa, không dùng để kết luận chính xác tại ngã tư.
 
 ## Gợi ý phân chia người trình bày
 
 Nếu cả bốn thành viên cùng nói, có thể chia như sau:
 
-- **Trần Hoàng Hôn:** Mở đầu, slide 2 và kết luận ở slide 8.
-- **Nguyễn Duy Khang:** Slide 3–4 và slide 6.
+- **Trần Hoàng Hôn:** Slide 1, slide 2 và slide 8.
+- **Nguyễn Duy Khang:** Slide 3, 4 và slide 6.
 - **Vũ Văn Duy:** Slide 5 và slide 7.
 - **Phạm Thành Trung:** Bổ sung ngắn ở slide 2 hoặc slide 4 về dữ liệu và GIGO.
 
-Chia sẻ thời lượng đều và chuyển người nói tại các câu “Chuyển ý” để bài trình bày liền mạch.
-
-Nếu chỉ một người trình bày, giữ khoảng 1 phút mỗi slide. Slide 5 và 6 có nhiều số nhất, chỉ cần đọc các số trong thẻ bên phải, không cần đọc hết trục biểu đồ.
+Chuyển người nói tại các câu “Chuyển ý” để bài liền mạch. Nếu một người trình bày cả bài, slide 5 và 6 nhiều số nhất, chỉ cần đọc các số trong thẻ bên phải, không cần đọc trục biểu đồ.
