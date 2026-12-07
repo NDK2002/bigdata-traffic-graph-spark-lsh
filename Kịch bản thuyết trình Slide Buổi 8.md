@@ -78,9 +78,9 @@ Dashboard có 4 trang: Tổng quan, GIS và thời tiết, Benchmark và LSH/ANN
 
 ## Slide 8 — 7. Tiến độ, kế hoạch và câu hỏi xin góp ý
 
-“Về tiến độ, phần dữ liệu, làm sạch GIGO, benchmark Pandas – Spark, mẻ đo KNN / LSH / HNSW quy mô lớn, bản đồ GIS và Dashboard đã có kết quả. Chương 3 đã cập nhật các số liệu này.
+“Về tiến độ, nhóm đã xong phần dữ liệu và làm sạch, benchmark Pandas với PySpark, so sánh KNN, LSH và HNSW ở quy mô 16,9 triệu vector, cùng bản đồ GIS và Dashboard.
 
-Tuần 8, nhóm kiểm tra lưới thời gian sau làm sạch, so sánh dữ liệu thô và sạch nếu đủ điều kiện, kiểm thử Dashboard và chốt Chương 3. Tuần 9 là xuất báo cáo, làm slide và quay video, nộp trước 20/12.
+Còn lại hai tuần. Tuần 8 nhóm so sánh dữ liệu thô với dữ liệu sạch và chốt Chương 3. Tuần 9 là báo cáo, slide và video, nộp trước 20/12.
 
 Nhóm xin thầy góp ý hai câu hỏi. Thứ nhất, nhóm chỉ dùng đồ thị Hàng Xanh và thời tiết làm bối cảnh trên bản đồ, không ghép với dữ liệu California để chạy hồi quy. Như vậy đã đạt yêu cầu chưa ạ?
 

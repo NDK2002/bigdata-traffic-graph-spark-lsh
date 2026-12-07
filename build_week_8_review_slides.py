@@ -487,34 +487,34 @@ def build_slides():
     s8 = setup_object_slide(prs, "7. Tiến độ, kế hoạch và câu hỏi xin góp ý")
 
     add_card(
-        s8, 0.85, 1.42, 5.65, 5.30,
-        "ĐÃ HOÀN THÀNH",
+        s8, 0.85, 1.42, 5.65, 2.45,
+        "Đã xong",
         [
-            "1. Hạ tầng & Dữ liệu (PR #1–#4): Nạp METR-LA (7,09M) & PEMS-BAY (16,94M), Data Contract Parquet Snappy, Audit GIGO thô, đồ thị Hàng Xanh & Open-Meteo.",
-            "2. Làm sạch GIGO bằng PySpark (PR #12): 2 bộ Parquet sạch kèm báo cáo JSON.",
-            "3. Thực nghiệm (PR #6–#11): Benchmark Pandas vs. PySpark 1M–16,94M kèm phân tích [D5], Spark Tuning, KNN / LSH / HNSW chính thức ở 6,28M & 16,92M vector, lặp 3 lần.",
-            "4. Sản phẩm trực quan: Bản đồ GIS kiểm chứng 0 FAIL & Dashboard Streamlit 4 trang (PR #10).",
-            "5. Báo cáo: bản Word 52 trang, Chương 3 đã cập nhật số liệu [K7] và GIGO.",
+            "• Dữ liệu và làm sạch GIGO",
+            "• Benchmark Pandas vs. PySpark",
+            "• So sánh KNN / LSH / HNSW ở 16,9M vector",
+            "• Bản đồ GIS và Dashboard",
         ],
-        fill_rgb=BG_GREEN, border_rgb=TEAL, header_rgb=TEAL, header_pt=13.5, body_pt=11.5,
+        fill_rgb=BG_GREEN, border_rgb=TEAL, header_rgb=TEAL, header_pt=17, body_pt=16,
     )
     add_card(
-        s8, 6.80, 1.42, 5.68, 2.72,
-        "KẾ HOẠCH TUẦN 8–9 (hạn nộp 20/12/2026)",
+        s8, 0.85, 4.12, 5.65, 1.75,
+        "Còn lại (nộp trước 20/12)",
         [
-            "• Tuần 8 (09–15/12): Kiểm tra lưới 5 phút sau GIGO theo từng cảm biến; đối chứng Exact KNN / HNSW trên dữ liệu thô và sạch nếu đủ điều kiện; kiểm thử Dashboard; chốt Chương 3.",
-            "• Tuần 9: Xuất Word + PDF (> 40 trang), slide 25–30 trang, video demo 10–15 phút và video thuyết trình đủ 4 thành viên 20–30 phút.",
+            "• Tuần 8: so sánh dữ liệu thô và sạch, chốt Chương 3",
+            "• Tuần 9: báo cáo Word / PDF, slide, 2 video",
         ],
-        fill_rgb=BG_BLUE, border_rgb=BLUE, header_rgb=NAVY, header_pt=13.5, body_pt=11.0,
+        fill_rgb=BG_BLUE, border_rgb=BLUE, header_rgb=NAVY, header_pt=17, body_pt=16,
     )
     add_card(
-        s8, 6.80, 4.30, 5.68, 2.42,
-        "NHÓM XIN THẦY GÓP Ý",
+        s8, 6.80, 1.42, 5.68, 4.45,
+        "Nhóm xin thầy góp ý",
         [
-            "1. Case Study TP.HCM: Nhóm không ghép chéo OLS với California, chỉ trình bày đồ thị Hàng Xanh (20 nút) + thời tiết Open-Meteo làm bối cảnh GIS trên Dashboard. Như vậy đã đạt yêu cầu chưa ạ?",
-            "2. Đối chứng thô / sạch: Sau GIGO vẫn còn khoảng thiếu trên lưới 5 phút. Nhóm dự kiến bỏ các cửa sổ đi qua khoảng thiếu và chỉ so trên các mốc chung, cùng tập truy vấn. Cách này có hợp lý không ạ?",
+            "1. Phần TP.HCM chỉ dùng đồ thị Hàng Xanh và thời tiết làm bối cảnh trên bản đồ, không ghép với dữ liệu California để chạy hồi quy. Như vậy đã đạt yêu cầu chưa ạ?",
+            "",
+            "2. Sau khi làm sạch vẫn còn khoảng thiếu trên lưới 5 phút. Nhóm định bỏ các cửa sổ đi qua khoảng thiếu và chỉ so thô / sạch trên cùng tập truy vấn. Cách này có hợp lý không ạ?",
         ],
-        fill_rgb=BG_AMBER, border_rgb=AMBER, header_rgb=AMBER, header_pt=13.5, body_pt=11.0,
+        fill_rgb=BG_AMBER, border_rgb=AMBER, header_rgb=AMBER, header_pt=17, body_pt=16,
     )
 
     prs.save(str(OUT_PPTX))
