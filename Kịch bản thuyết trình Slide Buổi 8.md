@@ -1,15 +1,15 @@
-# Kịch bản thuyết trình báo cáo tiến độ Buổi 8
+# Kịch bản thuyết trình đồ án
 
 **Nhóm 11 — Phân tích Dữ liệu lớn**<br>
 **Thời lượng dự kiến:** 7–8 phút (khoảng 1 phút mỗi slide)
 
-> Kịch bản cập nhật ngày 07/12, khớp với bộ slide sau khi có dữ liệu GIGO sạch và mẻ đo KNN / LSH / HNSW chính thức Tuần 7. Phần còn đang làm là đối chứng dữ liệu thô / sạch.
+> Kịch bản khớp với bộ slide 8 trang của nhóm.
 > Mỗi slide có khung **Thuật ngữ trên slide này** ngay dưới lời nói, để liếc khi cần giải thích. Không cần đọc to.
 > Nếu một người trình bày cả bài thì đổi "nhóm" ở câu mở đầu thành "em xin thay mặt nhóm".
 
 ## Slide 1 — Trang bìa
 
-“Kính chào thầy Tân và các bạn. Nhóm 11 xin báo cáo tiến độ đồ án: xây dựng pipeline xử lý dữ liệu lớn giao thông bằng Apache Spark, và thử các phương pháp tìm dữ liệu tương tự như LSH và ANN, tức là tìm các đoạn giao thông trong quá khứ giống với đoạn đang xét.
+“Kính chào thầy Tân và các bạn. Nhóm 11 xin trình bày đồ án: xây dựng pipeline xử lý dữ liệu lớn giao thông bằng Apache Spark, và thử các phương pháp tìm dữ liệu tương tự như LSH và ANN, tức là tìm các đoạn giao thông trong quá khứ giống với đoạn đang xét.
 
 Dữ liệu chính là hai bộ METR-LA và PEMS-BAY của Mỹ. Ngoài ra nhóm có một phần minh họa ở khu vực Hàng Xanh, TP.HCM. Hôm nay nhóm sẽ trình bày dữ liệu, pipeline, các kết quả đã có, và hai câu hỏi mong được thầy góp ý.”
 
@@ -25,7 +25,7 @@ Dòng thứ ba là đồ thị đường quanh ngã tư Hàng Xanh, lấy từ O
 
 Dòng cuối là thời tiết 90 ngày ở Hàng Xanh, lấy từ Open-Meteo theo từng giờ, gồm mưa, nhiệt độ, độ ẩm và gió.
 
-Nhóm lưu ý: tốc độ xe là ở California, còn thời tiết là ở TP.HCM. Theo góp ý của thầy buổi 16/11, vì chưa có tốc độ xe ở Hàng Xanh cùng thời gian, nhóm không ghép hai nguồn này để chạy hồi quy hay kết luận mưa gây kẹt xe.”
+Nhóm lưu ý: tốc độ xe là ở California, còn thời tiết là ở TP.HCM. Theo góp ý của thầy, vì chưa có tốc độ xe ở Hàng Xanh cùng thời gian, nhóm không ghép hai nguồn này để chạy hồi quy hay kết luận mưa gây kẹt xe.”
 
 > **Thuật ngữ trên slide này**
 >
@@ -74,7 +74,7 @@ Tầng ba là phần thực nghiệm và trực quan: so sánh Pandas với PySp
 
 “Ở dữ liệu thô, METR-LA có khoảng 8,11% giá trị 0. Sau khi làm sạch, nhóm nội suy được hơn 24 nghìn điểm, còn khoảng 551 nghìn dòng không khôi phục được thì loại, còn lại 6,54 triệu dòng. PEMS-BAY gần như sạch, chỉ nội suy 868 điểm và loại 521 dòng.
 
-Vì có dòng bị loại nên nhóm chưa dám khẳng định lưới 5 phút vẫn liên tục. Tuần 8 nhóm sẽ kiểm tra lại theo từng cảm biến.
+Vì có dòng bị loại nên nhóm chưa dám khẳng định lưới 5 phút vẫn liên tục, cần kiểm tra lại theo từng cảm biến trước khi tạo cửa sổ.
 
 Về Spark, nhóm thay `toPandas()` bằng Parquet trung gian khi xuất vector. Nhờ vậy PEMS-BAY 16,92 triệu vector xuất xong trong khoảng 51 giây, dùng khoảng 3,9 GB.”
 
@@ -118,7 +118,7 @@ Vậy kết luận không phải là Spark luôn nhanh hơn. Trên một máy, S
 
 ## Slide 6 — 5. So sánh Exact KNN, Spark LSH và FAISS HNSW
 
-“Bài toán ở slide này là: đầu vào là tốc độ 60 phút gần nhất của một cảm biến, tức 12 giá trị. Đầu ra là 10 đoạn 60 phút trong quá khứ giống nó nhất, đó là chữ k = 10 trong khung "Mẻ đo Tuần 7" phía dưới.
+“Bài toán ở slide này là: đầu vào là tốc độ 60 phút gần nhất của một cảm biến, tức 12 giá trị. Đầu ra là 10 đoạn 60 phút trong quá khứ giống nó nhất, đó là chữ k = 10 trong khung "Thiết lập" phía dưới.
 
 Mỗi cảm biến cho một cửa sổ ở mọi mốc 5 phút, nên kho có 6,28 triệu vector ở METR-LA và 16,92 triệu vector ở PEMS-BAY. Nhóm lấy 200 cửa sổ làm truy vấn, dùng Exact KNN tìm 10 đáp án đúng, rồi đo hai cách còn lại tìm đúng được bao nhiêu, gọi là Recall@10, và mất bao lâu. Mỗi cấu hình chạy 3 lần lấy trung vị.
 
@@ -170,13 +170,13 @@ Dashboard có 4 trang: Tổng quan, GIS và thời tiết, Benchmark và LSH/ANN
 > - **Bán kính 1 km:** vùng nhóm lấy đồ thị quanh ngã tư Hàng Xanh. HX_20 nằm hơi ngoài vùng này.
 > - **Folium:** thư viện Python vẽ bản đồ tương tác, dùng cho các bản đồ trên Dashboard.
 
-**Chuyển ý:** “Cuối cùng là tiến độ và hai câu hỏi xin thầy góp ý.”
+**Chuyển ý:** “Cuối cùng là các kết quả chính và hai câu hỏi xin thầy góp ý.”
 
-## Slide 8 — 7. Tiến độ, kế hoạch và câu hỏi xin góp ý
+## Slide 8 — 7. Kết quả chính và câu hỏi xin góp ý
 
-“Về tiến độ, nhóm đã xong phần dữ liệu và làm sạch, benchmark Pandas với PySpark, so sánh KNN, LSH và HNSW ở quy mô 16,9 triệu vector, cùng bản đồ GIS và Dashboard.
+“Tóm lại, nhóm rút ra bốn ý. Thứ nhất, Spark không nhanh hơn Pandas ở dữ liệu nhỏ, lợi thế của Spark là vẫn chạy được khi dữ liệu vượt RAM. Thứ hai, FAISS HNSW nhanh hơn Exact KNN hơn trăm lần mà vẫn giữ Recall@10 từ 0,97 trở lên ở 6 đến 17 triệu vector. Thứ ba, Spark LSH không lọc được loại dữ liệu 12 chiều này nên không hợp ở quy mô triệu vector. Thứ tư, phần TP.HCM chỉ dùng làm bối cảnh trên bản đồ.
 
-Còn lại hai tuần. Tuần 8 nhóm so sánh dữ liệu thô với dữ liệu sạch và chốt Chương 3. Tuần 9 là báo cáo, slide và video, nộp trước 20/12.
+Hướng làm tiếp là so sánh kết quả tìm kiếm trên dữ liệu thô và dữ liệu đã làm sạch.
 
 Nhóm xin thầy góp ý hai câu hỏi. Thứ nhất, nhóm chỉ dùng đồ thị Hàng Xanh và thời tiết làm bối cảnh trên bản đồ, không ghép với dữ liệu California để chạy hồi quy. Như vậy đã đạt yêu cầu chưa ạ?
 

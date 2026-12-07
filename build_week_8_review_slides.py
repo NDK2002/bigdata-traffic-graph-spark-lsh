@@ -79,7 +79,7 @@ def setup_object_slide(prs: Presentation, title_text: str):
                 tf.clear()
                 p = tf.paragraphs[0]
                 r = p.add_run()
-                r.text = "Trường Đại học Công nghệ Thông tin, ĐHQG-HCM | Nhóm 11 – Báo cáo Tiến độ Buổi 8"
+                r.text = "Trường Đại học Công nghệ Thông tin, ĐHQG-HCM | Nhóm 11 – Đồ án Phân tích dữ liệu lớn"
                 r.font.size = Pt(10)
     return slide
 
@@ -272,7 +272,7 @@ def build_slides():
             if idx == 1:
                 sh.text_frame.clear()
                 r = sh.text_frame.paragraphs[0].add_run()
-                r.text = "BÁO CÁO TIẾN ĐỘ ĐỒ ÁN — BUỔI 8 (07/12/2026)"
+                r.text = "ĐỒ ÁN MÔN PHÂN TÍCH DỮ LIỆU LỚN"
                 r.font.size = Pt(24)
                 r.font.bold = True
             elif idx == 2:
@@ -348,7 +348,7 @@ def build_slides():
         5.82,
         11.63,
         0.92,
-        "Lưu ý: dữ liệu tốc độ xe (METR-LA, PEMS-BAY) là của Mỹ. Phần TP.HCM chỉ có bản đồ đường và thời tiết, chưa có tốc độ xe. Vì vậy, theo góp ý của thầy ngày 16/11, nhóm không ghép thời tiết TP.HCM với tốc độ xe ở California để chạy hồi quy.",
+        "Lưu ý: dữ liệu tốc độ xe (METR-LA, PEMS-BAY) là của Mỹ. Phần TP.HCM chỉ có bản đồ đường và thời tiết, chưa có tốc độ xe. Vì vậy, theo góp ý của thầy, nhóm không ghép thời tiết TP.HCM với tốc độ xe ở California để chạy hồi quy.",
         BG_AMBER,
         AMBER,
         AMBER,
@@ -415,7 +415,7 @@ def build_slides():
         [
             "• METR-LA: 575.302 ô 0.0 (8,11%) mất tín hiệu → nội suy 24.254 điểm, loại 551.048 dòng chưa khôi phục được, còn 6,54M dòng.",
             "• PEMS-BAY: sạch 99,99% → nội suy 868 điểm, loại 521 dòng, còn 16,94M dòng.",
-            "• Còn phải kiểm tra lưới 5 phút theo cảm biến trước khi tạo cửa sổ (Tuần 8).",
+            "• Vì có dòng bị loại, cần kiểm tra lưới 5 phút theo từng cảm biến trước khi tạo cửa sổ.",
         ],
         fill_rgb=BG_LIGHT, border_rgb=SLATE_200, header_rgb=NAVY, header_pt=12.5, body_pt=10.8,
     )
@@ -423,7 +423,7 @@ def build_slides():
         s4, 8.55, 4.02, 3.95, 2.72,
         "Máy chạy thực nghiệm",
         [
-            "• Máy ảo Linux 6 vCPU, RAM nâng từ 7,75 GiB lên 16 GB (dùng được 15 GiB).",
+            "• Máy ảo Linux 6 vCPU, 16 GB RAM (dùng được 15 GiB).",
             "• Ở 16,94M dòng, cấu hình tinh chỉnh (48 partitions + AQE + Kryo) nhanh hơn cấu hình gốc 1,18–1,33 lần và giảm 31–40% RAM.",
             "• HNSW 16,92M vector đo được đỉnh RAM 10.481 MiB, vừa máy 15 GiB.",
         ],
@@ -473,7 +473,7 @@ def build_slides():
         4.95,
         7.65,
         0.80,
-        "Mẻ đo Tuần 7: stride=1 (METR-LA 6,28M, PEMS-BAY 16,92M vector), k=10, 200 truy vấn, lặp 3 lần lấy trung vị. Ground truth float64 + refine_fp64 để tránh sai số float32.",
+        "Thiết lập: stride=1 (METR-LA 6,28M, PEMS-BAY 16,92M vector), k=10, 200 truy vấn, lặp 3 lần lấy trung vị. Ground truth float64 + refine_fp64 để tránh sai số float32.",
         BG_LIGHT,
         SLATE_200,
         SLATE_900,
@@ -556,27 +556,26 @@ def build_slides():
     # =========================================================================
     # SLIDE 8: TIẾN ĐỘ HIỆN TẠI, VIỆC CÒN LẠI & XIN Ý KIẾN THẦY TÂN
     # =========================================================================
-    s8 = setup_object_slide(prs, "7. Tiến độ, kế hoạch và câu hỏi xin góp ý")
+    s8 = setup_object_slide(prs, "7. Kết quả chính và câu hỏi xin góp ý")
 
     add_card(
-        s8, 0.85, 1.42, 5.65, 2.45,
-        "Đã xong",
+        s8, 0.85, 1.42, 5.65, 3.35,
+        "Kết quả chính",
         [
-            "• Dữ liệu và làm sạch GIGO",
-            "• Benchmark Pandas vs. PySpark",
-            "• So sánh KNN / LSH / HNSW ở 16,9M vector",
-            "• Bản đồ GIS và Dashboard",
+            "• Spark không nhanh hơn Pandas ở dữ liệu nhỏ. Lợi thế là vẫn chạy được khi dữ liệu vượt RAM.",
+            "• FAISS HNSW nhanh hơn Exact KNN 113–158 lần, Recall@10 ≥ 0,97 ở 6–17 triệu vector.",
+            "• Spark LSH không lọc được dữ liệu 12 chiều này, nên không hợp ở quy mô triệu vector.",
+            "• Phần TP.HCM chỉ dùng làm bối cảnh trên bản đồ.",
         ],
-        fill_rgb=BG_GREEN, border_rgb=TEAL, header_rgb=TEAL, header_pt=17, body_pt=16,
+        fill_rgb=BG_GREEN, border_rgb=TEAL, header_rgb=TEAL, header_pt=17, body_pt=15,
     )
     add_card(
-        s8, 0.85, 4.12, 5.65, 1.75,
-        "Còn lại (nộp trước 20/12)",
+        s8, 0.85, 4.97, 5.65, 1.75,
+        "Hướng làm tiếp",
         [
-            "• Tuần 8: so sánh dữ liệu thô và sạch, chốt Chương 3",
-            "• Tuần 9: báo cáo Word / PDF, slide, 2 video",
+            "• So sánh kết quả tìm kiếm trên dữ liệu thô và dữ liệu đã làm sạch.",
         ],
-        fill_rgb=BG_BLUE, border_rgb=BLUE, header_rgb=NAVY, header_pt=17, body_pt=16,
+        fill_rgb=BG_BLUE, border_rgb=BLUE, header_rgb=NAVY, header_pt=17, body_pt=15,
     )
     add_card(
         s8, 6.80, 1.42, 5.68, 4.45,
