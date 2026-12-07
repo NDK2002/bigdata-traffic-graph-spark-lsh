@@ -9,7 +9,7 @@
 
 ## Slide 1 — Trang bìa
 
-“Kính chào thầy Tân và các bạn. Nhóm 11 xin báo cáo tiến độ đồ án: xây dựng pipeline xử lý dữ liệu lớn giao thông bằng Apache Spark, và thử các phương pháp tìm dữ liệu tương tự như LSH và ANN.
+“Kính chào thầy Tân và các bạn. Nhóm 11 xin báo cáo tiến độ đồ án: xây dựng pipeline xử lý dữ liệu lớn giao thông bằng Apache Spark, và thử các phương pháp tìm dữ liệu tương tự như LSH và ANN, tức là tìm các đoạn giao thông trong quá khứ giống với đoạn đang xét.
 
 Dữ liệu chính là hai bộ METR-LA và PEMS-BAY của Mỹ. Ngoài ra nhóm có một phần minh họa ở khu vực Hàng Xanh, TP.HCM. Hôm nay nhóm sẽ trình bày dữ liệu, pipeline, các kết quả đã có, và hai câu hỏi mong được thầy góp ý.”
 
@@ -76,7 +76,7 @@ Tầng ba là phần thực nghiệm và trực quan: so sánh Pandas với PySp
 
 Vì có dòng bị loại nên nhóm chưa dám khẳng định lưới 5 phút vẫn liên tục. Tuần 8 nhóm sẽ kiểm tra lại theo từng cảm biến.
 
-Về Spark, nhóm thay `toPandas()` bằng Parquet trung gian khi xuất vector. Nhờ vậy PEMS-BAY 16,92 triệu vector xuất xong trong khoảng 51 giây, dùng khoảng 3,9 GB. Cấu hình tinh chỉnh cũng nhanh hơn cấu hình gốc khoảng 1,2 đến 1,3 lần và dùng ít RAM hơn.”
+Về Spark, nhóm thay `toPandas()` bằng Parquet trung gian khi xuất vector. Nhờ vậy PEMS-BAY 16,92 triệu vector xuất xong trong khoảng 51 giây, dùng khoảng 3,9 GB.”
 
 > **Thuật ngữ trên slide này**
 >
@@ -97,9 +97,9 @@ Về Spark, nhóm thay `toPandas()` bằng Parquet trung gian khi xuất vector.
 
 “Nhóm đo ba tác vụ: đọc dữ liệu, GroupBy theo cảm biến và giờ, và trung bình trượt 60 phút, ở bốn mốc từ 1 triệu đến gần 17 triệu dòng. Mỗi tác vụ chạy 5 lần lấy trung vị, RAM giới hạn ở 3,2 GB.
 
-Ở 1 triệu dòng, Pandas nhanh hơn 1,8 đến 8,5 lần, vì Spark tốn thời gian khởi động JVM và lập kế hoạch truy vấn.
+Hình bên trái là speedup của từng tác vụ, nằm trên đường gạch "ngang nhau" là PySpark nhanh hơn. Ở 1 triệu dòng, cả ba đường đều nằm dưới, Pandas nhanh hơn 1,8 đến 8,5 lần, vì Spark tốn thời gian khởi động JVM và lập kế hoạch truy vấn.
 
-Ở 10 triệu dòng, PySpark nhanh hơn ở GroupBy khoảng 1,4 lần, còn trung bình trượt thì gần ngang nhau. Ở gần 17 triệu dòng, Pandas không chạy xong trung bình trượt vì vượt giới hạn RAM, còn PySpark chạy xong trong khoảng 4,2 giây.
+Ở 10 triệu dòng, PySpark nhanh hơn ở GroupBy khoảng 1,4 lần, còn trung bình trượt thì gần ngang nhau. Hình bên phải là RAM của trung bình trượt. Ở gần 17 triệu dòng, Pandas vượt đường giới hạn 3.200 MB và bị dừng, là dấu ✕ trên hình, còn PySpark chạy xong trong khoảng 4,2 giây.
 
 Vậy kết luận không phải là Spark luôn nhanh hơn. Trên một máy, Spark chỉ nhanh hơn khoảng 1,3 đến 1,7 lần. Lợi thế chính là vẫn chạy được khi dữ liệu lớn hơn RAM mà Pandas cần.”
 
@@ -118,9 +118,13 @@ Vậy kết luận không phải là Spark luôn nhanh hơn. Trên một máy, S
 
 ## Slide 6 — 5. So sánh Exact KNN, Spark LSH và FAISS HNSW
 
-“Đây là kết quả chính thức Tuần 7. Mỗi vector là một cửa sổ 60 phút của một cảm biến, nên METR-LA có 6,28 triệu vector và PEMS-BAY có 16,92 triệu vector. Mỗi cấu hình chạy 3 lần lấy trung vị.
+“Bài toán ở slide này là: đầu vào là tốc độ 60 phút gần nhất của một cảm biến, tức 12 giá trị. Đầu ra là 10 đoạn 60 phút trong quá khứ giống nó nhất, đó là chữ k = 10 trong khung "Mẻ đo Tuần 7" phía dưới.
 
-FAISS HNSW nhanh hơn Exact KNN rất nhiều. Ở METR-LA, mỗi truy vấn mất khoảng 0,2 mili giây, nhanh hơn 113 lần, Recall@10 gần 0,997. Ở PEMS-BAY 16,92 triệu vector, mất khoảng 0,5 mili giây, nhanh hơn 158 lần, Recall@10 là 0,974. Tăng efSearch lên 128 thì recall lên 0,992.
+Mỗi cảm biến cho một cửa sổ ở mọi mốc 5 phút, nên kho có 6,28 triệu vector ở METR-LA và 16,92 triệu vector ở PEMS-BAY. Nhóm lấy 200 cửa sổ làm truy vấn, dùng Exact KNN tìm 10 đáp án đúng, rồi đo hai cách còn lại tìm đúng được bao nhiêu, gọi là Recall@10, và mất bao lâu. Mỗi cấu hình chạy 3 lần lấy trung vị.
+
+Trên hình, trục ngang là độ trễ, trục dọc là Recall@10, càng lên góc trên bên trái càng tốt. Ngôi sao đỏ là Exact KNN, đúng tuyệt đối nhưng nằm xa bên phải vì chậm. Các đường là FAISS HNSW, con số ghi cạnh mỗi điểm là giá trị efSearch.
+
+Theo thẻ bên phải, ở METR-LA, mỗi truy vấn mất khoảng 0,2 mili giây, nhanh hơn 113 lần, Recall@10 gần 0,997. Ở PEMS-BAY 16,92 triệu vector, mất khoảng 0,5 mili giây, nhanh hơn 158 lần, Recall@10 là 0,974. Tăng efSearch lên 128 thì recall lên 0,992.
 
 Với Spark LSH, nhóm đã thử nhiều tham số nhưng không có cấu hình nào vừa bỏ được hơn nửa dữ liệu vừa giữ recall từ 0,9 trở lên. Mỗi truy vấn lại mất khoảng 770 mili giây, nên LSH chỉ đo ở quy mô nhỏ hơn. Nhóm ghi rõ đây là giới hạn.”
 
@@ -182,10 +186,10 @@ Nhóm xin cảm ơn thầy và các bạn đã lắng nghe.”
 
 ## Nếu thầy hỏi thêm
 
-- **Đầu vào và đầu ra của đề tài là gì?** Đầu vào là chuỗi tốc độ 60 phút gần nhất của một cảm biến, gồm 12 giá trị 5 phút. Đầu ra là 10 đoạn giao thông trong quá khứ giống nó nhất, tìm trong kho hàng triệu cửa sổ. Nhóm so sánh ba cách tìm về độ chính xác và tốc độ, và dùng Spark để xử lý khối dữ liệu đó.
-- **Nhóm dùng mô hình gì?** Nhóm không làm dự báo nên không huấn luyện mô hình như LSTM hay DCRNN. Đồ án so sánh ba thuật toán tìm láng giềng gần nhất là Exact KNN, Spark LSH và FAISS HNSW, đánh giá bằng Recall@10 và độ trễ truy vấn. DCRNN chỉ là nguồn của bộ dữ liệu và cách dựng ma trận kề.
+- **Đầu vào và đầu ra của đề tài là gì?** (chỉ vào slide 6) Đầu vào là chuỗi tốc độ 60 phút gần nhất của một cảm biến, gồm 12 giá trị 5 phút. Đầu ra là 10 đoạn giao thông trong quá khứ giống nó nhất, tìm trong kho hàng triệu cửa sổ. Nhóm so sánh ba cách tìm về độ chính xác và tốc độ, và dùng Spark để xử lý khối dữ liệu đó.
+- **Nhóm dùng mô hình gì?** (chỉ vào tiêu đề slide 6) Nhóm không làm dự báo nên không huấn luyện mô hình như LSTM hay DCRNN. Đồ án so sánh ba thuật toán tìm láng giềng gần nhất là Exact KNN, Spark LSH và FAISS HNSW, đánh giá bằng Recall@10 và độ trễ truy vấn. DCRNN chỉ là nguồn của bộ dữ liệu (cột "Tải từ đâu" ở slide 2) và cách dựng ma trận kề.
 - **Tìm được 10 đoạn giống nhau thì dùng làm gì?** Đó là các "kịch bản" trong quá khứ có diễn biến giống hiện tại. Dùng để tra cứu mẫu ùn tắc tương tự, hoặc sau này làm cơ sở dự báo theo kiểu láng giềng. Đồ án dừng ở bước tìm kiếm.
-- **Đánh giá đúng sai bằng cách nào?** Lấy ngẫu nhiên 200 cửa sổ làm truy vấn và bỏ khỏi kho. Exact KNN cho 10 đáp án đúng. Recall@10 của LSH và HNSW là tỷ lệ trùng với 10 đáp án đó.
+- **Đánh giá đúng sai bằng cách nào?** (khung thiết lập slide 6: k = 10, 200 truy vấn) Lấy ngẫu nhiên 200 cửa sổ làm truy vấn và bỏ khỏi kho. Exact KNN cho 10 đáp án đúng. Recall@10 của LSH và HNSW là tỷ lệ trùng với 10 đáp án đó.
 - **Sao 1 triệu dòng Pandas lại nhanh hơn?** Spark mất vài giây khởi động JVM và chia task. Dữ liệu nhỏ thì phần này lớn hơn phần tính toán thật.
 - **Sao Pandas hết RAM mà Spark không?** Pandas giữ cả bảng và các bản sao trung gian trong RAM. Spark xử lý theo từng partition và có thể ghi tạm ra đĩa.
 - **So sánh có công bằng không?** Cùng file, cùng phép tính, có checksum để so kết quả. Điểm chưa công bằng là ở tác vụ đọc, Spark chỉ đọc cột cần dùng, nhóm đã ghi rõ trong báo cáo.
