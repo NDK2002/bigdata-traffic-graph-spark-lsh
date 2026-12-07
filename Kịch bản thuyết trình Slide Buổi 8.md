@@ -88,6 +88,62 @@ Thứ hai, sau khi làm sạch vẫn còn khoảng thiếu trên lưới 5 phút
 
 Nhóm xin cảm ơn thầy và các bạn đã lắng nghe.”
 
+## Giải thích nhanh các thuật ngữ
+
+Phần này để người trình bày nắm nghĩa trước khi nói, hoặc giải thích thêm khi thầy hỏi. Không cần đọc trên lớp.
+
+**Slide 1–2: dữ liệu**
+
+- **METR-LA, PEMS-BAY:** hai bộ dữ liệu chuẩn về tốc độ xe trên đường cao tốc ở Los Angeles và vùng vịnh San Francisco. Cảm biến gắn dưới mặt đường ghi tốc độ trung bình mỗi 5 phút.
+- **Pipeline:** chuỗi các bước xử lý nối tiếp nhau: tải dữ liệu, chuyển định dạng, làm sạch, phân tích, hiển thị.
+- **OpenStreetMap, OSMnx:** OpenStreetMap là bản đồ mở do cộng đồng đóng góp. OSMnx là thư viện Python lấy mạng lưới đường từ đó thành đồ thị.
+- **Open-Meteo:** dịch vụ miễn phí cung cấp dữ liệu thời tiết lịch sử theo giờ cho một tọa độ.
+- **Hồi quy OLS:** phương pháp tìm đường thẳng khớp dữ liệu nhất, dùng để đo một biến (ví dụ lượng mưa) ảnh hưởng tới biến khác (ví dụ tốc độ xe) thế nào. Chỉ có nghĩa khi hai biến đo cùng nơi, cùng lúc.
+
+**Slide 3–4: lưu trữ và làm sạch**
+
+- **Parquet:** định dạng file lưu theo cột. Đọc nhanh hơn CSV vì chỉ cần đọc cột cần dùng, và nén tốt hơn nhiều.
+- **Phân vùng theo tháng (partition):** chia dữ liệu thành nhiều thư mục con, mỗi tháng một thư mục. Khi chỉ cần một tháng thì Spark không phải đọc cả bộ.
+- **Snappy:** kiểu nén nhanh, giảm dung lượng file mà vẫn giải nén nhanh.
+- **GIGO (Garbage In, Garbage Out):** dữ liệu vào sai thì kết quả ra cũng sai. Vì vậy phải kiểm tra và làm sạch trước khi phân tích.
+- **Nội suy:** ước lượng giá trị bị thiếu từ các giá trị ngay trước và sau nó. Nhóm chỉ nội suy khoảng mất ngắn, khoảng dài thì loại.
+- **IQR:** cách tìm giá trị bất thường dựa trên khoảng giữa phần tư thứ nhất và thứ ba của dữ liệu. Nhóm chỉ đánh cờ, không xóa, vì tốc độ thấp có thể là kẹt xe thật.
+- **Apache Spark, PySpark:** Spark là hệ thống xử lý dữ liệu lớn, chia dữ liệu thành nhiều phần (partition) và xử lý song song. PySpark là cách dùng Spark bằng Python.
+- **JVM:** máy ảo Java. Spark chạy trên JVM nên mỗi lần chạy phải khởi động nó trước, mất vài giây.
+- **AQE, Kryo:** AQE cho Spark tự chỉnh số partition khi đang chạy. Kryo là cách đóng gói dữ liệu gọn và nhanh hơn mặc định.
+- **toPandas():** lệnh gom toàn bộ dữ liệu Spark về một bảng Pandas trong RAM. Với hàng chục triệu dòng thì rất tốn RAM, nên nhóm thay bằng ghi ra Parquet rồi đọc lại.
+
+**Slide 5: benchmark**
+
+- **Pandas:** thư viện Python xử lý bảng dữ liệu trên một máy, toàn bộ dữ liệu phải nằm trong RAM.
+- **Benchmark:** chạy cùng một việc bằng nhiều công cụ rồi đo thời gian và RAM để so sánh.
+- **GroupBy:** gom các dòng theo nhóm rồi tính toán, ví dụ tốc độ trung bình theo từng cảm biến và từng giờ.
+- **Rolling mean 60 phút (trung bình trượt):** với mỗi thời điểm, lấy trung bình 12 giá trị 5 phút gần nhất của cùng cảm biến.
+- **Trung vị:** giá trị nằm giữa khi xếp các lần đo theo thứ tự. Ít bị ảnh hưởng bởi một lần chạy bất thường hơn giá trị trung bình.
+- **Speedup:** thời gian Pandas chia thời gian PySpark. Lớn hơn 1 là PySpark nhanh hơn.
+
+**Slide 6: tìm kiếm tương tự**
+
+- **Vector cửa sổ 60 phút:** 12 giá trị tốc độ liên tiếp của một cảm biến, xem như một điểm trong không gian 12 chiều. Hai cửa sổ giống nhau là hai điểm nằm gần nhau.
+- **Stride:** bước dịch cửa sổ. Stride 1 là dịch 5 phút, tạo nhiều cửa sổ chồng nhau. Stride 12 là dịch 60 phút, các cửa sổ không chồng nhau.
+- **Exact KNN:** tìm đúng k điểm gần nhất bằng cách so với tất cả các điểm. Chính xác nhưng chậm khi dữ liệu lớn, nhóm dùng làm đáp án chuẩn.
+- **ANN (Approximate Nearest Neighbor):** tìm láng giềng gần đúng, chấp nhận sai một ít để nhanh hơn nhiều.
+- **LSH (Locality-Sensitive Hashing):** băm các vector sao cho vector gần nhau dễ rơi vào cùng một "xô", rồi chỉ so trong xô đó. Spark có sẵn bản BRP-LSH.
+- **bucketLength, số bảng băm (L):** bucketLength là độ rộng mỗi xô. L là số lần băm độc lập. L lớn thì ít bỏ sót hơn nhưng chậm hơn.
+- **FAISS:** thư viện của Meta để tìm kiếm vector nhanh.
+- **HNSW:** cách tổ chức các vector thành đồ thị nhiều tầng, mỗi điểm nối với các điểm gần nó. Khi tìm thì đi theo cạnh từ tầng trên xuống, nên chỉ phải so với rất ít điểm.
+- **M, efSearch, efConstruction:** M là số cạnh mỗi điểm. efSearch là số ứng viên giữ lại khi tìm, lớn thì chính xác hơn nhưng chậm hơn. efConstruction là số ứng viên khi dựng đồ thị.
+- **Recall@10:** trong 10 kết quả trả về, bao nhiêu phần trăm nằm trong 10 kết quả đúng của Exact KNN. 0,974 nghĩa là trung bình đúng khoảng 9,7 trên 10.
+- **Ground truth float64:** tính đáp án chuẩn bằng số thực độ chính xác cao, tránh sai số làm tròn của float32 khi các vector rất gần nhau.
+
+**Slide 7: Hàng Xanh và Dashboard**
+
+- **GIS:** hệ thống thông tin địa lý, làm việc với dữ liệu gắn tọa độ trên bản đồ.
+- **Đồ thị có hướng:** nút là giao lộ, cạnh là đoạn đường có chiều đi. Đường hai chiều được tính là hai cạnh ngược nhau.
+- **Ma trận kề Gaussian:** bảng cho biết mỗi cặp nút "gần" nhau tới đâu. Giá trị tính từ khoảng cách, càng xa càng nhỏ, độ rộng điều chỉnh bằng σ (ở đây 626,83 m). Cặp quá xa thì gán 0.
+- **Streamlit:** thư viện Python để làm trang web xem dữ liệu nhanh, không cần viết HTML.
+- **Dashboard:** trang tổng hợp biểu đồ, bảng và bản đồ để xem kết quả ở một chỗ.
+
 ## Nếu thầy hỏi thêm
 
 - **Sao 1 triệu dòng Pandas lại nhanh hơn?** Spark mất vài giây khởi động JVM và chia task. Dữ liệu nhỏ thì phần này lớn hơn phần tính toán thật.
