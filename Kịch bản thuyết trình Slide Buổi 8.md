@@ -17,18 +17,32 @@ Dữ liệu chính là hai bộ METR-LA và PEMS-BAY của Mỹ. Ngoài ra nhóm
 
 ## Slide 2 — 1. Đề tài và 4 nguồn dữ liệu
 
-“Đồ án có bốn nguồn dữ liệu. METR-LA và PEMS-BAY là tốc độ xe đo bằng cảm biến ở Mỹ, khoảng 7,1 triệu và 16,9 triệu giá trị. Đây là dữ liệu chính để kiểm tra chất lượng, chạy benchmark và thử tìm kiếm tương tự.
+“Đồ án có bốn nguồn dữ liệu, mỗi dòng trong bảng là một nguồn.
 
-Phần Hàng Xanh lấy từ OpenStreetMap, gồm 20 nút và 37 cạnh có hướng. Nhóm lấy thêm thời tiết 90 ngày ở Hàng Xanh từ Open-Meteo để làm bối cảnh trên Dashboard.
+Hai dòng đầu là METR-LA và PEMS-BAY, tốc độ xe trên đường cao tốc ở Los Angeles và vùng vịnh San Francisco. Hai bộ này được công bố cùng mô hình DCRNN năm 2018 và nhóm tải từ Zenodo. Cảm biến ghi tốc độ mỗi 5 phút, nên METR-LA có 207 cảm biến nhân 34.272 mốc, khoảng 7,1 triệu dòng. PEMS-BAY có 325 cảm biến, khoảng 16,9 triệu dòng. Sau khi chuyển từ CSV sang Parquet, dung lượng giảm 3 đến 7 lần. Đây là dữ liệu chính để làm sạch, chạy benchmark và tìm kiếm tương tự.
 
-Ở đây nhóm lưu ý: tốc độ xe là ở California, còn thời tiết là ở TP.HCM. Theo góp ý của thầy buổi 16/11, vì chưa có tốc độ xe ở Hàng Xanh cùng thời gian, nhóm không ghép hai nguồn này để chạy hồi quy hay kết luận mưa gây kẹt xe.”
+Dòng thứ ba là đồ thị đường quanh ngã tư Hàng Xanh, lấy từ OpenStreetMap bằng thư viện OSMnx: 20 nút giao và 37 cạnh có hướng, tổng khoảng 12,7 km. Từ khoảng cách giữa các nút, nhóm tính ma trận kề Gaussian để biết nút nào gần nút nào.
+
+Dòng cuối là thời tiết 90 ngày ở Hàng Xanh, lấy từ Open-Meteo theo từng giờ, gồm mưa, nhiệt độ, độ ẩm và gió.
+
+Nhóm lưu ý: tốc độ xe là ở California, còn thời tiết là ở TP.HCM. Theo góp ý của thầy buổi 16/11, vì chưa có tốc độ xe ở Hàng Xanh cùng thời gian, nhóm không ghép hai nguồn này để chạy hồi quy hay kết luận mưa gây kẹt xe.”
 
 > **Thuật ngữ trên slide này**
 >
-> - **METR-LA, PEMS-BAY:** hai bộ dữ liệu chuẩn về tốc độ xe trên đường cao tốc ở Los Angeles và vùng vịnh San Francisco. Cảm biến gắn dưới mặt đường ghi tốc độ trung bình mỗi 5 phút.
+> - **METR-LA, PEMS-BAY:** hai bộ dữ liệu chuẩn về tốc độ xe trên đường cao tốc. METR-LA đo 4 tháng năm 2012 ở Los Angeles. PEMS-BAY đo 6 tháng năm 2017 ở vùng vịnh San Francisco. Cảm biến gắn dưới mặt đường ghi tốc độ trung bình mỗi 5 phút.
+> - **DCRNN:** mô hình học sâu dự báo giao thông trên đồ thị (Li và cộng sự, 2018). Bài báo này công bố kèm hai bộ dữ liệu trên nên chúng thành bộ chuẩn để so sánh.
+> - **Zenodo:** kho lưu trữ dữ liệu nghiên cứu mở. "Record 5146275" là mã của bản lưu hai bộ dữ liệu.
+> - **Mốc (5 phút) và dòng:** mỗi cảm biến có một giá trị ở mỗi mốc 5 phút. Số dòng = số cảm biến × số mốc, ví dụ 207 × 34.272 = 7.094.304.
+> - **CSV → Parquet (7,1×, 3,2×):** cùng dữ liệu, file Parquet nhỏ hơn CSV 7,1 lần với METR-LA và 3,2 lần với PEMS-BAY.
 > - **Pipeline:** chuỗi các bước xử lý nối tiếp nhau: tải dữ liệu, chuyển định dạng, làm sạch, phân tích, hiển thị.
 > - **OpenStreetMap, OSMnx:** OpenStreetMap là bản đồ mở do cộng đồng đóng góp. OSMnx là thư viện Python lấy mạng lưới đường từ đó thành đồ thị.
-> - **Open-Meteo:** dịch vụ miễn phí cung cấp dữ liệu thời tiết lịch sử theo giờ cho một tọa độ.
+> - **HX_01–HX_20:** mã nhóm đặt cho 20 nút giao, HX_01 là ngã tư Hàng Xanh.
+> - **12,71 km:** tổng độ dài 37 cạnh có hướng. Đường hai chiều được tính hai lần.
+> - **UTM 48N:** hệ tọa độ phẳng tính bằng mét (vùng 48 Bắc, phủ TP.HCM). Dùng để đo khoảng cách dễ hơn kinh độ / vĩ độ.
+> - **GraphML:** định dạng file lưu đồ thị (nút, cạnh, thuộc tính), mở được bằng nhiều thư viện.
+> - **Ma trận kề Gaussian, σ = 626,83 m:** bảng 20 × 20 cho biết mỗi cặp nút gần nhau tới đâu, giá trị từ 0 đến 1, càng xa càng nhỏ. σ là độ lệch chuẩn của khoảng cách đường đi giữa các cặp nút, dùng làm "độ rộng" của hàm Gaussian. Cặp quá xa thì gán 0.
+> - **Open-Meteo Historical Weather API:** dịch vụ miễn phí trả về thời tiết lịch sử theo giờ cho một tọa độ. Số liệu là của cả một ô lưới mô hình, không phải trạm đo tại chỗ.
+> - **UTC+7:** giờ Việt Nam.
 > - **Hồi quy OLS:** phương pháp tìm đường thẳng khớp dữ liệu nhất, dùng để đo một biến (ví dụ lượng mưa) ảnh hưởng tới biến khác (ví dụ tốc độ xe) thế nào. Chỉ có nghĩa khi hai biến đo cùng nơi, cùng lúc.
 
 **Chuyển ý:** “Từ các nguồn đó, nhóm tổ chức pipeline thành ba tầng.”
@@ -49,6 +63,10 @@ Tầng ba là phần thực nghiệm và trực quan: so sánh Pandas với PySp
 > - **GIGO (Garbage In, Garbage Out):** dữ liệu vào sai thì kết quả ra cũng sai. Vì vậy phải kiểm tra và làm sạch trước khi phân tích.
 > - **Nội suy:** ước lượng giá trị bị thiếu từ các giá trị ngay trước và sau nó. Nhóm chỉ nội suy khoảng mất ngắn, khoảng dài thì loại.
 > - **IQR:** cách tìm giá trị bất thường dựa trên khoảng giữa phần tư thứ nhất và thứ ba của dữ liệu. Nhóm chỉ đánh cờ, không xóa, vì tốc độ thấp có thể là kẹt xe thật.
+> - **Long-format 6 cột:** mỗi dòng là một giá trị (thời điểm, cảm biến, tốc độ, ...) thay vì mỗi cảm biến một cột. Dễ lọc, dễ gom nhóm và giống nhau giữa hai bộ dữ liệu.
+> - **TIMESTAMP_NTZ:** kiểu thời gian không gắn múi giờ. Giữ đúng giờ ghi trong dữ liệu gốc.
+> - **DST:** giờ mùa hè ở Mỹ, đồng hồ nhảy 1 tiếng. Nếu đổi múi giờ sai thì sẽ có giờ bị trùng hoặc bị thiếu.
+> - **Lưới 5 phút:** chuỗi mốc thời gian cách đều 5 phút của mỗi cảm biến. Xóa dòng sẽ tạo lỗ trên lưới.
 
 **Chuyển ý:** “Tiếp theo là kết quả làm sạch dữ liệu và tinh chỉnh Spark.”
 
@@ -66,6 +84,12 @@ Về Spark, nhóm thay `toPandas()` bằng Parquet trung gian khi xuất vector.
 > - **JVM:** máy ảo Java. Spark chạy trên JVM nên mỗi lần chạy phải khởi động nó trước, mất vài giây.
 > - **toPandas():** lệnh gom toàn bộ dữ liệu Spark về một bảng Pandas trong RAM. Với hàng chục triệu dòng thì rất tốn RAM, nên nhóm thay bằng ghi ra Parquet rồi đọc lại.
 > - **AQE, Kryo:** AQE cho Spark tự chỉnh số partition khi đang chạy. Kryo là cách đóng gói dữ liệu gọn và nhanh hơn mặc định.
+> - **Partitions (48):** số phần Spark chia dữ liệu để xử lý song song.
+> - **Cấu hình gốc và cấu hình tinh chỉnh:** cấu hình gốc là thiết lập Spark ban đầu của nhóm. Cấu hình tinh chỉnh thêm 48 partitions, AQE và Kryo.
+> - **PyArrow, float32:** PyArrow là thư viện đọc ghi Parquet nhanh. float32 là số thực 4 byte, đủ chính xác cho tốc độ xe và tốn nửa RAM so với float64.
+> - **Driver 2g:** tiến trình điều khiển của Spark được cấp 2 GB RAM.
+> - **vCPU:** nhân CPU ảo của máy ảo.
+> - **MB, MiB, GB, GiB:** MB = 1.000.000 byte, MiB = 1.048.576 byte. Số RAM đo bằng psutil là MiB, chênh khoảng 5%.
 
 **Chuyển ý:** “Tiếp theo là benchmark giữa Pandas và PySpark.”
 
@@ -87,6 +111,8 @@ Vậy kết luận không phải là Spark luôn nhanh hơn. Trên một máy, S
 > - **Rolling mean 60 phút (trung bình trượt):** với mỗi thời điểm, lấy trung bình 12 giá trị 5 phút gần nhất của cùng cảm biến.
 > - **Trung vị:** giá trị nằm giữa khi xếp các lần đo theo thứ tự. Ít bị ảnh hưởng bởi một lần chạy bất thường hơn giá trị trung bình.
 > - **Speedup:** thời gian Pandas chia thời gian PySpark. Lớn hơn 1 là PySpark nhanh hơn.
+> - **Lập kế hoạch truy vấn:** trước khi chạy, Spark dựng một kế hoạch các bước (DAG) rồi tối ưu nó. Việc này tốn thời gian cố định, dữ liệu nhỏ thì thấy rõ.
+> - **Giới hạn RAM 3.200 MB:** nhóm tự đặt để mô phỏng máy yếu. Tiến trình vượt mức này thì bị dừng và ghi là mem_limit.
 
 **Chuyển ý:** “Phần thứ hai là tìm các cửa sổ giao thông giống nhau.”
 
@@ -111,6 +137,13 @@ Với Spark LSH, nhóm đã thử nhiều tham số nhưng không có cấu hìn
 > - **M, efSearch, efConstruction:** M là số cạnh mỗi điểm. efSearch là số ứng viên giữ lại khi tìm, lớn thì chính xác hơn nhưng chậm hơn. efConstruction là số ứng viên khi dựng đồ thị.
 > - **Recall@10:** trong 10 kết quả trả về, bao nhiêu phần trăm nằm trong 10 kết quả đúng của Exact KNN. 0,974 nghĩa là trung bình đúng khoảng 9,7 trên 10.
 > - **Ground truth float64:** tính đáp án chuẩn bằng số thực độ chính xác cao, tránh sai số làm tròn của float32 khi các vector rất gần nhau.
+> - **Ứng viên:** các điểm thuật toán phải tính khoảng cách thật. Tỷ lệ ứng viên càng nhỏ thì càng nhanh. Exact KNN là 100%, HNSW chỉ khoảng 0,01–0,03%.
+> - **K = 1:** Spark chỉ dùng một hàm băm cho mỗi bảng, nên không lọc mạnh được. Đây là lý do LSH không giảm ứng viên dưới 50% mà vẫn giữ recall.
+> - **refine_fp64:** lấy dư ứng viên rồi tính lại khoảng cách bằng float64 để sắp xếp đúng.
+> - **Chỉ mục:** cấu trúc dữ liệu dựng trước để tìm nhanh. 320 byte/vector nghĩa là bộ nhớ tăng đều theo số vector.
+> - **RSS:** lượng RAM thật một tiến trình đang chiếm.
+> - **Join theo lô:** tìm láng giềng cho cả 200 truy vấn cùng lúc trong một lệnh Spark. Ở 1,41 triệu vector thì tràn bộ nhớ heap của Java hoặc đầy đĩa tạm.
+> - **ms:** mili giây, 1 giây = 1.000 ms.
 
 **Chuyển ý:** “Song song với benchmark, nhóm có phần bản đồ và Dashboard cho Hàng Xanh.”
 
@@ -129,6 +162,9 @@ Dashboard có 4 trang: Tổng quan, GIS và thời tiết, Benchmark và LSH/ANN
 > - **Ma trận kề Gaussian:** bảng cho biết mỗi cặp nút "gần" nhau tới đâu. Giá trị tính từ khoảng cách, càng xa càng nhỏ, độ rộng điều chỉnh bằng σ (ở đây 626,83 m). Cặp quá xa thì gán 0.
 > - **Streamlit:** thư viện Python để làm trang web xem dữ liệu nhanh, không cần viết HTML.
 > - **Dashboard:** trang tổng hợp biểu đồ, bảng và bản đồ để xem kết quả ở một chỗ.
+> - **Tiêu chí PASS / WARN / FAIL:** các phép kiểm tra tự động trên dữ liệu đồ thị, ví dụ khoảng cách tính lại phải khớp cột trong file, đường hai chiều phải có cạnh ngược. WARN là cần lưu ý nhưng không sai.
+> - **Bán kính 1 km:** vùng nhóm lấy đồ thị quanh ngã tư Hàng Xanh. HX_20 nằm hơi ngoài vùng này.
+> - **Folium:** thư viện Python vẽ bản đồ tương tác, dùng cho các bản đồ trên Dashboard.
 
 **Chuyển ý:** “Cuối cùng là tiến độ và hai câu hỏi xin thầy góp ý.”
 
