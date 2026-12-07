@@ -227,14 +227,14 @@ def build_slides():
     # =========================================================================
     # SLIDE 2: TỔNG QUAN ĐỀ TÀI & LÀM RÕ 4 NGUỒN DỮ LIỆU
     # =========================================================================
-    s2 = setup_object_slide(prs, "1. Tổng quan Đề tài & Làm rõ 4 Nguồn Dữ liệu Độc lập")
+    s2 = setup_object_slide(prs, "1. Đề tài và 4 nguồn dữ liệu")
     tbl_shape = s2.shapes.add_table(5, 4, Inches(0.85), Inches(1.38), Inches(11.63), Inches(4.25))
     tbl = tbl_shape.table
     col_widths = [2.35, 3.05, 3.05, 3.18]
     for ci, w in enumerate(col_widths):
         tbl.columns[ci].width = Inches(w)
 
-    headers = ["Nguồn dữ liệu", "Trang / API tải gốc", "Quy mô & Định dạng lưu trữ", "Vai trò trong Pipeline"]
+    headers = ["Nguồn dữ liệu", "Tải từ đâu", "Quy mô và định dạng", "Dùng để làm gì"]
     for ci, h in enumerate(headers):
         style_table_cell(tbl.cell(0, ci), h, font_pt=12.5, bold=True, color=WHITE, fill=NAVY, align=PP_ALIGN.CENTER)
 
@@ -243,25 +243,25 @@ def build_slides():
             "METR-LA\n(Los Angeles, Mỹ)",
             "Zenodo record 5146275 & GitHub DCRNN (liyaguang/DCRNN)",
             "207 cảm biến × 34.272 mốc (5p)\n7.094.304 dòng · CSV 69,4 MB → Parquet 9,8 MB (7,1×)",
-            "Lõi Big Data: Kiểm toán GIGO (8,11% giá trị 0.0) & đối chứng KNN/LSH/HNSW (6,28M vector)",
+            "Dữ liệu chính: kiểm tra GIGO (8,11% giá trị 0) và so sánh KNN / LSH / HNSW (6,28M vector)",
         ],
         [
             "PEMS-BAY\n(Vịnh San Francisco, Mỹ)",
             "Zenodo record 5146275\n(bộ chuẩn DCRNN 2018)",
             "325 cảm biến × 52.116 mốc (5p)\n16.937.700 dòng · CSV 81,7 MB → Parquet 25,4 MB (3,2×)",
-            "Lõi Big Data: Benchmark Pandas vs. PySpark (1M→17M dòng) & HNSW (16,92M vector)",
+            "Dữ liệu chính: benchmark Pandas vs. PySpark (1M → 17M dòng) và HNSW (16,92M vector)",
         ],
         [
             "Đồ thị Hàng Xanh\n(Bình Thạnh, TP.HCM)",
             "OpenStreetMap\n(trích xuất qua thư viện OSMnx)",
             "20 nút (HX_01–HX_20), 37 cạnh có hướng (12,71 km) · UTM 48N + GraphML/CSV",
-            "Case Study TP.HCM: Ma trận kề Gaussian W (σ = 626,83 m) & kiểm chứng GIS thực địa",
+            "Case study TP.HCM: ma trận kề Gaussian (σ = 626,83 m) và kiểm tra GIS",
         ],
         [
             "Khí tượng Hàng Xanh\n(Bình Thạnh, TP.HCM)",
             "Open-Meteo Historical Weather API\n(archive-api.open-meteo.com)",
             "90 ngày (16/08–13/11/2026) · 2.160 giờ\n4 biến: mưa, nhiệt độ, độ ẩm, gió (UTC+7)",
-            "Lớp bối cảnh thời tiết GIS cho Hàng Xanh trên Dashboard (898/2.160 giờ mưa = 41,6%)",
+            "Bối cảnh thời tiết cho bản đồ Hàng Xanh trên Dashboard (898/2.160 giờ có mưa)",
         ],
     ]
     for ri, row in enumerate(rows, 1):
@@ -275,7 +275,7 @@ def build_slides():
         5.82,
         11.63,
         0.92,
-        "Làm rõ theo chỉ đạo 16/11 & câu hỏi Buổi 7: DCRNN/Zenodo chỉ cung cấp METR-LA & PEMS-BAY (Mỹ). Case Study TP.HCM lấy từ OpenStreetMap (OSMnx) + Open-Meteo; do chưa có chuỗi tốc độ xe Hàng Xanh cùng kỳ, nhóm KHÔNG ghép chéo thời tiết TP.HCM với California để chạy hồi quy OLS.",
+        "Lưu ý: dữ liệu tốc độ xe (METR-LA, PEMS-BAY) là của Mỹ. Phần TP.HCM chỉ có bản đồ đường và thời tiết, chưa có tốc độ xe. Vì vậy, theo góp ý của thầy ngày 16/11, nhóm không ghép thời tiết TP.HCM với tốc độ xe ở California để chạy hồi quy.",
         BG_AMBER,
         AMBER,
         AMBER,
@@ -285,7 +285,7 @@ def build_slides():
     # =========================================================================
     # SLIDE 3: KIẾN TRÚC PIPELINE 3 TẦNG & ĐIỂM KỸ THUẬT CỐT LÕI
     # =========================================================================
-    s3 = setup_object_slide(prs, "2. Kiến trúc Pipeline 3 Tầng & Các Giải pháp Kỹ thuật Chuyên sâu")
+    s3 = setup_object_slide(prs, "2. Kiến trúc pipeline 3 tầng")
     fit_picture(s3, FIG_1_1, 0.78, 1.38, 7.55, 5.38)
 
     add_card(
@@ -293,26 +293,26 @@ def build_slides():
         "Tầng 1 — Data Contract Parquet [K2]",
         [
             "• Long-format 6 cột, phân vùng year_month, nén Snappy (giảm 3,2× – 7,1× dung lượng).",
-            "• Chuẩn TIMESTAMP_NTZ (microsecond), giữ nguyên nhãn giờ nguồn tránh lệch DST.",
+            "• Thời gian lưu dạng TIMESTAMP_NTZ (micro giây), giữ đúng giờ gốc để không bị lệch khi đổi giờ DST.",
         ],
         fill_rgb=BG_BLUE, border_rgb=BLUE, header_rgb=NAVY, header_pt=13, body_pt=11,
     )
     add_card(
         s3, 8.48, 3.20, 4.02, 1.70,
-        "Tầng 2 — PySpark GIGO & Tuning [T3, K4]",
+        "Tầng 2 — Làm sạch GIGO và tinh chỉnh Spark [T3, K4]",
         [
-            "• Không xóa dòng 0.0 (gãy lưới 5p); nội suy tuyến tính có chặn + tách cờ IQR ùn tắc thật.",
-            "• Tuned 48 partitions + AQE + Kryo + Parquet trung gian giúp xuất 16,92M vector mượt mà.",
+            "• Không xóa dòng có giá trị 0 vì sẽ làm đứt lưới 5 phút. Nội suy các khoảng mất ngắn, đánh cờ IQR thay vì xóa.",
+            "• Cấu hình 48 partitions + AQE + Kryo và Parquet trung gian giúp xuất được 16,92M vector.",
         ],
         fill_rgb=BG_LIGHT, border_rgb=SLATE_200, header_rgb=NAVY, header_pt=13, body_pt=11,
     )
     add_card(
         s3, 8.48, 5.05, 4.02, 1.70,
-        "Tầng 3 — Đối chứng & GIS [D3, K6, H9]",
+        "Tầng 3 — So sánh và GIS [D3, K6, H9]",
         [
-            "• Benchmark cô lập Pandas vs. PySpark (1M→17M).",
-            "• Đối chứng KNN vs. Spark LSH vs. FAISS HNSW.",
-            "• Case Study Hàng Xanh + Streamlit Dashboard.",
+            "• Benchmark Pandas vs. PySpark (1M → 17M dòng).",
+            "• So sánh Exact KNN, Spark LSH và FAISS HNSW.",
+            "• Case study Hàng Xanh và Dashboard Streamlit.",
         ],
         fill_rgb=BG_GREEN, border_rgb=TEAL, header_rgb=TEAL, header_pt=13, body_pt=11,
     )
@@ -320,7 +320,7 @@ def build_slides():
     # =========================================================================
     # SLIDE 4: KIỂM TOÁN GIGO & TỐI ƯU PHẦN CỨNG SPARK TUNING
     # =========================================================================
-    s4 = setup_object_slide(prs, "3. Kiểm toán & Làm sạch GIGO (24M ô) và Tối ưu Spark Tuning [K4]")
+    s4 = setup_object_slide(prs, "3. Làm sạch GIGO và tinh chỉnh Spark")
     fit_picture(s4, FIG_3_5, 0.80, 1.42, 7.60, 4.30)
 
     add_banner(
@@ -329,7 +329,7 @@ def build_slides():
         5.86,
         7.60,
         0.88,
-        "Đột phá RAM windows_to_numpy() (--stride 1): Chuyển từ toPandas() sang Parquet trung gian (12 cột float32 + PyArrow) giúp METR-LA (6,28M) giảm 6.265 MB → 3.422 MB và xuất trọn PEMS-BAY (16,92M) trong 51,4s / 3.893 MB (driver=2g).",
+        "Giảm RAM khi xuất vector: thay toPandas() bằng Parquet trung gian (12 cột float32 + PyArrow). METR-LA 6,28M vector giảm từ 6.265 MB xuống 3.422 MB. PEMS-BAY 16,92M vector xuất xong trong 51,4 s, dùng 3.893 MB (driver 2g).",
         BG_BLUE,
         BLUE,
         NAVY,
@@ -338,7 +338,7 @@ def build_slides():
 
     add_card(
         s4, 8.55, 1.42, 3.95, 2.45,
-        "Kiểm toán & làm sạch GIGO ([T3], [T5] — PR #12)",
+        "Kiểm tra và làm sạch GIGO [T3, T5]",
         [
             "• METR-LA: 575.302 ô 0.0 (8,11%) mất tín hiệu → nội suy 24.254 điểm, loại 551.048 dòng chưa khôi phục được, còn 6,54M dòng.",
             "• PEMS-BAY: sạch 99,99% → nội suy 868 điểm, loại 521 dòng, còn 16,94M dòng.",
@@ -348,11 +348,11 @@ def build_slides():
     )
     add_card(
         s4, 8.55, 4.02, 3.95, 2.72,
-        "Đánh giá Phần cứng Chạy Thực tế",
+        "Máy chạy thực nghiệm",
         [
-            "• Lab VM Linux (6 vCPU): Đã nâng từ 7,75 GiB → 16 GB RAM (15 GiB khả dụng).",
-            "• Mốc 16,94M dòng: Tuned (48 part. + AQE + Kryo) nhanh hơn K1 1,18×–1,33× và giảm 31–40% RAM.",
-            "• Dự toán 16,92M vector HNSW M=32: ~10,5–11,5 GB RSS → chạy ổn trong VM 16 GB (--skip-lsh).",
+            "• Máy ảo Linux 6 vCPU, RAM nâng từ 7,75 GiB lên 16 GB (dùng được 15 GiB).",
+            "• Ở 16,94M dòng, cấu hình tinh chỉnh (48 partitions + AQE + Kryo) nhanh hơn cấu hình gốc 1,18–1,33 lần và giảm 31–40% RAM.",
+            "• HNSW 16,92M vector đo được đỉnh RAM 10.481 MiB, vừa máy 15 GiB.",
         ],
         fill_rgb=BG_GREEN, border_rgb=TEAL, header_rgb=TEAL, header_pt=12.5, body_pt=10.8,
     )
@@ -360,7 +360,7 @@ def build_slides():
     # =========================================================================
     # SLIDE 5: THỰC NGHIỆM 1 — BENCHMARK PANDAS VS. PYSPARK (1M–17M DÒNG)
     # =========================================================================
-    s5 = setup_object_slide(prs, "4. Thực nghiệm 1: Benchmark Pandas vs. PySpark (1M → 16,94M Dòng)")
+    s5 = setup_object_slide(prs, "4. Benchmark Pandas vs. PySpark (1M → 16,94M dòng)")
     fit_picture(s5, FIG_WALL, 0.80, 1.38, 5.75, 3.60)
     fit_picture(s5, FIG_RAM, 6.75, 1.38, 5.75, 3.60)
 
@@ -368,13 +368,13 @@ def build_slides():
         s5, 0.85, 5.15, 3.70, 1.58,
         "Mốc nhỏ (1M – 5M dòng)",
         [
-            "• Ở mốc 1M, Pandas nhanh hơn 1,8×–8,5× (0,015s vs 0,127s) do Spark chịu chi phí cố định DAG/JVM (~527 MB nền).",
+            "• Ở 1M dòng, Pandas nhanh hơn 1,8–8,5 lần (0,015 s so với 0,127 s) vì Spark tốn chi phí khởi động JVM và lập kế hoạch truy vấn.",
         ],
         fill_rgb=BG_LIGHT, border_rgb=SLATE_200, header_rgb=NAVY, header_pt=12.5, body_pt=11,
     )
     add_card(
         s5, 4.78, 5.15, 3.75, 1.58,
-        "Điểm đảo chiều (10M dòng)",
+        "Khoảng 10M dòng",
         [
             "• Ở 10M dòng, PySpark nhanh hơn ở GroupBy (1,40×), Rolling 60p gần ngang nhau (1,03×), dùng ít RAM hơn 24–35%.",
         ],
@@ -382,9 +382,9 @@ def build_slides():
     )
     add_card(
         s5, 8.76, 5.15, 3.72, 1.58,
-        "Điểm gãy (16,94M dòng)",
+        "Gần 17M dòng",
         [
-            "• Rolling 60p: Pandas chạm trần RAM mem_limit (> 3.217 MB), PySpark ổn định 4,18s / 2.185 MB; Quét Parquet chỉ 566 MB.",
+            "• Rolling 60 phút: Pandas vượt giới hạn RAM (> 3.217 MB) và bị dừng. PySpark chạy xong trong 4,18 s, dùng 2.185 MB.",
         ],
         fill_rgb=BG_AMBER, border_rgb=AMBER, header_rgb=RED, header_pt=12.5, body_pt=11,
     )
@@ -392,7 +392,7 @@ def build_slides():
     # =========================================================================
     # SLIDE 6: THỰC NGHIỆM 2 — EXACT KNN VS. SPARK LSH VS. FAISS HNSW
     # =========================================================================
-    s6 = setup_object_slide(prs, "5. Thực nghiệm 2: Exact KNN vs. Spark LSH vs. FAISS HNSW [K7]")
+    s6 = setup_object_slide(prs, "5. So sánh Exact KNN, Spark LSH và FAISS HNSW [K7]")
     fit_picture(s6, FIG_K7, 0.78, 1.42, 7.65, 3.30)
 
     add_banner(
@@ -450,30 +450,30 @@ def build_slides():
     # =========================================================================
     # SLIDE 7: CASE STUDY HÀNG XANH (TP.HCM) & DEMO WEB DASHBOARD
     # =========================================================================
-    s7 = setup_object_slide(prs, "6. Case Study Hàng Xanh (TP.HCM) & Demo Web Dashboard Trực tiếp")
+    s7 = setup_object_slide(prs, "6. Case study Hàng Xanh và Dashboard")
     fit_picture(s7, FIG_2_1, 0.78, 1.40, 7.60, 5.32)
 
     add_card(
         s7, 8.55, 1.40, 3.95, 1.85,
-        "Kiểm chứng GIS Hàng Xanh ([D2], [H9])",
+        "Kiểm tra GIS Hàng Xanh [D2, H9]",
         [
-            "• 20 nút (HX_01–HX_20), 37 cung (14 cặp 2 chiều + 9 cung 1 chiều khớp phân luồng Bình Thạnh).",
-            "• Đạt 19/20 tiêu chí PASS, 0 FAIL; 1 WARN nút biên HX_20 (1.117,4 m) giữ lại bảo toàn trục XVNT.",
+            "• 20 nút, 37 cạnh có hướng: 14 cặp hai chiều và 9 cạnh một chiều, khớp phân luồng thực tế ở Bình Thạnh.",
+            "• 19/20 tiêu chí PASS, 0 FAIL. Có 1 WARN ở nút biên HX_20 (nằm ngoài bán kính 1 km), nhóm giữ lại để không đứt trục Xô Viết Nghệ Tĩnh.",
         ],
         fill_rgb=BG_LIGHT, border_rgb=SLATE_200, header_rgb=NAVY, header_pt=12.5, body_pt=10.8,
     )
     add_card(
         s7, 8.55, 3.38, 3.95, 1.58,
-        "Bối cảnh Khí tượng Open-Meteo",
+        "Thời tiết Open-Meteo",
         [
             "• 90 ngày (2.160 giờ): 898 giờ mưa (41,6%), 88/90 ngày có mưa, cực đại 41,6 mm/ngày.",
-            "• Mưa vừa–lớn (≥ 2 mm/h) tập trung khung 13h–17h.",
+            "• Mưa từ 2 mm/h trở lên tập trung khoảng 13h–17h.",
         ],
         fill_rgb=BG_BLUE, border_rgb=BLUE, header_rgb=NAVY, header_pt=12.5, body_pt=10.8,
     )
     add_card(
         s7, 8.55, 5.10, 3.95, 1.62,
-        "Demo Chạy Trực tiếp Trên Lớp [D4, D6]",
+        "Dashboard Streamlit [D4, D6]",
         [
             "• streamlit run 04_hcm_dashboard/app.py",
             "• 4 trang: Tổng quan; GIS + thời tiết; Benchmark; LSH/ANN (gộp trung vị lần lặp K7, ghi rõ dữ liệu thô / sạch).",
@@ -484,7 +484,7 @@ def build_slides():
     # =========================================================================
     # SLIDE 8: TIẾN ĐỘ HIỆN TẠI, VIỆC CÒN LẠI & XIN Ý KIẾN THẦY TÂN
     # =========================================================================
-    s8 = setup_object_slide(prs, "7. Tổng hợp Tiến độ, Kế hoạch Tuần 8–9 & Xin ý kiến Thầy Tân")
+    s8 = setup_object_slide(prs, "7. Tiến độ, kế hoạch và câu hỏi xin góp ý")
 
     add_card(
         s8, 0.85, 1.42, 5.65, 5.30,
@@ -494,13 +494,13 @@ def build_slides():
             "2. Làm sạch GIGO bằng PySpark (PR #12): 2 bộ Parquet sạch kèm báo cáo JSON.",
             "3. Thực nghiệm (PR #6–#11): Benchmark Pandas vs. PySpark 1M–16,94M kèm phân tích [D5], Spark Tuning, KNN / LSH / HNSW chính thức ở 6,28M & 16,92M vector, lặp 3 lần.",
             "4. Sản phẩm trực quan: Bản đồ GIS kiểm chứng 0 FAIL & Dashboard Streamlit 4 trang (PR #10).",
-            "5. Hồ sơ: Báo cáo Word 52 trang, Chương 3 đã cập nhật số liệu [K7] và GIGO.",
+            "5. Báo cáo: bản Word 52 trang, Chương 3 đã cập nhật số liệu [K7] và GIGO.",
         ],
         fill_rgb=BG_GREEN, border_rgb=TEAL, header_rgb=TEAL, header_pt=13.5, body_pt=11.5,
     )
     add_card(
         s8, 6.80, 1.42, 5.68, 2.72,
-        "KẾ HOẠCH TUẦN 8–9 (Hạn chót 20/12/2026)",
+        "KẾ HOẠCH TUẦN 8–9 (hạn nộp 20/12/2026)",
         [
             "• Tuần 8 (09–15/12): Kiểm tra lưới 5 phút sau GIGO theo từng cảm biến; đối chứng Exact KNN / HNSW trên dữ liệu thô và sạch nếu đủ điều kiện; kiểm thử Dashboard; chốt Chương 3.",
             "• Tuần 9: Xuất Word + PDF (> 40 trang), slide 25–30 trang, video demo 10–15 phút và video thuyết trình đủ 4 thành viên 20–30 phút.",
@@ -509,7 +509,7 @@ def build_slides():
     )
     add_card(
         s8, 6.80, 4.30, 5.68, 2.42,
-        "2 NỘI DUNG XIN Ý KIẾN GÓP Ý CỦA THẦY TÂN",
+        "NHÓM XIN THẦY GÓP Ý",
         [
             "1. Case Study TP.HCM: Nhóm không ghép chéo OLS với California, chỉ trình bày đồ thị Hàng Xanh (20 nút) + thời tiết Open-Meteo làm bối cảnh GIS trên Dashboard. Như vậy đã đạt yêu cầu chưa ạ?",
             "2. Đối chứng thô / sạch: Sau GIGO vẫn còn khoảng thiếu trên lưới 5 phút. Nhóm dự kiến bỏ các cửa sổ đi qua khoảng thiếu và chỉ so trên các mốc chung, cùng tập truy vấn. Cách này có hợp lý không ạ?",
