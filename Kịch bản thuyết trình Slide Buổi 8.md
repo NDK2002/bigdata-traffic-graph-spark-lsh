@@ -3,7 +3,7 @@
 **Nhóm 11 — Phân tích Dữ liệu lớn**<br>
 **Thời lượng dự kiến:** 7–8 phút (khoảng 1 phút mỗi slide)
 
-> Kịch bản cập nhật ngày 07/12, khớp với bộ slide sau khi merge GIGO sạch (PR #12) và mẻ đo [K7] chính thức (PR #11). Phần còn đang làm là đối chứng dữ liệu thô / sạch.
+> Kịch bản cập nhật ngày 07/12, khớp với bộ slide sau khi có dữ liệu GIGO sạch và mẻ đo KNN / LSH / HNSW chính thức Tuần 7. Phần còn đang làm là đối chứng dữ liệu thô / sạch.
 > Nếu một người trình bày cả bài thì đổi "nhóm" ở câu mở đầu thành "em xin thay mặt nhóm".
 
 ## Slide 1 — Trang bìa

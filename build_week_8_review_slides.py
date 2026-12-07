@@ -290,7 +290,7 @@ def build_slides():
 
     add_card(
         s3, 8.48, 1.40, 4.02, 1.65,
-        "Tầng 1 — Data Contract Parquet [K2]",
+        "Tầng 1 — Lưu trữ Parquet",
         [
             "• Long-format 6 cột, phân vùng year_month, nén Snappy (giảm 3,2× – 7,1× dung lượng).",
             "• Thời gian lưu dạng TIMESTAMP_NTZ (micro giây), giữ đúng giờ gốc để không bị lệch khi đổi giờ DST.",
@@ -299,7 +299,7 @@ def build_slides():
     )
     add_card(
         s3, 8.48, 3.20, 4.02, 1.70,
-        "Tầng 2 — Làm sạch GIGO và tinh chỉnh Spark [T3, K4]",
+        "Tầng 2 — Làm sạch GIGO và tinh chỉnh Spark",
         [
             "• Không xóa dòng có giá trị 0 vì sẽ làm đứt lưới 5 phút. Nội suy các khoảng mất ngắn, đánh cờ IQR thay vì xóa.",
             "• Cấu hình 48 partitions + AQE + Kryo và Parquet trung gian giúp xuất được 16,92M vector.",
@@ -308,7 +308,7 @@ def build_slides():
     )
     add_card(
         s3, 8.48, 5.05, 4.02, 1.70,
-        "Tầng 3 — So sánh và GIS [D3, K6, H9]",
+        "Tầng 3 — So sánh và GIS",
         [
             "• Benchmark Pandas vs. PySpark (1M → 17M dòng).",
             "• So sánh Exact KNN, Spark LSH và FAISS HNSW.",
@@ -338,7 +338,7 @@ def build_slides():
 
     add_card(
         s4, 8.55, 1.42, 3.95, 2.45,
-        "Kiểm tra và làm sạch GIGO [T3, T5]",
+        "Kiểm tra và làm sạch GIGO",
         [
             "• METR-LA: 575.302 ô 0.0 (8,11%) mất tín hiệu → nội suy 24.254 điểm, loại 551.048 dòng chưa khôi phục được, còn 6,54M dòng.",
             "• PEMS-BAY: sạch 99,99% → nội suy 868 điểm, loại 521 dòng, còn 16,94M dòng.",
@@ -392,7 +392,7 @@ def build_slides():
     # =========================================================================
     # SLIDE 6: THỰC NGHIỆM 2 — EXACT KNN VS. SPARK LSH VS. FAISS HNSW
     # =========================================================================
-    s6 = setup_object_slide(prs, "5. So sánh Exact KNN, Spark LSH và FAISS HNSW [K7]")
+    s6 = setup_object_slide(prs, "5. So sánh Exact KNN, Spark LSH và FAISS HNSW")
     fit_picture(s6, FIG_K7, 0.78, 1.42, 7.65, 3.30)
 
     add_banner(
@@ -401,7 +401,7 @@ def build_slides():
         4.95,
         7.65,
         0.80,
-        "Thiết lập [K7]: stride=1 (METR-LA 6,28M, PEMS-BAY 16,92M vector), k=10, 200 truy vấn, lặp 3 lần lấy trung vị. Ground truth float64 + refine_fp64 để tránh sai số float32.",
+        "Mẻ đo Tuần 7: stride=1 (METR-LA 6,28M, PEMS-BAY 16,92M vector), k=10, 200 truy vấn, lặp 3 lần lấy trung vị. Ground truth float64 + refine_fp64 để tránh sai số float32.",
         BG_LIGHT,
         SLATE_200,
         SLATE_900,
@@ -455,7 +455,7 @@ def build_slides():
 
     add_card(
         s7, 8.55, 1.40, 3.95, 1.85,
-        "Kiểm tra GIS Hàng Xanh [D2, H9]",
+        "Kiểm tra GIS Hàng Xanh",
         [
             "• 20 nút, 37 cạnh có hướng: 14 cặp hai chiều và 9 cạnh một chiều, khớp phân luồng thực tế ở Bình Thạnh.",
             "• 19/20 tiêu chí PASS, 0 FAIL. Có 1 WARN ở nút biên HX_20 (nằm ngoài bán kính 1 km), nhóm giữ lại để không đứt trục Xô Viết Nghệ Tĩnh.",
@@ -473,10 +473,10 @@ def build_slides():
     )
     add_card(
         s7, 8.55, 5.10, 3.95, 1.62,
-        "Dashboard Streamlit [D4, D6]",
+        "Dashboard Streamlit",
         [
             "• streamlit run 04_hcm_dashboard/app.py",
-            "• 4 trang: Tổng quan; GIS + thời tiết; Benchmark; LSH/ANN (gộp trung vị lần lặp K7, ghi rõ dữ liệu thô / sạch).",
+            "• 4 trang: Tổng quan, GIS và thời tiết, Benchmark, LSH/ANN.",
         ],
         fill_rgb=BG_GREEN, border_rgb=TEAL, header_rgb=TEAL, header_pt=12.5, body_pt=10.8,
     )
