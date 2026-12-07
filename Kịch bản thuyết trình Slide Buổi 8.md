@@ -182,6 +182,10 @@ Nhóm xin cảm ơn thầy và các bạn đã lắng nghe.”
 
 ## Nếu thầy hỏi thêm
 
+- **Đầu vào và đầu ra của đề tài là gì?** Đầu vào là chuỗi tốc độ 60 phút gần nhất của một cảm biến, gồm 12 giá trị 5 phút. Đầu ra là 10 đoạn giao thông trong quá khứ giống nó nhất, tìm trong kho hàng triệu cửa sổ. Nhóm so sánh ba cách tìm về độ chính xác và tốc độ, và dùng Spark để xử lý khối dữ liệu đó.
+- **Nhóm dùng mô hình gì?** Nhóm không làm dự báo nên không huấn luyện mô hình như LSTM hay DCRNN. Đồ án so sánh ba thuật toán tìm láng giềng gần nhất là Exact KNN, Spark LSH và FAISS HNSW, đánh giá bằng Recall@10 và độ trễ truy vấn. DCRNN chỉ là nguồn của bộ dữ liệu và cách dựng ma trận kề.
+- **Tìm được 10 đoạn giống nhau thì dùng làm gì?** Đó là các "kịch bản" trong quá khứ có diễn biến giống hiện tại. Dùng để tra cứu mẫu ùn tắc tương tự, hoặc sau này làm cơ sở dự báo theo kiểu láng giềng. Đồ án dừng ở bước tìm kiếm.
+- **Đánh giá đúng sai bằng cách nào?** Lấy ngẫu nhiên 200 cửa sổ làm truy vấn và bỏ khỏi kho. Exact KNN cho 10 đáp án đúng. Recall@10 của LSH và HNSW là tỷ lệ trùng với 10 đáp án đó.
 - **Sao 1 triệu dòng Pandas lại nhanh hơn?** Spark mất vài giây khởi động JVM và chia task. Dữ liệu nhỏ thì phần này lớn hơn phần tính toán thật.
 - **Sao Pandas hết RAM mà Spark không?** Pandas giữ cả bảng và các bản sao trung gian trong RAM. Spark xử lý theo từng partition và có thể ghi tạm ra đĩa.
 - **So sánh có công bằng không?** Cùng file, cùng phép tính, có checksum để so kết quả. Điểm chưa công bằng là ở tác vụ đọc, Spark chỉ đọc cột cần dùng, nhóm đã ghi rõ trong báo cáo.
