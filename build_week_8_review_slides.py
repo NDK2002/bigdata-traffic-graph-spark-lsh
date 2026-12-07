@@ -26,6 +26,9 @@ FIG_3_6 = BASE_DIR / "05_report_slides" / "figures" / "fig_3_6_knn_lsh_faiss_tra
 FIG_K7 = BASE_DIR / "03_benchmarks_similarity" / "figures" / "knn_lsh_faiss_recall_latency.png"
 FIG_WALL = BASE_DIR / "03_benchmarks_similarity" / "figures" / "benchmark_pems_bay_wall_time.png"
 FIG_RAM = BASE_DIR / "03_benchmarks_similarity" / "figures" / "benchmark_pems_bay_peak_ram.png"
+BENCH_CSV = BASE_DIR / "03_benchmarks_similarity" / "benchmark_results.csv"
+BENCH_RUN = "2befd6f5"
+FIG_BENCH_SLIDE = BASE_DIR / "05_report_slides" / "figures" / "fig_slide8_benchmark_pandas_spark.png"
 
 NAVY = RGBColor(15, 44, 89)
 BLUE = RGBColor(37, 99, 235)
@@ -181,6 +184,76 @@ def style_table_cell(cell, text: str, font_pt: float = 11.0, bold: bool = False,
     r.font.size = Pt(font_pt)
     r.font.bold = bold
     r.font.color.rgb = color
+
+
+def build_benchmark_slide_figure() -> Path:
+    """Hình gọn cho slide benchmark: speedup theo tác vụ và RAM của rolling mean, chữ đủ lớn để chiếu."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import pandas as pd
+
+    df = pd.read_csv(BENCH_CSV, dtype={"run_id": str})
+    run = df[df["run_id"] == BENCH_RUN]
+    ok = run[run["status"] == "ok"].groupby(["engine", "task", "rows"])[["wall_s", "peak_rss_mb"]].median()
+    tasks = {"read_scan": ("Đọc + quét", "#1baf7a"), "groupby_sensor_hour": ("GroupBy cảm biến × giờ", "#6250d6"),
+             "rolling_mean_60min": ("Rolling mean 60 phút", "#eda100")}
+    ink, ink2, grid = "#0b0b0b", "#52514e", "#e1e0d9"
+    plt.rcParams.update({"font.size": 13, "axes.edgecolor": "#c3c2b7", "axes.labelcolor": ink2,
+                         "xtick.color": ink2, "ytick.color": ink2})
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.4, 3.9), dpi=200)
+
+    for task, (label, color) in tasks.items():
+        xs, ys = [], []
+        for rows in sorted(run["rows"].unique()):
+            try:
+                xs.append(rows / 1e6)
+                ys.append(ok.loc[("pandas", task, rows), "wall_s"] / ok.loc[("spark", task, rows), "wall_s"])
+            except KeyError:
+                xs.pop()
+        ax1.plot(xs, ys, color=color, linewidth=2.5, marker="o", markersize=7, markeredgecolor="white")
+        if task == "rolling_mean_60min":
+            ax1.annotate(label + " (17M: Pandas hết RAM)", (xs[-1], ys[-1]), xytext=(8, -17),
+                         textcoords="offset points", va="center", fontsize=12, color=ink)
+        else:
+            ax1.annotate(label, (xs[-1], ys[-1]), xytext=(8, 0), textcoords="offset points", va="center",
+                         fontsize=12, color=ink)
+    ax1.axhline(1, color=ink2, linewidth=1, linestyle="--")
+    ax1.text(26.8, 1.04, "ngang nhau", fontsize=11, color=ink2, ha="right")
+    ax1.set_title("Speedup = thời gian Pandas / PySpark (> 1 là PySpark nhanh hơn)", fontsize=13, loc="left", color=ink)
+    ax1.set_xlabel("Số dòng (triệu)")
+    ax1.set_xlim(0, 27)
+    ax1.set_ylim(0, 1.9)
+
+    roll = "rolling_mean_60min"
+    for engine, label, color in (("pandas", "Pandas", "#2a78d6"), ("spark", "PySpark", "#eb6834")):
+        pts = ok.xs((engine, roll), level=("engine", "task"))
+        x = pts.index / 1e6
+        ax2.plot(x, pts["peak_rss_mb"], color=color, linewidth=2.5, marker="o", markersize=7, markeredgecolor="white")
+        ax2.annotate(label, (x[-1], pts["peak_rss_mb"].iloc[-1]), xytext=(8, -2), textcoords="offset points",
+                     va="center", fontsize=12, color=ink)
+    fail = run[(run["engine"] == "pandas") & (run["task"] == roll) & (run["status"] != "ok")]
+    if not fail.empty:
+        fx, fy = fail["rows"].iloc[0] / 1e6, fail["peak_rss_mb"].iloc[0]
+        ax2.plot([fx], [fy], marker="X", markersize=12, color="#2a78d6", markeredgecolor="white")
+        ax2.annotate("Pandas bị dừng", (fx, fy), xytext=(-10, 12), textcoords="offset points", ha="right",
+                     fontsize=12, color=ink)
+    ax2.axhline(3200, color=ink2, linewidth=1, linestyle="--")
+    ax2.text(0.5, 3290, "giới hạn RAM 3.200 MB", fontsize=11, color=ink2)
+    ax2.set_title("Rolling mean 60 phút: đỉnh RAM (MB)", fontsize=13, loc="left", color=ink)
+    ax2.set_xlabel("Số dòng (triệu)")
+    ax2.set_xlim(0, 21)
+    ax2.set_ylim(0, 3700)
+
+    for ax in (ax1, ax2):
+        ax.grid(axis="y", color=grid, linewidth=0.8)
+        ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout(w_pad=3)
+    FIG_BENCH_SLIDE.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(FIG_BENCH_SLIDE, facecolor="white")
+    plt.close(fig)
+    return FIG_BENCH_SLIDE
 
 
 def build_slides():
@@ -361,8 +434,7 @@ def build_slides():
     # SLIDE 5: THỰC NGHIỆM 1 — BENCHMARK PANDAS VS. PYSPARK (1M–17M DÒNG)
     # =========================================================================
     s5 = setup_object_slide(prs, "4. Benchmark Pandas vs. PySpark (1M → 16,94M dòng)")
-    fit_picture(s5, FIG_WALL, 0.80, 1.38, 5.75, 3.60)
-    fit_picture(s5, FIG_RAM, 6.75, 1.38, 5.75, 3.60)
+    fit_picture(s5, build_benchmark_slide_figure(), 0.80, 1.30, 11.70, 3.70)
 
     add_card(
         s5, 0.85, 5.15, 3.70, 1.58,
