@@ -73,6 +73,10 @@ def fmt_int(value) -> str:
 
 def fmt_float(value, digits: int = 3) -> str:
     """Số thập phân kiểu Việt Nam: 0.015 -> 0,015, 1234.5 -> 1.234,5."""
+    if isinstance(value, str):
+        return value
+    if pd.isna(value):
+        return "—"
     text = f"{value:,.{digits}f}"
     return text.replace(",", "\u2009").replace(".", ",").replace("\u2009", ".")
 
@@ -240,6 +244,10 @@ def is_representative(method: str, params: str) -> bool:
     return all(parts.get(k) == v for k, v in expected.items())
 
 
+def _fmt_num_col(series: pd.Series) -> pd.Series:
+    return series.map(lambda v: str(int(v)) if pd.notna(v) else "?")
+
+
 @st.cache_data(show_spinner=False)
 def _similarity_results(path: str, mtime_ns: int) -> pd.DataFrame:
     del mtime_ns
@@ -255,26 +263,112 @@ def _similarity_results(path: str, mtime_ns: int) -> pd.DataFrame:
     df["method_label"] = df["method"].map(METHOD_LABELS).fillna(df["method"])
     df["config"] = [config_label(m, p) for m, p in zip(df["method"], df["params"])]
     df["representative"] = [is_representative(m, p) for m, p in zip(df["method"], df["params"])]
+    stride_s = _fmt_num_col(df["stride"]) if "stride" in df.columns else pd.Series("?", index=df.index)
+    k_s = _fmt_num_col(df["k"]) if "k" in df.columns else pd.Series("10", index=df.index)
+    cpu_s = _fmt_num_col(df["cpu_logical"]) if "cpu_logical" in df.columns else pd.Series("?", index=df.index)
+    df["batch_id"] = (
+        stride_s + "|" + k_s + "|"
+        + df.get("machine", pd.Series("?", index=df.index)).astype(str) + "|"
+        + cpu_s + "|"
+        + df.get("total_ram_gb", pd.Series("?", index=df.index)).astype(str) + "|"
+        + df.get("faiss", pd.Series("?", index=df.index)).astype(str)
+    )
     return df
 
 
 def summarise_similarity(subset: pd.DataFrame) -> tuple[pd.DataFrame, int]:
-    """Gom trung vị nếu một cấu hình có nhiều lần đo trong cùng run_id (hỗ trợ mẻ lặp [K7])."""
+    """Gom trung vị nếu một cấu hình có nhiều lần đo (trong cùng run_id hoặc một mẻ gộp [K7])."""
     if subset.empty:
         return subset, 0
     ok = subset[subset["status"] == "ok"].copy()
+    dedup_cols = [c for c in ("dataset", "stride", "k", "n_base", "method", "params", "status") if c in subset.columns]
     if ok.empty:
-        return subset.drop_duplicates(subset=["n_base", "method", "params", "status"]), 1
-    key_cols = ["dataset", "dataset_name", "n_base", "method", "params", "method_label", "config", "representative", "status"]
-    counts = ok.groupby(key_cols, sort=False, dropna=False).size()
+        out = subset.drop_duplicates(subset=dedup_cols).copy()
+        out["repeats"] = 1
+        return out, 1
+    key_cols = [
+        c for c in (
+            "dataset", "dataset_name", "stride", "k", "n_base",
+            "method", "params", "method_label", "config", "representative", "status",
+        )
+        if c in ok.columns
+    ]
+    if "run_id" in ok.columns:
+        counts = ok.groupby(key_cols, sort=False, dropna=False)["run_id"].nunique()
+    else:
+        counts = ok.groupby(key_cols, sort=False, dropna=False).size()
     max_repeats = int(counts.max())
     if max_repeats <= 1:
-        return subset, 1
+        out = subset.copy()
+        out["repeats"] = 1
+        return out, 1
     num_cols = [c for c in ("recall_at_k", "candidate_frac", "lat_mean_ms", "lat_p50_ms", "lat_p95_ms",
                             "qps", "build_s", "index_mb", "queries_timed") if c in ok.columns]
     agg_ok = ok.groupby(key_cols, sort=False, dropna=False, as_index=False)[num_cols].median()
-    non_ok = subset[subset["status"] != "ok"].drop_duplicates(subset=["n_base", "method", "params", "status"])
+    agg_ok["repeats"] = counts.to_numpy()
+    non_ok_raw = subset[subset["status"] != "ok"]
+    if non_ok_raw.empty:
+        return agg_ok, max_repeats
+    non_ok = non_ok_raw.drop_duplicates(subset=dedup_cols).copy()
+    if "run_id" in non_ok_raw.columns:
+        non_ok_counts = non_ok_raw.groupby(dedup_cols, sort=False, dropna=False)["run_id"].nunique()
+        non_ok["repeats"] = non_ok.set_index(dedup_cols).index.map(non_ok_counts).to_numpy()
+    else:
+        non_ok["repeats"] = 1
     return pd.concat([agg_ok, non_ok], ignore_index=True), max_repeats
+
+
+def representative_subset(ok: pd.DataFrame) -> tuple[pd.DataFrame, str]:
+    """Lấy cấu hình đại diện; fallback sang LSH tuning (r=0.5, L=16) nếu mẻ đo không có bucketLength=4."""
+    if ok.empty:
+        return ok, ""
+    rep_mask = ok["representative"].copy()
+    lsh_methods = ("spark_lsh", "spark_lsh_join")
+    has_lsh = ok["method"].isin(lsh_methods).any()
+    has_default_lsh = (ok["method"].isin(lsh_methods) & rep_mask).any()
+    lsh_note = "Spark LSH bucketLength=4"
+    if has_lsh and not has_default_lsh:
+        for cand_r, cand_l in (("0.5", "16"), ("1", "16")):
+            lsh_match = pd.Series(
+                [
+                    parse_params(p).get("bucketLength") == cand_r and parse_params(p).get("numHashTables") == cand_l
+                    for p in ok["params"]
+                ],
+                index=ok.index,
+            )
+            fallback = ok["method"].isin(lsh_methods) & lsh_match
+            if fallback.any():
+                rep_mask = rep_mask | fallback
+                lsh_note = f"Spark LSH bucketLength={cand_r}, L={cand_l}"
+                break
+        else:
+            lsh_note = ""
+    parts = [p for p in (lsh_note if has_lsh else "", "FAISS HNSW M=32 / efSearch=64") if p]
+    return ok[rep_mask], ", ".join(parts)
+
+
+def similarity_batches(df: pd.DataFrame) -> list[str]:
+    """Danh sách batch_id, ưu tiên mẻ quy mô lớn nhất (stride=1) rồi mới nhất."""
+    if df.empty or "batch_id" not in df.columns:
+        return []
+    meta = (
+        df.groupby("batch_id", sort=False)
+        .agg(max_n=("n_base", "max"), latest=("timestamp_utc", "max"))
+        .sort_values(["max_n", "latest"], ascending=[False, False])
+    )
+    return list(meta.index)
+
+
+def similarity_batch_label(df: pd.DataFrame, batch_id: str) -> str:
+    sub = df[df["batch_id"] == batch_id]
+    row = sub.iloc[0]
+    stride = int(row["stride"]) if "stride" in row and pd.notna(row["stride"]) else "?"
+    k_val = int(row["k"]) if "k" in row and pd.notna(row["k"]) else "?"
+    ds_txt = ", ".join(sorted(sub["dataset_name"].unique()))
+    n_runs = int(sub["run_id"].nunique()) if "run_id" in sub.columns else 1
+    max_n = fmt_int(sub["n_base"].max())
+    return (f"Mẻ stride={stride} · k={k_val} · {ds_txt} (đến {max_n}) · {n_runs} lượt chạy · "
+            f"{row['machine']} {int(row['cpu_logical'])} CPU {row['total_ram_gb']} GB")
 
 
 def similarity_results() -> pd.DataFrame:
@@ -284,10 +378,19 @@ def similarity_results() -> pd.DataFrame:
 
 
 def similarity_run_label(df: pd.DataFrame, run_id: str) -> str:
-    row = df[df["run_id"] == run_id].iloc[0]
-    stride = int(row["stride"]) if "stride" in row and row["stride"] == row["stride"] else "?"
-    return (f"{run_id} · stride={stride} · {row['machine']} {int(row['cpu_logical'])} CPU {row['total_ram_gb']} GB · "
-            f"FAISS {row.get('faiss', '?')}")
+    sub = df[df["run_id"] == run_id]
+    row = sub.iloc[0]
+    stride = int(row["stride"]) if "stride" in row and pd.notna(row["stride"]) else "?"
+    ds_txt = ", ".join(sorted(sub["dataset_name"].unique()))
+    n_min, n_max = int(sub["n_base"].min()), int(sub["n_base"].max())
+    n_txt = fmt_int(n_min) if n_min == n_max else f"{fmt_int(n_min)}–{fmt_int(n_max)}"
+    efc_vals = sorted({
+        parse_params(p).get("efConstruction")
+        for p in sub["params"] if isinstance(p, str) and "efConstruction=" in p
+    })
+    efc_txt = f" · efC={','.join(efc_vals)}" if efc_vals and efc_vals != ["40"] else ""
+    return (f"{run_id} · {ds_txt} ({n_txt}){efc_txt} · stride={stride} · "
+            f"{row['machine']} {int(row['cpu_logical'])} CPU {row['total_ram_gb']} GB")
 
 
 @st.cache_data(show_spinner=False)
@@ -295,7 +398,8 @@ def _weather(path: str, mtime_ns: int) -> pd.DataFrame:
     del mtime_ns
     w = pd.read_csv(path, encoding="utf-8-sig")
     # Giữ giờ địa phương Asia/Ho_Chi_Minh như trong file, bỏ offset để biểu đồ không đổi múi giờ theo trình duyệt.
-    w["time"] = pd.to_datetime(w["timestamp"], utc=False).map(lambda t: t.replace(tzinfo=None))
+    naive_ts = w["timestamp"].astype(str).str.strip().str.replace(r"(?:Z|[+-]\d{2}:?\d{2})$", "", regex=True)
+    w["time"] = pd.to_datetime(naive_ts)
     w["date"] = w["time"].dt.normalize()
     w["hour"] = w["time"].dt.hour
     return w

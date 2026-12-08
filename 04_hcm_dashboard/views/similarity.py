@@ -31,48 +31,54 @@ def method_encodings(methods: list[str]):
     return color, shape
 
 
-TOOLTIP = [
-    alt.Tooltip("method_label:N", title="Phương pháp"), alt.Tooltip("config:N", title="Cấu hình"),
-    alt.Tooltip("n_base:Q", title="Số vector chỉ mục", format=","),
-    alt.Tooltip("recall_at_k:Q", title="Recall@10", format=".3f"),
-    alt.Tooltip("lat_mean_ms:Q", title="Trễ TB (ms)", format=".3f"),
-    alt.Tooltip("lat_p95_ms:Q", title="Trễ p95 (ms)", format=".3f"),
-    alt.Tooltip("candidate_frac:Q", title="Tỷ lệ ứng viên", format=".2%"),
-    alt.Tooltip("build_s:Q", title="Build (s)", format=".2f"),
-    alt.Tooltip("index_mb:Q", title="Chỉ mục (MB)", format=",.1f"),
-    alt.Tooltip("queries_timed:Q", title="Số truy vấn đo", format=","),
-]
+def make_tooltip(k_label: str) -> list:
+    return [
+        alt.Tooltip("method_label:N", title="Phương pháp"), alt.Tooltip("config:N", title="Cấu hình"),
+        alt.Tooltip("n_base:Q", title="Số vector chỉ mục", format=","),
+        alt.Tooltip("recall_at_k:Q", title=k_label, format=".3f"),
+        alt.Tooltip("lat_mean_ms:Q", title="Trễ TB (ms)", format=".3f"),
+        alt.Tooltip("lat_p95_ms:Q", title="Trễ p95 (ms)", format=".3f"),
+        alt.Tooltip("candidate_frac:Q", title="Tỷ lệ ứng viên", format=".2%"),
+        alt.Tooltip("build_s:Q", title="Build (s)", format=".2f"),
+        alt.Tooltip("index_mb:Q", title="Chỉ mục (MB)", format=",.1f"),
+        alt.Tooltip("queries_timed:Q", title="Số truy vấn đo", format=","),
+    ]
 
 
-def tradeoff_chart(view: pd.DataFrame, methods: list[str]) -> alt.Chart | None:
+def tradeoff_chart(view: pd.DataFrame, methods: list[str], k_label: str = "Recall@10") -> alt.Chart | None:
     valid = view[(view["lat_mean_ms"] > 0) & view["recall_at_k"].notna()].copy()
     if valid.empty:
         return None
+    tooltip = make_tooltip(k_label)
     color, shape = method_encodings(methods)
     x = alt.X("lat_mean_ms:Q", title="Trễ trung bình mỗi truy vấn (ms, thang log)", scale=alt.Scale(type="log"))
-    y = alt.Y("recall_at_k:Q", title="Recall@10",
+    y = alt.Y("recall_at_k:Q", title=k_label,
               scale=alt.Scale(domain=[max(0.0, float(valid["recall_at_k"].min()) - 0.02), 1.005]))
     hnsw = valid[valid["method"] == "faiss_hnsw"].copy()
     points = alt.Chart(valid).mark_point(filled=True, size=90, opacity=0.95, stroke="white", strokeWidth=0.8).encode(
-        x=x, y=y, color=color, shape=shape, tooltip=TOOLTIP)
+        x=x, y=y, color=color, shape=shape, tooltip=tooltip)
     if hnsw.empty:
         return points.properties(height=380)
     m_col = hnsw["params"].astype(str).str.extract(r"M=(\d+)")[0].fillna("?")
     efc_col = hnsw["params"].astype(str).str.extract(r"efConstruction=(\d+)")[0].fillna("?")
     hnsw["Đường"] = "HNSW M=" + m_col + (", efC=" + efc_col if efc_col.nunique() > 1 else "")
     hnsw["ef"] = pd.to_numeric(hnsw["params"].astype(str).str.extract(r"efSearch=(\d+)")[0], errors="coerce")
-    lines = alt.Chart(hnsw).mark_line(strokeWidth=1.5, opacity=0.6, color=data.METHOD_COLORS["faiss_hnsw"]).encode(
-        x=x, y=y, detail="Đường:N", order="ef:Q")
+    line_enc = dict(x=x, y=y, detail="Đường:N", order="ef:Q", tooltip=[alt.Tooltip("Đường:N", title="Đường HNSW")])
+    if hnsw["Đường"].nunique() > 1:
+        line_enc["strokeDash"] = alt.StrokeDash("Đường:N", title="Cấu hình HNSW")
+    lines = alt.Chart(hnsw).mark_line(strokeWidth=1.7, opacity=0.7, color=data.METHOD_COLORS["faiss_hnsw"]).encode(
+        **line_enc)
     return alt.layer(lines, points).properties(height=380)
 
 
 def scaling_chart(view: pd.DataFrame, field: str, title: str, methods: list[str],
-                  log_y: bool = True) -> alt.Chart | None:
+                  log_y: bool = True, k_label: str = "Recall@10") -> alt.Chart | None:
     valid = view[view[field].notna() & (view["n_base"] > 0)].copy()
     if log_y:
         valid = valid[valid[field] > 0]
     if valid.empty:
         return None
+    tooltip = make_tooltip(k_label)
     multi_cfg = valid.groupby("method_label")["config"].nunique() > 1
     valid["series"] = valid.apply(
         lambda r: f"{r['method_label']} · {r['config']}" if multi_cfg.get(r["method_label"], False) else r["method_label"],
@@ -85,11 +91,11 @@ def scaling_chart(view: pd.DataFrame, field: str, title: str, methods: list[str]
     return alt.layer(
         base.mark_line(strokeWidth=2).encode(x=x, y=y, color=color, detail="series:N"),
         base.mark_point(filled=True, size=80, stroke="white", strokeWidth=0.8, opacity=1).encode(
-            x=x, y=y, color=color, shape=shape, tooltip=TOOLTIP),
+            x=x, y=y, color=color, shape=shape, tooltip=tooltip),
     ).properties(height=300)
 
 
-def results_table(view: pd.DataFrame) -> pd.DataFrame:
+def results_table(view: pd.DataFrame, k_label: str = "Recall@10") -> pd.DataFrame:
     def num(v, digits=3):
         return data.fmt_float(v, digits) if pd.notna(v) else "—"
 
@@ -97,18 +103,21 @@ def results_table(view: pd.DataFrame) -> pd.DataFrame:
     out = view.assign(_order=view["method"].map(order).fillna(len(order))).sort_values(
         ["n_base", "_order"], kind="stable"
     )
-    return pd.DataFrame({
+    cols = {
         "Số vector": out["n_base"].map(data.fmt_int),
         "Phương pháp": out["method_label"],
         "Cấu hình": out["config"],
         "Trạng thái": out["status"],
-        "Recall@10": out["recall_at_k"].map(num),
+        k_label: out["recall_at_k"].map(num),
         "Ứng viên (%)": (out["candidate_frac"] * 100).map(lambda v: num(v, 2)),
         "Trễ TB (ms)": out["lat_mean_ms"].map(num),
         "Trễ p95 (ms)": out["lat_p95_ms"].map(num),
         "Build (s)": out["build_s"].map(lambda v: num(v, 2)),
         "Chỉ mục (MB)": out["index_mb"].map(lambda v: num(v, 1)),
-    })
+    }
+    if "repeats" in out.columns and (out["repeats"] > 1).any():
+        cols["Lần lặp"] = out["repeats"].map(data.fmt_int)
+    return pd.DataFrame(cols)
 
 
 def _opt_int(row: pd.Series, col: str) -> str:
@@ -124,20 +133,39 @@ if results.empty:
                "`03_benchmarks_similarity/benchmark_knn_lsh_faiss.py` của [K6] trước.")
     st.stop()
 
-runs = (results.groupby("run_id")["timestamp_utc"].first().sort_values(ascending=False).index.tolist())
+group_batches = st.toggle(
+    "Gộp các lần chạy cùng stride, k & cấu hình máy (lấy trung vị các lần lặp [K7])",
+    value=True,
+)
 c1, c2 = st.columns([3, 2])
-run_id = c1.selectbox("Lần chạy", runs, format_func=lambda r: data.similarity_run_label(results, r))
-run = results[results["run_id"] == run_id]
+if group_batches:
+    batches = data.similarity_batches(results)
+    batch_id = c1.selectbox("Mẻ đo", batches, format_func=lambda b: data.similarity_batch_label(results, b))
+    run = results[results["batch_id"] == batch_id]
+    download_slug = f"stride_{_opt_int(run.iloc[0], 'stride')}_k_{_opt_int(run.iloc[0], 'k')}"
+else:
+    runs = (results.groupby("run_id")["timestamp_utc"].first().sort_values(ascending=False).index.tolist())
+    run_id = c1.selectbox("Lần chạy (run_id)", runs, format_func=lambda r: data.similarity_run_label(results, r))
+    run = results[results["run_id"] == run_id]
+    download_slug = run_id
+
 datasets = sorted(run["dataset_name"].unique())
 dataset = c2.selectbox("Bộ dữ liệu", datasets)
 raw_subset = run[run["dataset_name"] == dataset]
 env = raw_subset.iloc[0]
+k_val = int(env["k"]) if pd.notna(env.get("k")) else 10
+k_label = f"Recall@{k_val}"
 subset, n_repeats = data.summarise_similarity(raw_subset)
-repeat_note = f"mỗi cấu hình lấy median của {n_repeats} lần đo" if n_repeats > 1 else "mỗi cấu hình đo 1 lần trong lần chạy này"
+min_repeats = int(subset["repeats"].min()) if "repeats" in subset.columns and not subset.empty else n_repeats
+if n_repeats > 1:
+    rep_span = f"{min_repeats}–{n_repeats}" if min_repeats != n_repeats else f"{n_repeats}"
+    repeat_note = f"mỗi cấu hình lấy median của {rep_span} lần đo"
+else:
+    repeat_note = "mỗi cấu hình đo 1 lần trong lựa chọn này"
 st.caption(
     f"{env.get('machine', '?')}, {_opt_int(env, 'cpu_logical')} CPU, {env.get('total_ram_gb', '?')} GB RAM · "
     f"PySpark {env.get('pyspark', '?')}, FAISS {env.get('faiss', '?')} · vector {_opt_int(env, 'dim')} chiều "
-    f"(cửa sổ 60 phút), stride {_opt_int(env, 'stride')}, k = {_opt_int(env, 'k')}, "
+    f"(cửa sổ 60 phút), stride {_opt_int(env, 'stride')}, k = {k_val}, "
     f"{_opt_int(env, 'n_queries')} truy vấn · {repeat_note}"
 )
 
@@ -155,8 +183,8 @@ methods = c4.multiselect("Phương pháp", avail_methods, default=avail_methods,
 ok = subset[(subset["status"] == "ok") & subset["method"].isin(methods)]
 at_size = ok[ok["n_base"] == n_base]
 
-st.subheader("Đánh đổi Recall@10 – độ trễ")
-chart_tradeoff = tradeoff_chart(at_size, avail_methods) if not at_size.empty else None
+st.subheader(f"Đánh đổi {k_label} – độ trễ")
+chart_tradeoff = tradeoff_chart(at_size, avail_methods, k_label=k_label) if not at_size.empty else None
 if chart_tradeoff is None:
     st.info("Không có cấu hình nào chạy xong với lựa chọn hiện tại.")
 else:
@@ -177,29 +205,28 @@ else:
     )
 
 st.subheader("Cấu hình đại diện theo quy mô chỉ mục")
-st.caption("Spark LSH bucketLength=4, FAISS HNSW M=32 / efSearch=64, theo nhật ký sơ bộ "
-           "`knn_lsh_faiss_prelim_log.md` của [K6].")
-rep = ok[ok["representative"]]
+rep, rep_note = data.representative_subset(ok)
+st.caption(f"Cấu hình đại diện: {rep_note}." if rep_note else "Spark LSH bucketLength=4, FAISS HNSW M=32 / efSearch=64.")
 if rep.empty:
-    st.info("Lần chạy này không có cấu hình đại diện.")
+    st.info("Lựa chọn này không có cấu hình đại diện.")
 else:
-    t1, t2, t3 = st.tabs(["Độ trễ", "Recall@10", "Bộ nhớ chỉ mục và thời gian build"])
+    t1, t2, t3 = st.tabs(["Độ trễ", k_label, "Bộ nhớ chỉ mục và thời gian build"])
     with t1:
-        chart_lat = scaling_chart(rep, "lat_mean_ms", "Trễ trung bình (ms, thang log)", avail_methods)
+        chart_lat = scaling_chart(rep, "lat_mean_ms", "Trễ trung bình (ms, thang log)", avail_methods, k_label=k_label)
         if chart_lat is None:
             st.info("Không có số đo độ trễ hợp lệ.")
         else:
             st.altair_chart(styled(chart_lat), width="stretch")
     with t2:
-        chart_rec = scaling_chart(rep, "recall_at_k", "Recall@10", avail_methods, log_y=False)
+        chart_rec = scaling_chart(rep, "recall_at_k", k_label, avail_methods, log_y=False, k_label=k_label)
         if chart_rec is None:
-            st.info("Không có số đo Recall@10 hợp lệ.")
+            st.info(f"Không có số đo {k_label} hợp lệ.")
         else:
             st.altair_chart(styled(chart_rec), width="stretch")
     with t3:
         built = rep[rep["method"] != "spark_lsh_join"]
-        chart_idx = scaling_chart(built, "index_mb", "Chỉ mục (MB, thang log)", avail_methods)
-        chart_bld = scaling_chart(built, "build_s", "Build (s, thang log)", avail_methods)
+        chart_idx = scaling_chart(built, "index_mb", "Chỉ mục (MB, thang log)", avail_methods, k_label=k_label)
+        chart_bld = scaling_chart(built, "build_s", "Build (s, thang log)", avail_methods, k_label=k_label)
         if chart_idx is None and chart_bld is None:
             st.info("Spark LSH (join theo lô) dùng chung chỉ mục đã băm với Spark LSH; chọn thêm phương pháp khác để xem biểu đồ.")
         else:
@@ -221,12 +248,12 @@ if not skipped.empty:
         "Cấu hình": skipped["config"], "Trạng thái": skipped["status"],
     }), hide_index=True, width="stretch")
     if (skipped["method"] == "spark_lsh_join").any():
-        st.caption("Theo nhật ký [K6]: Spark LSH join theo lô bị bỏ qua hoặc lỗi ở quy mô lớn vì tràn bộ nhớ driver.")
+        st.caption("Theo nhật ký [K6]/[K7]: Spark LSH join theo lô bị bỏ qua hoặc lỗi ở quy mô lớn vì tràn bộ nhớ driver.")
 
 st.subheader(f"Bảng chi tiết · {dataset} · {data.fmt_int(n_base)} vector")
-st.dataframe(results_table(subset[(subset["n_base"] == n_base) & subset["method"].isin(methods)]),
+st.dataframe(results_table(subset[(subset["n_base"] == n_base) & subset["method"].isin(methods)], k_label=k_label),
              hide_index=True, width="stretch")
 
-with st.expander("Dữ liệu thô của lần chạy"):
+with st.expander("Dữ liệu thô của lựa chọn hiện tại"):
     st.dataframe(run, hide_index=True, width="stretch")
-    st.download_button("Tải CSV", run.to_csv(index=False), file_name=f"knn_lsh_faiss_{run_id}.csv", mime="text/csv")
+    st.download_button("Tải CSV", run.to_csv(index=False), file_name=f"knn_lsh_faiss_{download_slug}.csv", mime="text/csv")
