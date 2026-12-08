@@ -47,7 +47,7 @@ from pathlib import Path
 
 import numpy as np
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(os.path.abspath(__file__)).parent
 PROJECT = HERE.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(PROJECT / "02_pyspark_gigo"))
@@ -77,7 +77,10 @@ def default_source() -> Path:
 
 def to_uri(path: str | Path) -> str:
     path = str(path)
-    return path if "://" in path else Path(path).resolve().as_uri()
+    if "://" in path:
+        return path
+    absolute = Path(os.path.abspath(path)).as_posix()
+    return "file://" + ("/" if os.name == "nt" else "") + absolute
 
 
 def sliding_windows(spark, source: str | Path, window: int = 12, stride: int | None = None,
@@ -499,6 +502,13 @@ def print_table(rows: list[dict]) -> None:
               f"{fmt(r['lat_mean_ms'], '>9.3f')} {fmt(r['lat_p95_ms'], '>9.3f')}")
 
 
+def results_succeeded(rows: list[dict]) -> bool:
+    exact = [r for r in rows if r["method"] == "exact_knn"]
+    return bool(exact) and all(r["recall_at_k"] == 1.0 for r in exact) and all(
+        r["status"] == "ok" for r in rows
+    )
+
+
 def finish(rows: list[dict], output: str, dataset: str, n_windows: int) -> int:
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     env = environment_info()
@@ -509,8 +519,7 @@ def finish(rows: list[dict], output: str, dataset: str, n_windows: int) -> int:
     append_csv(output, out, RESULT_FIELDS + list(env.keys()))
     print_table(rows)
     print(f"\nĐã ghi {len(out)} dòng vào {output} (run_id={run_id})")
-    exact_ok = all(r["recall_at_k"] == 1.0 for r in rows if r["method"] == "exact_knn")
-    return 0 if exact_ok else 1
+    return 0 if results_succeeded(rows) else 1
 
 
 def main() -> int:

@@ -2,8 +2,8 @@
 ## MÔN: PHÂN TÍCH DỮ LIỆU LỚN (`BIG DATA ANALYTICS`) — NHÓM 11
 
 > **Trạng thái:** Kế hoạch đề xuất, cần nhóm thống nhất người phụ trách và mốc thực hiện tại buổi sync đầu tuần.
-> **Mốc xuất phát:** tiến độ giữa Tuần 7 tại [Kế hoạch Tuần 7](<./Kế hoạch thực hiện Tuần 7.md>) và bằng chứng đã merge trên `main` đến `06/12/2026`.
-> **Hạn cuối đồ án:** `20/12/2026`. Tuần 8 tập trung khóa bằng chứng thực nghiệm và nội dung báo cáo; Tuần 9 dành cho tích hợp, rà soát và nộp sản phẩm cuối.
+> **Mốc xuất phát:** tiến độ chốt cuối Tuần 7 (`08/12/2026`) tại [Kế hoạch Tuần 7](<./Kế hoạch thực hiện Tuần 7.md>) trên nhánh `main` (đã hợp nhất `fix/post-merge-review-pr10-13`, bộ script audit lưới thời gian & ghép cặp 10K, và đồng bộ Báo cáo Word chính).
+> **Hạn cuối đồ án:** `20/12/2026`. Tuần 8 tập trung khóa bằng chứng đối chứng `raw/clean` (nếu đạt cổng), nghiệm thu Dashboard sau bản vá và hoàn chỉnh nội dung báo cáo + slide 26 trang; Tuần 9 dành cho xuất Word/PDF, quay 2 video, rà soát rubric và nộp sản phẩm cuối.
 
 ---
 
