@@ -18,7 +18,7 @@ Sự bùng nổ của quá trình đô thị hóa tại các siêu đô thị tr
 Các cảm biến này liên tục thu nhận các thông số vận tốc, lưu lượng và mật độ dòng xe theo các chu kỳ thời gian rất ngắn (thường là $5$ phút một lần). Kết quả là một khối lượng dữ liệu khổng lồ, cập nhật liên tục và biến thiên phức tạp được sinh ra mỗi ngày. Đây là một minh chứng điển hình của **Dữ liệu lớn (Big Data)** trong lĩnh vực giao thông thông minh. 
 
 Tuy nhiên, việc khai thác và xử lý khối dữ liệu này đặt ra những thách thức kỹ thuật to lớn:
-1. **Nút thắt cổ chai về tài nguyên bộ nhớ:** Các công cụ phân tích dữ liệu đơn máy phổ biến như Python Pandas, Scikit-learn hay NumPy hoàn toàn phụ thuộc vào bộ nhớ RAM vật lý của một máy trạm. Khi khối lượng dữ liệu tăng từ vài trăm nghìn lên hàng triệu và hàng chục triệu bản ghi (chẳng hạn bộ dữ liệu chuẩn quốc tế `METR-LA` với hơn $7.09\text{ triệu}$ dòng hay `PEMS-BAY` với gần $16.94\text{ triệu}$ dòng), các thao tác xoay trục (unpivot/melt), tính toán cửa sổ trượt (rolling window) và làm sạch dữ liệu nhanh chóng dẫn đến hiện tượng tràn bộ nhớ (**Out-of-Memory — OOM Crash**) hoặc làm tê liệt hệ thống.
+1. **Nút thắt cổ chai về tài nguyên bộ nhớ:** Các công cụ phân tích dữ liệu đơn máy phổ biến như Python Pandas, Scikit-learn hay NumPy hoàn toàn phụ thuộc vào bộ nhớ RAM vật lý của một máy trạm. Khi khối lượng dữ liệu tăng từ vài trăm nghìn lên hàng triệu và hàng chục triệu bản ghi (chẳng hạn bộ dữ liệu chuẩn quốc tế `METR-LA` với hơn $7{,}09\text{ triệu}$ dòng hay `PEMS-BAY` với gần $16{,}94\text{ triệu}$ dòng), các thao tác xoay trục (unpivot/melt), tính toán cửa sổ trượt (rolling window) và làm sạch dữ liệu nhanh chóng dẫn đến hiện tượng tràn bộ nhớ (**Out-of-Memory — OOM Crash**) hoặc làm tê liệt hệ thống.
 2. **Nghẽn tính toán trong tìm kiếm trạng thái tương đồng:** Bài toán tìm kiếm các mẫu kẹt xe lịch sử tương đồng với trạng thái giao thông hiện tại là bài toán cốt lõi trong giám sát và dự báo ITS. Tuy nhiên, thuật toán tìm kiếm láng giềng gần nhất chính xác (**Exact K-Nearest Neighbors — KNN**) có độ phức tạp thời gian $O(N \cdot d)$ cho mỗi truy vấn (trong đó $N$ là số lượng vector lịch sử và $d$ là số chiều của vector cửa sổ trượt không–thời gian). Khi $N$ đạt quy mô hàng triệu vector, độ trễ truy vấn tăng theo cấp số nhân, hoàn toàn không đáp ứng được yêu cầu phản hồi thời gian thực tính bằng mili-giây.
 3. **Nhiễu loạn dữ liệu cảm biến và nguyên lý GIGO:** Dữ liệu cảm biến thực tế luôn chứa đựng một lượng lớn giá trị rác: cảm biến mất nguồn hoặc mất kết nối trả về giá trị $0.0$, cảm biến hỏng hóc trả về `NaN`, hoặc nhiễu vật lý vượt ngưỡng vận tốc tối đa của phương tiện. Theo nguyên lý **GIGO (*Garbage In, Garbage Out*)**, nếu dữ liệu rác không được kiểm toán và xử lý bằng các mô hình toán học chuẩn xác, toàn bộ kết quả phân tích thống kê và mô hình máy học tiếp theo sẽ hoàn toàn sai lệch.
 4. **Khoảng cách giữa nghiên cứu chuẩn quốc tế và bài toán thực tế tại Việt Nam:** Phần lớn các nghiên cứu hiện nay chỉ dừng lại ở việc áp dụng thuật toán trên các tập dữ liệu đóng của Mỹ (`METR-LA`, `PEMS-BAY`) mà thiếu vắng sự đối chứng, liên hệ thực tế với cấu trúc mạng lưới giao thông đô thị phức tạp tại Việt Nam — nơi có mật độ nút giao dày đặc và chịu ảnh hưởng trực tiếp của yếu tố thời tiết mưa ngập nhiệt đới.
@@ -41,8 +41,8 @@ Xuất phát từ những đòi hỏi cấp bách trên, đề tài: **"Xây d�
   * Mạng lưới đường bộ đô thị trích xuất bằng OSMnx và dữ liệu khí tượng Open-Meteo.
 * **Phạm vi nghiên cứu:**
   * **Dữ liệu lõi đối chứng:** Hai bộ dữ liệu cảm biến giao thông đường bộ chuẩn quốc tế là `METR-LA` ($7.094.304$ dòng, $207$ cảm biến) và `PEMS-BAY` ($16.937.700$ dòng, $325$ cảm biến).
-  * **Dữ liệu Case Study thực tiễn:** Khu vực Ngã tư Hàng Xanh (quận Bình Thạnh, TP.HCM) với bán kính khảo sát $1.000\text{m}$ (rút gọn $20$ nút giao trọng điểm `HX_01`–`HX_20` và $37$ cung đường có hướng `E_01`–`E_37` trên $6$ trục đường chính: Xô Viết Nghệ Tĩnh, Điện Biên Phủ, Đinh Bộ Lĩnh, Bạch Đằng, Nguyễn Gia Trí, Ung Văn Khiêm; riêng nút biên `HX_20` nằm ở khoảng cách $1.117{,}4\text{m}$ theo đường bộ) cùng dữ liệu thời tiết $90$ ngày ($2.160$ giờ) từ API Open-Meteo.
-  * **Môi trường thực nghiệm:** Máy trạm cá nhân CPU đa lõi (x86_64) và môi trường điện toán đám mây Google Colab (Spark 3.5.x, Python 3.12, Java 17).
+  * **Dữ liệu Case Study thực tiễn:** Khu vực Ngã tư Hàng Xanh (quận Bình Thạnh, TP.HCM) với bán kính khảo sát $1.000\text{ m}$ (rút gọn $20$ nút giao trọng điểm `HX_01`–`HX_20` và $37$ cung đường có hướng `E_01`–`E_37` trên $6$ trục đường chính: Xô Viết Nghệ Tĩnh, Điện Biên Phủ, Đinh Bộ Lĩnh, Bạch Đằng, Nguyễn Gia Trí, Ung Văn Khiêm; riêng nút biên `HX_20` nằm ở khoảng cách $1.117{,}4\text{ m}$ theo đường bộ) cùng dữ liệu thời tiết $90$ ngày ($2.160$ giờ) từ API Open-Meteo.
+  * **Môi trường thực nghiệm:** Thực thi và kiểm chứng phân tầng theo phần cứng thực tế: máy ARM64 `aarch64` ($4$ vCPU, $3{,}82\text{ GB}$ RAM) cho đối chứng `Pandas vs. PySpark`; máy ảo Linux `Ubuntu 24.04 x86_64` ($6$ vCPU, $7{,}75\text{–}15\text{ GiB}$ RAM khả dụng) cho Spark Tuning và benchmark KNN/LSH/FAISS quy mô triệu vector (`Python 3.12`, `PySpark 3.5.9`, `OpenJDK 17`, `FAISS 1.16.0`); và máy Windows CPU cho kiểm chứng GIS và Web Dashboard `Streamlit/Folium`.
 
 ## 4. Phương pháp Nghiên cứu
 * **Phương pháp thu thập và tiền xử lý dữ liệu lớn:** Tải dữ liệu CSV từ Zenodo, trích xuất cấu trúc đồ thị bằng OSMnx, chuẩn hóa thành định dạng bảng dài (Long-format) và đóng gói vào định dạng Parquet có partition theo tháng.
@@ -66,17 +66,17 @@ Dữ liệu cảm biến giao thông thu thập được mang đầy đủ 5 đ�
          ┌───────────────────┬─────────────┴───────┬───────────────────┐
          ▼                   ▼                     ▼                   ▼
    [ 1. VOLUME ]       [ 2. VELOCITY ]       [ 3. VARIETY ]      [ 4. VERACITY ]
- • METR-LA: 7.1M dòng • Tần suất: 5 phút/lần • Chuỗi thời gian   • 8.11% zero lỗi
- • PEMS-BAY: 16.9M    • Cửa sổ trượt trơn    • Đồ thị G=(V,E,W)  • Dữ liệu khuyết NaN
- • Parquet: 9.8-25MB  • Latency < ms         • JSON Open-Meteo   • Nguyên lý GIGO
+ • METR-LA: 7,09M    • Tần suất: 5 phút/lần • Chuỗi thời gian   • 8,11% zero lỗi
+ • PEMS-BAY: 16,94M  • Cửa sổ trượt 60p     • Đồ thị G=(V,E,W)  • Ngoại lai > 80 mph
+ • Parquet: 9,8-25,4MB • Trễ HNSW < 1 ms    • JSON Open-Meteo   • Nguyên lý GIGO
          │                   │                     │                   │
          └───────────────────┴─────────────┬───────┴───────────────────┘
                                            │
                                            ▼
                                     [ 5. VALUE ]
                    • Giải quyết triệt để tràn RAM đơn máy (OOM)
-                   • Tăng tốc tìm kiếm tương đồng: O(N) -> O(1)
-                   • Ứng dụng thực tế: Case Study Hàng Xanh TP.HCM
+                   • Tăng tốc tìm kiếm tương đồng: O(N·d) -> ~O(log N)
+                   • Case Study Hàng Xanh TP.HCM + Web Dashboard Streamlit
 ```
 
 * **Volume (Dung lượng lớn):**  
@@ -92,7 +92,7 @@ Dữ liệu cảm biến giao thông thu thập được mang đầy đủ 5 đ�
   * Dữ liệu cấu trúc đồ thị không gian $G = (V, E, W)$: Thể hiện tính liên thông và khoảng cách địa lý giữa các nút cảm biến trên đường bộ (lưu dưới dạng ma trận kề $W$, file `.graphml` hoặc danh sách đỉnh/cạnh).
   * Dữ liệu thời tiết bán cấu trúc (REST API JSON): Dữ liệu khí tượng từ Open-Meteo bao gồm lượng mưa, nhiệt độ, độ ẩm và tốc độ gió.
 * **Veracity (Tính chân thực & Nguyên lý GIGO):**  
-  Do hoạt động ngoài trời trong điều kiện khắc nghiệt, các cảm biến phần cứng thường xuyên gặp sự cố: mất nguồn, đứt cáp quang truyền dẫn, hoặc bị xe tải che khuất. Kiểm toán thực tế của nhóm trên `METR-LA` ghi nhận tới $575.302$ ô mang giá trị $0.0$ (chiếm $8.11\%$ tổng số quan sát), đây là tín hiệu mất kết nối cảm biến chứ không phải vận tốc thực tế của dòng xe. Nếu áp dụng thuật toán trực tiếp mà không kiểm toán và xử lý (*Garbage In, Garbage Out*), các giá trị $0$ nhân tạo này sẽ làm sai lệch hoàn toàn khoảng cách Euclidean và trọng số đồ thị.
+  Do hoạt động ngoài trời trong điều kiện khắc nghiệt, các cảm biến phần cứng thường xuyên gặp sự cố: mất nguồn, đứt cáp quang truyền dẫn, hoặc bị xe tải che khuất. Kiểm toán thực tế của nhóm trên `METR-LA` ghi nhận tới $575.302$ ô mang giá trị $0{,}0$ (chiếm $8{,}11\%$ tổng số quan sát), đây là tín hiệu mất kết nối cảm biến chứ không phải vận tốc thực tế của dòng xe. Nếu áp dụng thuật toán trực tiếp mà không kiểm toán và xử lý (*Garbage In, Garbage Out*), các giá trị $0$ nhân tạo này sẽ làm sai lệch hoàn toàn khoảng cách Euclidean và trọng số đồ thị.
 * **Value (Giá trị thực tiễn và Khoa học):**  
   Giá trị mang lại của hệ thống là khả năng khai phóng sức mạnh của điện toán phân tán Apache Spark, giúp các nhà quản lý giao thông dễ dàng truy vấn các hình thái ùn tắc lịch sử tương đồng thông qua LSH/ANN, từ đó đưa ra các kịch bản phân luồng chính xác, giảm thiểu thời gian chờ đợi cho người dân đô thị.
 
@@ -144,13 +144,13 @@ Từ việc phân tích tổng hợp các công trình trên, đề tài chỉ r
 
 1. **Khoảng trống 1 — Giới hạn mở rộng và tràn RAM của các công cụ đơn máy:**  
    Hầu hết các nhà nghiên cứu khi tiếp cận bộ dữ liệu `METR-LA` hay `PEMS-BAY` đều nạp trực tiếp vào RAM bằng Pandas để huấn luyện mô hình học sâu. Cách làm này bỏ qua bài toán xử lý dữ liệu lớn ở tầng tiền xử lý, dẫn đến sự lãng phí tài nguyên và không thể mở rộng khi dữ liệu tăng trưởng liên tục.  
-   *Giải pháp của đề tài:* Thiết lập quy chuẩn lưu trữ cột **Parquet nén Snappy**, phân vùng theo `year_month`, giúp giảm dung lượng từ $69.4\text{ MB}$ xuống $9.8\text{ MB}$ (giảm $7.1\times$ cho METR-LA) và từ $81.7\text{ MB}$ xuống $25.4\text{ MB}$ (giảm $3.2\times$ cho PEMS-BAY), tối ưu hóa quá trình đọc chọn lọc thông qua *predicate pushdown*.
+   *Giải pháp của đề tài:* Thiết lập quy chuẩn lưu trữ cột **Parquet nén Snappy**, phân vùng theo `year_month`, giúp giảm dung lượng từ $69{,}4\text{ MB}$ xuống $9{,}8\text{ MB}$ (giảm $7{,}1\times$ cho METR-LA) và từ $81{,}7\text{ MB}$ xuống $25{,}4\text{ MB}$ (giảm $3{,}2\times$ cho PEMS-BAY), tối ưu hóa quá trình đọc chọn lọc thông qua *predicate pushdown* và xác định chính xác điểm gãy `mem_limit` của Pandas ở $16{,}94\text{ triệu}$ dòng.
 2. **Khoảng trống 2 — Nút thắt thời gian tính toán của KNN vét cạn trong ITS:**  
    Để tìm kiếm hình thái kẹt xe tương đồng, việc quét toàn bộ $N$ vector lịch sử ($O(N \cdot d)$) hoàn toàn bất khả thi cho các ứng dụng ITS trực tuyến. Tuy nhiên, việc áp dụng LSH phân tán trên Spark hay FAISS trên máy trạm chưa được so sánh định lượng một cách có hệ thống về trade-off giữa độ chính xác và tài nguyên.  
-   *Giải pháp của đề tài:* Thực hiện đối chứng định lượng toàn diện giữa **Exact KNN**, **PySpark LSH** và **FAISS HNSW** trên các tập vector mẫu từ $10.000$ đến hàng triệu vector, cung cấp bảng số liệu thực nghiệm đo đạc `Recall@10`, `Query Latency` và `Peak RAM`.
+   *Giải pháp của đề tài:* Thực hiện đối chứng định lượng toàn diện giữa **Exact KNN (`fp64`)**, **PySpark BRP-LSH** và **FAISS HNSW** từ $10.000$ đến $6{,}28\text{ triệu}$ (`METR-LA`) và $16{,}92\text{ triệu}$ (`PEMS-BAY`) vector, cung cấp bảng số liệu đo đạc `Recall@10`, `Query Latency`, tỷ lệ ứng viên và `Index RAM`.
 3. **Khoảng trống 3 — Thiếu tính thực chứng và chuyển giao trên giao thông đô thị Việt Nam:**  
    Các bài toán nghiên cứu giao thông dữ liệu lớn thường mang tính lý thuyết hoặc chỉ chạy trên dữ liệu nước ngoài. TP.HCM có đặc thù giao thông xe máy chiếm đa số, mật độ đường ngang dày đặc và thường xuyên chịu ảnh hưởng của triều cường và mưa ngập.  
-   *Giải pháp của đề tài:* Xây dựng Case Study trích xuất trực tiếp $20$ nút giao trọng điểm và $37$ cung đường có hướng tại Ngã tư Hàng Xanh, kết hợp dữ liệu khí tượng Open-Meteo và tuân thủ nguyên tắc khoa học nghiêm ngặt: **chỉ phân tích bối cảnh không gian GIS, tuyệt đối không hồi quy OLS chéo địa lý giữa thời tiết TP.HCM và vận tốc xe tại Mỹ**.
+   *Giải pháp của đề tài:* Xây dựng Case Study trích xuất trực tiếp $20$ nút giao trọng điểm và $37$ cung đường có hướng tại Ngã tư Hàng Xanh (đạt $19/20$ tiêu chí GIS `PASS`, $0$ `FAIL`), tích hợp chuỗi khí tượng Open-Meteo lên Web Dashboard `Streamlit/Folium` và tuân thủ nguyên tắc khoa học nghiêm ngặt: **chỉ phân tích bối cảnh không gian GIS, tuyệt đối không hồi quy OLS chéo địa lý giữa thời tiết TP.HCM và vận tốc xe tại Mỹ**.
 
 ## 1.4. Bố cục Quyển Báo cáo
 Quyển báo cáo đồ án được kết cấu chặt chẽ thành $3$ chương chính và phần kết luận, bám sát rubric quy định ($\ge 40$ trang):

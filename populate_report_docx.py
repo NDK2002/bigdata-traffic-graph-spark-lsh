@@ -4,7 +4,7 @@ Chạy idempotent (có thể chạy lại nhiều lần sau khi bổ sung số l
 - Giữ nguyên trang bìa, cấu trúc section break (sectPr), header/footer và style CITD/UIT.
 - Nạp đầy đủ: Danh mục từ viết tắt, Tóm tắt, Mở đầu, Chương 1 (20 nút Hàng Xanh + Hình 1.1),
   Toàn văn Chương 2 (> 13 trang, 5 mục + Bảng 2.1, Bảng 2.2 + Hình 2.1),
-  Chương 3 (Dữ liệu/Hạ tầng + KB1 Audit + KB2 Benchmark 1M–17M + KB3 Sơ bộ + KB4 HCM/Dashboard + chỗ chờ Tuần 7),
+  Chương 3 (Dữ liệu/Hạ tầng + KB1 Audit + KB2 Benchmark 1M–17M + KB3 Sơ bộ & K7 + KB4 HCM/Dashboard + đối chứng Tuần 8),
   Kết luận & Hướng phát triển, và 15 Tài liệu tham khảo chuẩn IEEE.
 - Hỗ trợ tự động cập nhật Mục lục, Danh mục hình/bảng và kiểm tra số trang thực tế qua Word COM (nếu có).
 """
@@ -537,8 +537,8 @@ def build_report():
         ["Khoảng trống (Gap)", "Giải pháp kỹ thuật trong Đề tài", "Chỉ tiêu định lượng / Sản phẩm kiểm chứng"],
         [
             ["Gap 1: Tràn RAM đơn máy & nhiễu GIGO", "Parquet phân vùng year_month + PySpark Window GIGO + Parquet trung gian", "Nén đĩa 3,2×–7,1×; PySpark ổn định tại 16,94M dòng khi Pandas mem_limit"],
-            ["Gap 2: Nghẽn tìm kiếm Exact KNN O(N·d)", "Đối chứng Exact KNN (fp64) vs. Spark BRP-LSH vs. FAISS HNSW (M=32)", "FAISS HNSW trễ ~0,15 ms (nhanh 35×), Recall@10 ≥ 0,98, quét 0,10% ứng viên"],
-            ["Gap 3: Thiếu kiểm chứng TP.HCM & chuẩn OLS", "Đồ thị OSMnx Hàng Xanh + Open-Meteo + Web Dashboard Streamlit/Folium", "14/15 tiêu chí GIS PASS (0 FAIL), 9 cung một chiều khớp thực địa, cách ly OLS"],
+            ["Gap 2: Nghẽn tìm kiếm Exact KNN O(N·d)", "Đối chứng Exact KNN (fp64) vs. Spark BRP-LSH vs. FAISS HNSW (M=32)", "FAISS HNSW đạt 0,148 ms (35×) ở 1,41M; đạt 0,204 ms (113×) trên 6,28M & 0,516 ms (158×) trên 16,92M (Recall@10 = 0,974–0,997)"],
+            ["Gap 3: Thiếu kiểm chứng TP.HCM & chuẩn OLS", "Đồ thị OSMnx Hàng Xanh + Open-Meteo + Web Dashboard Streamlit/Folium", "19/20 tiêu chí GIS PASS (14/15 Hàng Xanh + 5/5 METR-LA, 0 FAIL), 9 cung một chiều khớp thực địa, cách ly OLS"],
         ],
         [1.75, 2.25, 2.30],
         font_pt=8.4,
@@ -1211,7 +1211,7 @@ def build_report():
         ["Biến khí tượng", "Trung bình", "Độ lệch chuẩn", "Min / Q2 (Median) / Max", "Chỉ số đặc trưng mùa mưa"],
         [
             ["Lượng mưa (precipitation, mm/h)", "0,322", "0,865", "0,0 / 0,0 / 10,4 mm/h", "898 giờ mưa (41,6%); 88/90 ngày mưa; đỉnh ngày 41,6 mm (22/09/2026)"],
-            ["Nhiệt độ 2m (temperature_2m, °C)", "27,82", "2,27", "24,2 / 27,1 / 34,7 °C", "Biên độ ngày–đêm dịu hơn khi mưa chiều kéo dài"],
+            ["Nhiệt độ 2m (temperature_2m, °C)", "27,81", "2,27", "24,2 / 27,1 / 34,7 °C", "Biên độ ngày–đêm dịu hơn khi mưa chiều kéo dài"],
             ["Độ ẩm tương đối (relative_humidity_2m, %)", "82,51", "12,66", "42,0 / 86,0 / 100,0 %", "75% số giờ có độ ẩm ≥ 74%"],
             ["Tốc độ gió 10m (wind_speed_10m, km/h)", "7,37", "4,00", "0,0 / 6,7 / 22,3 km/h", "Gió nhẹ đến trung bình, cực đại 22,3 km/h khi giông"],
         ],
@@ -1255,7 +1255,7 @@ def build_report():
             ["Mục tiêu 2: Kiểm toán & Tiền xử lý GIGO", "Script gigo_data_audit.py ([T3]), pipeline gigo_cleaning.py (PR #12) & gap_origin_audit.py (06/12)", "Kiểm toán 24.032.004 ô; GIGO nội suy 24.254 điểm METR-LA và 868 điểm PEMS-BAY (0 null/0/ngoại lai đầu ra); kiểm toán 11.016 gap METR-LA và 393 gap PEMS-BAY"],
             ["Mục tiêu 3: Đối chứng Pandas vs. PySpark (1M–17M)", "Module benchmark_profiler.py đo cô lập Wall-clock Time và Peak RSS trên 4 lát cắt PEMS-BAY ([D1], [D3], [D5])", "Xác định điểm đảo chiều quy mô ở 10M dòng (GroupBy 1,40×) và điểm gãy mem_limit của Pandas tại 16,94M dòng (> 3.217 MB), trong khi PySpark xong trong 4,18 s (2.185 MB)"],
             ["Mục tiêu 4: Đối chứng KNN vs. LSH vs. ANN FAISS", "Khắc phục triệt tiêu float32 bằng refine_fp64; đối chứng stride=12 (10K–1,41M) & chính thức stride=1 [K7] (PR #11)", "HNSW (M=32, ef=64) đạt Recall@10 = 0,9965 / 0,204 ms trên 6,28M METR-LA (nhanh 113×) và 0,9740 / 0,516 ms trên 16,92M PEMS-BAY (nhanh 158×); giải thích giới hạn BRP-LSH; đối chứng sạch 10K"],
-            ["Mục tiêu 5: Case Study TP.HCM & Web Dashboard", "Đồ thị OSMnx Hàng Xanh, chuỗi khí tượng Open-Meteo 90 ngày, kiểm chứng GIS ([D2]/[H9]) & Dashboard Streamlit 4 trang ([D4], [D6])", "Đạt 14/15 tiêu chí GIS PASS (0 FAIL), 9 cung một chiều khớp thực địa; Web Dashboard 4 trang hoàn chỉnh (lớp bối cảnh Open-Meteo tách biệt đúng chuẩn phương pháp luận)"],
+            ["Mục tiêu 5: Case Study TP.HCM & Web Dashboard", "Đồ thị OSMnx Hàng Xanh, chuỗi khí tượng Open-Meteo 90 ngày, kiểm chứng GIS ([D2]/[H9]) & Dashboard Streamlit 4 trang ([D4], [D6])", "Đạt 19/20 tiêu chí GIS PASS (14/15 Hàng Xanh + 5/5 METR-LA, 0 FAIL), 9 cung một chiều khớp thực địa; Web Dashboard 4 trang hoàn chỉnh"],
         ],
         [1.45, 2.25, 2.60],
         font_pt=8.2,
@@ -1319,39 +1319,7 @@ def build_report():
     print("SUCCESS: Populated full academic content into", DOCX_PATH)
 
     # Cập nhật Mục lục, Danh mục Hình/Bảng và kiểm tra số trang thực tế qua Word COM
-    try:
-        import win32com.client
-
-        word = win32com.client.Dispatch("Word.Application")
-        word.Visible = False
-        wdoc = word.Documents.Open(str(DOCX_PATH.resolve()))
-        for toc in wdoc.TablesOfContents:
-            toc.Update()
-        wdoc.Repaginate()
-
-        # Thu thập số trang thực tế của tất cả Caption (Hình / Bảng) và các mục chính
-        fig_entries: list[tuple[str, int]] = []
-        tbl_entries: list[tuple[str, int]] = []
-        chapter_pages: dict[str, int] = {}
-
-        for i in range(1, wdoc.Paragraphs.Count + 1):
-            p = wdoc.Paragraphs(i)
-            style = str(p.Style.NameLocal)
-            txt = p.Range.Text.strip().replace("\r", "")
-            pg = int(p.Range.Information(1))
-            if style == "Caption" and txt:
-                if txt.startswith("Hình "):
-                    fig_entries.append((txt, pg))
-                elif txt.startswith("Bảng "):
-                    tbl_entries.append((txt, pg))
-            elif style == "Heading 1" or (style == "Title" and txt in ("MỞ ĐẦU", "KẾT LUẬN & HƯỚNG PHÁT TRIỂN", "TÀI LIỆU THAM KHẢO")):
-                chapter_pages[f"{p.Range.ListFormat.ListString} {txt}".strip()] = pg
-
-        wdoc.Save()
-        wdoc.Close(False)
-        word.Quit()
-
-        # Cập nhật Danh mục Hình vẽ & Danh mục Bảng sạch sẽ bằng python-docx rồi chạy lại Word TOC
+    def _update_lists_with_pages(fig_entries: list[tuple[str, int]], tbl_entries: list[tuple[str, int]]):
         doc2 = docx.Document(str(DOCX_PATH))
         idx_fig_title = find_idx(doc2, lambda p: p.text.strip() == "DANH MỤC HÌNH VẼ")
         idx_tbl_title = find_idx(doc2, lambda p: p.text.strip() == "DANH MỤC BẢNG")
@@ -1375,14 +1343,155 @@ def build_report():
         add_list_rows(SectionBuilder(doc2, anchor_abbr_list), tbl_entries)
         doc2.save(str(DOCX_PATH))
 
+    def _run_word_com_ps(collect_captions: bool) -> dict:
+        import json
+        import subprocess
+        import tempfile
+
+        ps_body = r"""
+param(
+    [Parameter(Mandatory=$true)][string]$DocxPath,
+    [Parameter(Mandatory=$true)][string]$OutJson,
+    [int]$CollectCaptions = 1
+)
+$ErrorActionPreference = "Stop"
+$word = $null
+$wdoc = $null
+try {
+    $word = New-Object -ComObject Word.Application
+    $word.Visible = $false
+    $wdoc = $word.Documents.Open($DocxPath)
+    foreach ($toc in $wdoc.TablesOfContents) {
+        $toc.Update()
+    }
+    $wdoc.Repaginate()
+
+    $figs = New-Object System.Collections.ArrayList
+    $tbls = New-Object System.Collections.ArrayList
+    if ($CollectCaptions -eq 1) {
+        $rng = $wdoc.Content
+        $rng.Find.ClearFormatting()
+        $rng.Find.Style = $wdoc.Styles.Item("Caption")
+        $rng.Find.Text = ""
+        $rng.Find.Forward = $true
+        $rng.Find.Wrap = 0
+        while ($rng.Find.Execute()) {
+            $txt = $rng.Text.Trim().Replace("`r", "")
+            $pg = [int]$rng.Information(1)
+            if ($txt.StartsWith("Hình ")) {
+                [void]$figs.Add(@{ text = $txt; page = $pg })
+            } elseif ($txt.StartsWith("Bảng ")) {
+                [void]$tbls.Add(@{ text = $txt; page = $pg })
+            }
+            if ($rng.Start -eq $rng.End) { break }
+            $rng.Collapse(0)
+        }
+    }
+
+    $chapters = New-Object System.Collections.ArrayList
+    foreach ($styleName in @("Title", "Heading 1")) {
+        $rng = $wdoc.Content
+        $rng.Find.ClearFormatting()
+        $rng.Find.Style = $wdoc.Styles.Item($styleName)
+        $rng.Find.Text = ""
+        $rng.Find.Forward = $true
+        $rng.Find.Wrap = 0
+        while ($rng.Find.Execute()) {
+            $txt = $rng.Text.Trim().Replace("`r", "")
+            $pg = [int]$rng.Information(1)
+            $num = $rng.ListFormat.ListString
+            $label = if ($num) { "$num $txt" } else { $txt }
+            if ($styleName -eq "Heading 1" -or $txt -in @("MỞ ĐẦU", "KẾT LUẬN & HƯỚNG PHÁT TRIỂN", "TÀI LIỆU THAM KHẢO")) {
+                [void]$chapters.Add(@{ label = $label.Trim(); page = $pg })
+            }
+            if ($rng.Start -eq $rng.End) { break }
+            $rng.Collapse(0)
+        }
+    }
+
+    $lastPg = [int]$wdoc.Paragraphs.Item($wdoc.Paragraphs.Count).Range.Information(1)
+    $endPg = [int]$wdoc.Content.Information(3)
+    $totalPages = [Math]::Max($lastPg, $endPg)
+    $wdoc.Save()
+
+    @{
+        total_pages = $totalPages
+        figs = $figs
+        tbls = $tbls
+        chapters = $chapters
+    } | ConvertTo-Json -Depth 4 | Set-Content -Path $OutJson -Encoding UTF8
+} finally {
+    if ($wdoc -ne $null) { $wdoc.Close($false) }
+    if ($word -ne $null) { $word.Quit() }
+}
+"""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            ps_path = tmp / "update_word.ps1"
+            json_path = tmp / "word_meta.json"
+            ps_path.write_text(ps_body, encoding="utf-8-sig")
+            proc = subprocess.run(
+                [
+                    "powershell",
+                    "-NoProfile",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-File",
+                    str(ps_path),
+                    "-DocxPath",
+                    str(DOCX_PATH.resolve()),
+                    "-OutJson",
+                    str(json_path),
+                    "-CollectCaptions",
+                    "1" if collect_captions else "0",
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=120,
+            )
+            if proc.returncode != 0 or not json_path.exists():
+                raise RuntimeError(proc.stderr.strip() or proc.stdout.strip() or "PowerShell Word COM failed")
+            return json.loads(json_path.read_text(encoding="utf-8-sig"))
+
+    try:
+        import win32com.client
+
         word = win32com.client.Dispatch("Word.Application")
         word.Visible = False
         wdoc = word.Documents.Open(str(DOCX_PATH.resolve()))
         for toc in wdoc.TablesOfContents:
             toc.Update()
         wdoc.Repaginate()
-        total_pages = wdoc.ComputeStatistics(2)
-        chapter_pages = {}
+
+        fig_entries: list[tuple[str, int]] = []
+        tbl_entries: list[tuple[str, int]] = []
+        for i in range(1, wdoc.Paragraphs.Count + 1):
+            p = wdoc.Paragraphs(i)
+            style = str(p.Style.NameLocal)
+            txt = p.Range.Text.strip().replace("\r", "")
+            pg = int(p.Range.Information(1))
+            if style == "Caption" and txt:
+                if txt.startswith("Hình "):
+                    fig_entries.append((txt, pg))
+                elif txt.startswith("Bảng "):
+                    tbl_entries.append((txt, pg))
+
+        wdoc.Save()
+        wdoc.Close(False)
+        word.Quit()
+
+        _update_lists_with_pages(fig_entries, tbl_entries)
+
+        word = win32com.client.Dispatch("Word.Application")
+        word.Visible = False
+        wdoc = word.Documents.Open(str(DOCX_PATH.resolve()))
+        for toc in wdoc.TablesOfContents:
+            toc.Update()
+        wdoc.Repaginate()
+        total_pages = max(int(wdoc.Paragraphs(wdoc.Paragraphs.Count).Range.Information(1)), int(wdoc.Content.Information(3)))
+        chapter_pages: dict[str, int] = {}
         for i in range(1, wdoc.Paragraphs.Count + 1):
             p = wdoc.Paragraphs(i)
             style = str(p.Style.NameLocal)
@@ -1397,8 +1506,26 @@ def build_report():
         print("WORD TOC & LISTS UPDATED | Total pages:", total_pages)
         for k, v in chapter_pages.items():
             print(f"  - {k}: page {v}")
-    except Exception as exc:
-        print("Word COM update skipped:", exc)
+    except Exception as exc_pywin:
+        if os.name == "nt":
+            try:
+                meta1 = _run_word_com_ps(collect_captions=True)
+                fig_entries = [(item["text"], int(item["page"])) for item in meta1.get("figs", [])]
+                tbl_entries = [(item["text"], int(item["page"])) for item in meta1.get("tbls", [])]
+                _update_lists_with_pages(fig_entries, tbl_entries)
+                meta2 = _run_word_com_ps(collect_captions=False)
+                print(
+                    f"WORD TOC & LISTS UPDATED (PowerShell COM) | Total pages: {meta2['total_pages']} "
+                    f"| Figures: {len(fig_entries)}, Tables: {len(tbl_entries)}"
+                )
+                for ch in meta2.get("chapters", []):
+                    print(f"  - {ch['label']}: page {ch['page']}")
+                return
+            except Exception as exc_ps:
+                print(f"Word COM update skipped ({exc_pywin}; {exc_ps})")
+        else:
+            print("Word COM update skipped:", exc_pywin)
+
         doc2 = docx.Document(str(DOCX_PATH))
         fig_caps = [
             p.text.strip()
@@ -1430,21 +1557,6 @@ def build_report():
 
         add_fallback_rows(SectionBuilder(doc2, anchor_tbl_list), fig_caps)
         add_fallback_rows(SectionBuilder(doc2, anchor_abbr_list), tbl_caps)
-
-        toc_title_updates = {
-            "Tác động của nhiễu 0.0 lên cửa sổ trượt và khung kiểm chứng sau GIGO ([CHỜ TUẦN 7 — [T4], [T5]])": (
-                "Tác động của nhiễu 0.0 lên cửa sổ trượt và kết quả làm sạch GIGO ([T4], [T5] — PR #12)"
-            ),
-            "Lộ trình mẻ đo chính thức Tuần 7 quy mô triệu vector (--stride 1, [CHỜ TUẦN 7 — [K7]])": (
-                "Thực nghiệm chính thức Tuần 7 quy mô 6,28M → 16,92M vector (--stride 1, [K7] — PR #11)"
-            ),
-        }
-        for p in doc2.paragraphs:
-            if p.style and p.style.name == "toc 3":
-                for t_el in p._p.iter(qn("w:t")):
-                    if t_el.text in toc_title_updates:
-                        t_el.text = toc_title_updates[t_el.text]
-
         doc2.save(str(DOCX_PATH))
         print(f"FALLBACK LISTS SYNCED | Figures: {len(fig_caps)}, Tables: {len(tbl_caps)}")
 
