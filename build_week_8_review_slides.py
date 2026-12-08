@@ -427,10 +427,10 @@ def build_slides():
     )
     add_card(
         s6, 8.58, 5.28, 3.92, 1.46,
-        "Độ nhạy M & Bước Tuần 7 [K7]",
+        "Độ nhạy M & Bước tiếp theo [K7]",
         [
             "• M=16 kẹt recall 0,948 trên 1,41M → chốt M=32.",
-            "• Tuần 7: chạy lặp ≥ 3 lần --stride 1 (6,28M & 16,92M vector) + dữ liệu sạch GIGO.",
+            "• Mẻ --stride 1 (6,28M & 16,92M raw) đã chạy 3 lần lặp (PR #11); tiếp theo: kiểm tra lưới và đối chứng bản sạch GIGO.",
         ],
         fill_rgb=BG_GREEN, border_rgb=TEAL, header_rgb=TEAL, header_pt=12.5, body_pt=10.8,
     )
@@ -478,19 +478,19 @@ def build_slides():
         s8, 0.85, 1.42, 5.65, 5.30,
         "ĐÃ HOÀN THÀNH / ĐANG THỰC HIỆN (~80%, ước lượng nội bộ)",
         [
-            "1. Hạ tầng & Dữ liệu (PR #1–#4): Nạp METR-LA (7,09M) & PEMS-BAY (16,94M), Data Contract Parquet Snappy, Audit GIGO thô, đồ thị Hàng Xanh & Open-Meteo.",
-            "2. Thực nghiệm & Phân tích (PR #6–#10): Benchmark Pandas vs. PySpark (1M–16,94M) kèm bản thảo [D5], Spark Tuning 48p + Parquet trung gian, Sơ bộ KNN vs. LSH vs. HNSW.",
+            "1. Hạ tầng & Dữ liệu (PR #1–#4, #12): Nạp METR-LA (7,09M) & PEMS-BAY (16,94M), Data Contract Parquet Snappy, Audit thô & pipeline GIGO PySpark (Issue #5).",
+            "2. Thực nghiệm & Phân tích (PR #6–#11): Benchmark Pandas vs. PySpark (1M–16,94M) [D5], Spark Tuning 48p + Parquet trung gian, & K7 stride=1 raw (6,28M/16,92M).",
             "3. Sản phẩm Trực quan: Bản đồ GIS kiểm chứng 0 FAIL & Web Dashboard Streamlit 4 trang (thêm LSH/ANN Explorer & tab Open-Meteo, PR #10).",
             "4. Hồ sơ Học thuật: Báo cáo Word đạt 52 trang (Mở đầu, Ch.1–3, Kết luận, 15 TLTK IEEE) & khung 26 Slide.",
         ],
-        fill_rgb=BG_GREEN, border_rgb=TEAL, header_rgb=TEAL, header_pt=13.5, body_pt=11.8,
+        fill_rgb=BG_GREEN, border_rgb=TEAL, header_rgb=TEAL, header_pt=13.5, body_pt=11.5,
     )
     add_card(
         s8, 6.80, 1.42, 5.68, 2.72,
-        "KẾ HOẠCH CHỐT TUẦN 7–9 (Hạn chót 20/12/2026)",
+        "KẾ HOẠCH CHỐT TUẦN 8–9 (Hạn chót 20/12/2026)",
         [
-            "• Tuần 7 (còn lại): Merge PR làm sạch GIGO [T4/T5] (đóng Issue #5); chạy lặp ≥ 3 lần --stride 1 (6,28M & 16,92M vector trên VM 16 GB) + dữ liệu sạch [K7] (Dashboard tự động nhận csv mới).",
-            "• Tuần 8–9: Khóa số liệu Chương 3 (> 15 trang), xuất Word + PDF đồng nhất, hoàn thiện 26 Slide & quay 2 Video (Demo 10–15p + Thuyết trình đủ 4 thành viên 20–30p).",
+            "• Tuần 8 (09–15/12): Audit tính liên tục lưới 5 phút sau GIGO, chạy đối chứng raw vs. cleaned [K7], kiểm thử Dashboard 4 trang & khóa số liệu Chương 3.",
+            "• Tuần 9 (16–20/12): Xuất Word + PDF đồng nhất, hoàn thiện 26 Slide & quay 2 Video (Demo 10–15p + Thuyết trình đủ 4 thành viên 20–30p).",
         ],
         fill_rgb=BG_BLUE, border_rgb=BLUE, header_rgb=NAVY, header_pt=13.5, body_pt=11.0,
     )
@@ -499,7 +499,7 @@ def build_slides():
         "2 NỘI DUNG XIN Ý KIẾN GÓP Ý CỦA THẦY TÂN",
         [
             "1. Về Case Study TP.HCM: Nhóm giữ đúng nguyên tắc không ghép chéo OLS California và trình bày đồ thị Hàng Xanh (20 nút) + thời tiết Open-Meteo làm bối cảnh GIS trên Dashboard như hiện tại có đạt yêu cầu chưa ạ?",
-            "2. Về mẻ đo 16,92M vector (stride=1): Sau khi đã chứng minh Spark BRP-LSH quét 90% ứng viên và OOM ở 1,41M, chạy chính thức Exact KNN vs. FAISS HNSW (--skip-lsh) trên VM 16 GB có hợp lý không ạ?",
+            "2. Về mẻ đo 16,92M vector (stride=1): Sau khi chứng minh Spark BRP-LSH không lọc hiệu quả ở quy mô trung bình và OOM khi join 1,41M, việc chốt Exact KNN vs. FAISS HNSW (--skip-lsh) làm đối chứng chính thức có hợp lý không ạ?",
         ],
         fill_rgb=BG_AMBER, border_rgb=AMBER, header_rgb=AMBER, header_pt=13.5, body_pt=11.0,
     )

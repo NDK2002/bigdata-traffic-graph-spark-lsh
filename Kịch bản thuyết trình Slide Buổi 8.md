@@ -59,7 +59,7 @@ Vì vậy, kết luận của nhóm không phải là ‘Spark luôn tốt hơn�
 
 Ở mốc PEMS-BAY 1,41 triệu vector, FAISS HNSW với cấu hình M bằng 32 có độ trễ trung bình khoảng 0,148 mili giây và Recall@10 khoảng 0,981 trong lần thử nghiệm được báo cáo. Exact KNN làm mốc đối chứng chính xác, còn Spark LSH có độ trễ truy vấn đơn cao trong cấu hình hiện tại vì mỗi truy vấn tạo một Spark job. Bước nối gần đúng cũng gặp OOM ở mốc này trong môi trường thử nghiệm.
 
-Nhóm đã khắc phục một vấn đề sai số số học float32 bằng cách tính ground truth ở float64, trừ tâm dữ liệu và refine các ứng viên. Việc tiếp theo là chạy lặp ít nhất ba lần trên quy mô lớn, đồng thời kiểm tra trên dữ liệu sau làm sạch. Nhóm sẽ báo cáo phần đó như kết quả đang thực hiện, không gộp vào số liệu sơ bộ.”
+Nhóm đã khắc phục một vấn đề sai số số học float32 bằng cách tính ground truth ở float64, trừ tâm dữ liệu và refine các ứng viên. Kết quả lặp 3 lần ở stride 1 trên dữ liệu thô (6,28 và 16,92 triệu vector) đã ghi nhận trong repo; việc tiếp theo là kiểm tra tính liên tục của lưới 5 phút sau làm sạch GIGO và chạy đối chứng trên dữ liệu sạch.”
 
 **Chuyển ý:** “Song song với benchmark, nhóm có phần minh họa bản đồ và Dashboard cho khu vực Hàng Xanh.”
 
@@ -75,11 +75,11 @@ Dashboard hiện có bốn trang: Tổng quan, GIS và thời tiết, Benchmark 
 
 ## Slide 8 — Tiến độ, kế hoạch và xin góp ý
 
-“Về tiến độ, nhóm **ước lượng nội bộ** đã hoàn thành khoảng 80% khối lượng. Các phần hạ tầng dữ liệu, audit dữ liệu thô, benchmark Pandas–Spark, bản đồ GIS và Dashboard đã có kết quả hoặc bản triển khai. Tuy nhiên, mẻ đo chính thức trên quy mô lớn, phần đối chứng trên dữ liệu sạch và việc chốt báo cáo, slide, video vẫn còn phải hoàn thành.
+“Về tiến độ, nhóm **ước lượng nội bộ** đã hoàn thành khoảng 80% khối lượng. Các phần hạ tầng dữ liệu, pipeline làm sạch GIGO, benchmark Pandas–Spark, mẻ đo stride 1 trên dữ liệu thô, bản đồ GIS và Dashboard đã có kết quả hoặc bản triển khai. Tuy nhiên, phần audit lưới 5 phút sau làm sạch, đối chứng trên dữ liệu sạch và việc chốt báo cáo, slide, video vẫn còn phải hoàn thành.
 
 Nhóm xin thầy góp ý hai câu hỏi. Thứ nhất, với việc chưa có dữ liệu tốc độ Hàng Xanh cùng kỳ, cách trình bày đồ thị và thời tiết như bối cảnh GIS, không ghép chéo để chạy OLS, đã phù hợp chưa ạ?
 
-Thứ hai, sau khi ghi nhận giới hạn của Spark BRP-LSH ở quy mô hiện tại, nhóm dự kiến chạy mẻ chính thức Exact KNN và FAISS HNSW trên VM 16 GB, đồng thời ghi rõ giới hạn so sánh với LSH. Cách thiết kế thực nghiệm này đã hợp lý chưa ạ?
+Thứ hai, sau khi ghi nhận giới hạn của Spark BRP-LSH ở quy mô trung bình và lỗi OOM khi join ở 1,41 triệu vector, hướng chốt Exact KNN và FAISS HNSW trên VM 16 GB làm bộ đối chứng chính thức và nêu rõ giới hạn so sánh với LSH đã hợp lý chưa ạ?
 
 Nhóm xin cảm ơn thầy và các bạn đã lắng nghe, và mong nhận được góp ý để hoàn thiện đồ án.”
 
