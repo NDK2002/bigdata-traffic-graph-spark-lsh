@@ -35,17 +35,25 @@ STEP_SECONDS = 300
 OUTPUT_COLUMNS = ["timestamp", "sensor_id", "speed", "hour", "day_of_week", "year_month"]
 
 
+def local_path(path: str | Path) -> Path:
+    """Đường dẫn cục bộ tuyệt đối (giữ nguyên chữ hoa/thường) từ đường dẫn thường hoặc URI file:."""
+    value = str(path)
+    if value.lower().startswith("file:"):
+        parsed = urlsplit(value)
+        local = unquote(parsed.path)
+        if parsed.netloc and parsed.netloc.lower() != "localhost":
+            local = f"//{parsed.netloc}{local}"
+        elif os.name == "nt" and len(local) >= 3 and local[0] == "/" and local[2] == ":":
+            local = local[1:]
+        return Path(local).resolve()
+    return Path(value).resolve()
+
+
 def canonical_location(path: str | Path) -> tuple[str, ...]:
     """Normalize equivalent local paths and filesystem URIs before safety checks."""
     value = str(path)
     if value.lower().startswith("file:"):
-        parsed = urlsplit(value)
-        local_path = unquote(parsed.path)
-        if parsed.netloc and parsed.netloc.lower() != "localhost":
-            local_path = f"//{parsed.netloc}{local_path}"
-        elif os.name == "nt" and len(local_path) >= 3 and local_path[0] == "/" and local_path[2] == ":":
-            local_path = local_path[1:]
-        return "file", os.path.normcase(str(Path(local_path).resolve()))
+        return "file", os.path.normcase(str(local_path(value)))
 
     if "://" in value:
         parsed = urlsplit(value)
@@ -112,7 +120,12 @@ def to_uri(path: str | Path) -> str:
 
 
 def read_source(spark: SparkSession, source: str) -> DataFrame:
-    """Đọc Parquet [K2], đồng thời nhận tên cột speed_mph của bản Parquet cũ."""
+    """Đọc Parquet long-format ([K2] 6 cột hoặc [T1] 3 cột), nhận cả tên cột speed_mph của bản cũ.
+
+    Kiểm tra kiểu timestamp *trước* khi ghi để không ghi đè --output bằng dữ liệu sai kiểu: Data Contract yêu cầu
+    TIMESTAMP_NTZ (Parquet isAdjustedToUTC=false). Không tự ép từ TIMESTAMP có múi giờ vì phép ép phụ thuộc
+    spark.sql.session.timeZone, tức là đổi nhãn giờ nguồn (quy tắc 1 của Data Contract).
+    """
     df = spark.read.parquet(to_uri(source))
     if "speed" not in df.columns and "speed_mph" in df.columns:
         df = df.withColumnRenamed("speed_mph", "speed")
@@ -120,6 +133,13 @@ def read_source(spark: SparkSession, source: str) -> DataFrame:
     missing = required.difference(df.columns)
     if missing:
         raise ValueError(f"Thiếu cột bắt buộc trong {source}: {sorted(missing)}")
+    ts_type = dict(df.dtypes)["timestamp"]
+    if ts_type != "timestamp_ntz":
+        raise ValueError(
+            f"Cột timestamp của {source} có kiểu {ts_type}, Data Contract yêu cầu timestamp_ntz "
+            "(Parquet INT64 TIMESTAMP(MICROS, isAdjustedToUTC=false)). Tạo lại nguồn bằng "
+            "csv_to_partitioned_parquet.py [K2] hoặc convert_traffic_to_parquet.py [T1]."
+        )
     return df.select(
         F.col("timestamp"),
         F.col("sensor_id").cast("string").alias("sensor_id"),
@@ -272,6 +292,43 @@ def validate_output(spark: SparkSession, output_uri: str) -> dict:
     return stats
 
 
+def is_remote(path: str | Path) -> bool:
+    value = str(path)
+    return "://" in value and not value.lower().startswith("file:")
+
+
+def display_path(path: str | Path) -> str:
+    """Đường dẫn ghi vào báo cáo JSON: tương đối với gốc repo nếu nằm trong repo (không lộ thư mục máy cá nhân)."""
+    value = str(path)
+    if is_remote(value):
+        return value
+    location = local_path(value)
+    try:
+        return location.relative_to(PROJECT.resolve()).as_posix()
+    except ValueError:
+        return location.as_posix()
+
+
+def check_paths(input_arg: str, output_arg: str, report_path: str | Path) -> None:
+    """Chặn mọi tổ hợp đường dẫn khiến write.mode('overwrite') xóa nguồn hoặc báo cáo làm bẩn dataset."""
+    if is_same_or_within(output_arg, input_arg):
+        raise SystemExit("--output không được trùng hoặc nằm bên trong --input")
+    if is_same_or_within(input_arg, output_arg):
+        # overwrite xóa cả thư mục --output trước khi ghi, nên nguồn nằm bên trong sẽ mất.
+        raise SystemExit("--input không được nằm bên trong --output (overwrite sẽ xóa dữ liệu nguồn)")
+    if is_same_or_within(report_path, input_arg):
+        raise SystemExit("--report không được trùng hoặc nằm bên trong --input")
+    if is_same_or_within(report_path, output_arg):
+        raise SystemExit("--report không được trùng hoặc nằm bên trong --output")
+
+
+def default_report_path(output_arg: str) -> Path:
+    if is_remote(output_arg):
+        raise SystemExit("--output là URI từ xa; cần truyền --report là đường dẫn JSON cục bộ")
+    output_local = local_path(output_arg)
+    return output_local.parent / f"{output_local.stem}_gigo_report.json"
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--input", default=str(PROJECT / "data/interim/metr_la_sample.parquet"),
@@ -296,14 +353,10 @@ def main() -> int:
     args = parse_args()
     if args.max_gap_steps < 0:
         raise SystemExit("--max-gap-steps phải lớn hơn hoặc bằng 0")
-    input_path, output_path = Path(args.input).resolve(), Path(args.output).resolve()
-    report_path = Path(args.report).resolve() if args.report else output_path.parent / f"{output_path.stem}_gigo_report.json"
-    if is_same_or_within(args.output, args.input):
-        raise SystemExit("--output không được trùng hoặc nằm bên trong --input")
-    if is_same_or_within(report_path, args.input):
-        raise SystemExit("--report không được trùng hoặc nằm bên trong --input")
-    if is_same_or_within(report_path, args.output):
-        raise SystemExit("--report không được trùng hoặc nằm bên trong --output")
+    if args.report and is_remote(args.report):
+        raise SystemExit("--report phải là đường dẫn cục bộ")
+    report_path = local_path(args.report) if args.report else default_report_path(args.output)
+    check_paths(args.input, args.output, report_path)
 
     shuffle_partitions = args.shuffle_partitions or 8 * (os.cpu_count() or 1)
     if shuffle_partitions < 1:
@@ -344,13 +397,14 @@ def main() -> int:
         spark.stop()
 
     report = {
-        "input": str(input_path),
-        "output": str(output_path),
+        "input": display_path(args.input),
+        "output": display_path(args.output),
         "method": {
             "zero_nan_and_physical_outliers": "convert to missing; physical range is (0, 80] mph",
             "interpolation": "linear by timestamp, only internal gaps up to max_gap_steps on exact 5-minute grid",
             "iqr": "per-sensor 1.5*IQR candidates; preserved by default because low speeds may be real congestion",
             "iqr_action": args.iqr_action,
+            "unresolved": "rows still missing after interpolation are dropped; the 5-minute grid is not continuous",
         },
         "before_cleaning": before_stats,
         "after_cleaning": after_stats,

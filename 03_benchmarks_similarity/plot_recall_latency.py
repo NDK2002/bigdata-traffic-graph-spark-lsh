@@ -86,14 +86,16 @@ def plot(agg: pd.DataFrame, args) -> None:
             ax.set_visible(False)
             continue
         hnsw = sub[sub["method"] == "faiss_hnsw"]
+        offsets = [(5, -9), (5, 4), (-17, 4), (-17, -10)]
         for i, ((m, efc), line) in enumerate(hnsw.groupby(["hnsw_m", "ef_construction"])):
             line = line.sort_values("ef_search")
             err = [line["lat"] - line["lat_min"], line["lat_max"] - line["lat"]]
             ax.errorbar(line["lat"], line["recall"], xerr=err, fmt="-o", ms=5, lw=1.8, capsize=2,
                         color=COLORS[i % len(COLORS)], label=f"HNSW M={m}, efConstruction={efc}")
+            dx, dy = offsets[i % len(offsets)]
             for r in line.itertuples():
                 ax.annotate(f"{r.ef_search}", (r.lat, r.recall), textcoords="offset points",
-                            xytext=(5, -10 - 8 * i),  # lệch dọc theo đường để nhãn các efConstruction không chồng nhau
+                            xytext=(dx, dy),
                             fontsize=7, color=COLORS[i % len(COLORS)])
         exact = sub[sub["method"] == "exact_knn"]
         if not exact.empty:
@@ -101,6 +103,7 @@ def plot(agg: pd.DataFrame, args) -> None:
             ax.errorbar([e["lat"]], [e["recall"]], xerr=[[e["lat"] - e["lat_min"]], [e["lat_max"] - e["lat"]]],
                         fmt="*", ms=13, color="#DC2626", capsize=2, label="Exact KNN (vét cạn)")
         ax.set_xscale("log")
+        ax.margins(x=0.10, y=0.09)
         ax.set_xlabel(f"Độ trễ truy vấn ({args.latency}, ms, thang log)")
         ax.set_ylabel("Recall@10")
         reps = int(sub["repeats"].min())

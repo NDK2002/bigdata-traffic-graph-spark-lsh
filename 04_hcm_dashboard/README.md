@@ -40,7 +40,7 @@ Mở `http://localhost:8501`. Chạy lệnh từ thư mục gốc repo hay từ 
 - Số liệu không nhập tay. Chạy lại benchmark hoặc cập nhật CSV đồ thị thì dashboard tự phản ánh sau khi tải lại trang. Nếu không thấy thay đổi, chọn **Clear cache** trong menu ⋮.
 - Một lần chạy benchmark mới được ghi nối vào `benchmark_results.csv` với `run_id` riêng. Dashboard mặc định hiển thị lần chạy mới nhất.
 - Bảng dùng định dạng số Việt Nam: dấu chấm phân cách nghìn, dấu phẩy thập phân.
-- Khi [K7] ghi lần chạy chính thức vào `knn_lsh_faiss_results.csv` (run_id mới), trang LSH/ANN tự chọn lần chạy mới nhất. Không cần sửa code.
+- Khi [K7] ghi nhiều `run_id` cho các lần lặp và từng bộ dữ liệu vào `knn_lsh_faiss_results.csv`, trang LSH/ANN mặc định gộp theo `(stride, k, cấu hình máy)` để lấy trung vị lặp (ưu tiên mẻ `stride=1` quy mô lớn nhất), đồng thời vẫn có nút tắt gộp để soi từng `run_id` riêng lẻ.
 
 ## Một số lỗi thường gặp
 

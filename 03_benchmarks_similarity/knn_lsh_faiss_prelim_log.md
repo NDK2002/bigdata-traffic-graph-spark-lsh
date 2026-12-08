@@ -86,6 +86,6 @@ Trễ trung bình của Exact KNN ở mốc METR-LA 100.000 (0,381 ms so với p
 - [x] HNSW: thêm `efConstruction` ∈ {100, 200}; vẽ đường cong Recall@10 – độ trễ cho Chương 3 (dữ liệu có sẵn trong CSV). *`[K7]`: [plot_recall_latency.py](plot_recall_latency.py) → `figures/knn_lsh_faiss_recall_latency.png`.*
 - [x] Spark LSH: thử `bucketLength` < 2 cùng `numHashTables` 16–32 để tìm điểm có tỷ lệ ứng viên < 50% mà recall vẫn chấp nhận được; đo join theo lô với `driver.memory` lớn hơn hoặc trên YARN. *`[K7]`: không có cấu hình nào đạt ứng viên < 50% với Recall@10 ≥ 0,9; join `driver 8g` vẫn sập ở PEMS-BAY 1,41M với $L = 32$ (chưa thử YARN).*
 - [x] Chạy lại smoke-test `smoke_test_lsh_faiss.py` với cấu hình `build_tuned_spark` (Kryo) + `windows_to_numpy()` Parquet mới từ `[K4]` trước khi chạy mẻ Tuần 7. *`[K7]`: Recall@10 và tỷ lệ ứng viên trùng khớp lượt 25/11.*
-- [ ] Bàn giao CSV cho `[D4]`/Duy để đưa tab "LSH/ANN" vào Dashboard (trực quan hóa dung lượng bộ nhớ bằng cột `index_mb`, không dùng `build_peak_rss_mb`).
+- [x] Bàn giao CSV cho `[D4]`/Duy để đưa tab "LSH/ANN" vào Dashboard (trực quan hóa dung lượng bộ nhớ bằng cột `index_mb`, không dùng `build_peak_rss_mb`). *`[D6]` PR #10 đã thêm trang LSH/ANN Explorer (được cập nhật gộp trung vị các `run_id` `[K7]`).*
 
 Kết quả và phân tích của mẻ đo chính thức nằm ở `05_report_slides/Bản thảo Chương 3 Khung thực nghiệm.md` §3.4.2.
