@@ -27,7 +27,7 @@ Mỗi dòng là **một lần đo của một cảm biến tại một mốc 5 p
 3. **`speed` giữ nguyên giá trị thô.** `0.0` là tín hiệu mất kết nối của cảm biến (METR-LA: `575.302` ô = `8,11%`). Bước này chưa làm sạch; việc thay thế/loại thuộc pipeline GIGO Tuần 5. Đọc CSV phải parse số chính xác (Spark mặc định chính xác; pandas cần `float_precision="round_trip"`).
 4. **Partition theo `year_month`**, nén **snappy**, mỗi tháng **1 file**, sắp xếp trong file theo `(timestamp, sensor_id)`. Không partition theo `sensor_id`/`hour` vì sẽ tạo quá nhiều file nhỏ.
 5. **Đường dẫn cục bộ dùng URI `file://` tuyệt đối** khi máy có `HADOOP_CONF_DIR`. Nếu không, Spark hiểu đường dẫn tương đối là đường dẫn HDFS. Script `[K2]` tự chuyển đổi.
-6. **Tên file đầu ra:** `data/interim/<dataset>_sample.parquet/` (vd `metr_la_sample.parquet`). Không commit (`.gitignore` đã chặn `*.parquet`, `data/interim/*`).
+6. **Tên file đầu ra:** `data/interim/<dataset>_sample.parquet/` (vd `metr_la_sample.parquet`). Không commit (`.gitignore` đã chặn `*.parquet`, `data/interim/*`). Ngoại lệ duy nhất: hai bản sạch bàn giao `data/interim/{metr_la,pems_bay}_cleaned.parquet/` của GIGO `[T5]` (xem [GIGO.md](GIGO.md#dữ-liệu-sạch-bàn-giao-trên-git)).
 
 ## 3. Đọc dữ liệu
 

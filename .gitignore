@@ -3,7 +3,9 @@
 ~$*.xlsx
 ~$*.pptx
 *.tmp
+# Tài liệu cá nhân không đưa lên repo: "<tên>.local" và "<tên>.local.<đuôi>" (vd "Hướng dẫn ....local.md")
 *.local
+*.local.*
 
 # OS generated files
 .DS_Store

@@ -1,6 +1,6 @@
 {
-  "input": "/mnt/c/Users/THANH TRUNG/Desktop/Work/bigdata-traffic-graph-spark-lsh/data/interim/pems-bay.parquet",
-  "output": "/mnt/c/Users/THANH TRUNG/Desktop/Work/bigdata-traffic-graph-spark-lsh/data/interim/pems_bay_cleaned.parquet",
+  "input": "data/interim/pems-bay.parquet",
+  "output": "data/interim/pems_bay_cleaned.parquet",
   "method": {
     "zero_nan_and_physical_outliers": "convert to missing; physical range is (0, 80] mph",
     "interpolation": "linear by timestamp, only internal gaps up to max_gap_steps on exact 5-minute grid",
