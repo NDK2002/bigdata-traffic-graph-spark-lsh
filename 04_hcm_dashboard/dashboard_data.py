@@ -276,16 +276,28 @@ def _similarity_results(path: str, mtime_ns: int) -> pd.DataFrame:
     return df
 
 
+def _summarise_non_ok(non_ok_raw: pd.DataFrame, dedup_cols: list[str]) -> pd.DataFrame:
+    if non_ok_raw.empty:
+        return non_ok_raw.copy()
+    dedup = non_ok_raw.drop_duplicates(subset=dedup_cols).copy()
+    if not dedup_cols:
+        dedup["repeats"] = non_ok_raw["run_id"].nunique() if "run_id" in non_ok_raw.columns else len(non_ok_raw)
+        return dedup
+    grouped = non_ok_raw.groupby(dedup_cols, sort=False, dropna=False)
+    counts = (grouped["run_id"].nunique() if "run_id" in non_ok_raw.columns else grouped.size()).rename("repeats")
+    return dedup.drop(columns=["repeats"], errors="ignore").merge(counts.reset_index(), on=dedup_cols, how="left")
+
+
 def summarise_similarity(subset: pd.DataFrame) -> tuple[pd.DataFrame, int]:
     """Gom trung vị nếu một cấu hình có nhiều lần đo (trong cùng run_id hoặc một mẻ gộp [K7])."""
     if subset.empty:
         return subset, 0
     ok = subset[subset["status"] == "ok"].copy()
     dedup_cols = [c for c in ("dataset", "stride", "k", "n_base", "method", "params", "status") if c in subset.columns]
+    non_ok = _summarise_non_ok(subset[subset["status"] != "ok"], dedup_cols)
     if ok.empty:
-        out = subset.drop_duplicates(subset=dedup_cols).copy()
-        out["repeats"] = 1
-        return out, 1
+        max_repeats = int(non_ok["repeats"].max()) if not non_ok.empty else 0
+        return non_ok, max_repeats
     key_cols = [
         c for c in (
             "dataset", "dataset_name", "stride", "k", "n_base",
@@ -293,28 +305,21 @@ def summarise_similarity(subset: pd.DataFrame) -> tuple[pd.DataFrame, int]:
         )
         if c in ok.columns
     ]
-    if "run_id" in ok.columns:
-        counts = ok.groupby(key_cols, sort=False, dropna=False)["run_id"].nunique()
+    grouped = ok.groupby(key_cols, sort=False, dropna=False)
+    counts = (grouped["run_id"].nunique() if "run_id" in ok.columns else grouped.size()).rename("repeats")
+    max_ok_repeats = int(counts.max())
+    max_non_ok_repeats = int(non_ok["repeats"].max()) if not non_ok.empty else 1
+    max_repeats = max(max_ok_repeats, max_non_ok_repeats)
+    if max_ok_repeats <= 1:
+        agg_ok = ok.copy()
+        agg_ok["repeats"] = 1
     else:
-        counts = ok.groupby(key_cols, sort=False, dropna=False).size()
-    max_repeats = int(counts.max())
-    if max_repeats <= 1:
-        out = subset.copy()
-        out["repeats"] = 1
-        return out, 1
-    num_cols = [c for c in ("recall_at_k", "candidate_frac", "lat_mean_ms", "lat_p50_ms", "lat_p95_ms",
-                            "qps", "build_s", "index_mb", "queries_timed") if c in ok.columns]
-    agg_ok = ok.groupby(key_cols, sort=False, dropna=False, as_index=False)[num_cols].median()
-    agg_ok["repeats"] = counts.to_numpy()
-    non_ok_raw = subset[subset["status"] != "ok"]
-    if non_ok_raw.empty:
+        num_cols = [c for c in ("recall_at_k", "candidate_frac", "lat_mean_ms", "lat_p50_ms", "lat_p95_ms",
+                                "qps", "build_s", "index_mb", "queries_timed") if c in ok.columns]
+        agg_ok = ok.groupby(key_cols, sort=False, dropna=False, as_index=False)[num_cols].median()
+        agg_ok = agg_ok.merge(counts.reset_index(), on=key_cols, how="left")
+    if non_ok.empty:
         return agg_ok, max_repeats
-    non_ok = non_ok_raw.drop_duplicates(subset=dedup_cols).copy()
-    if "run_id" in non_ok_raw.columns:
-        non_ok_counts = non_ok_raw.groupby(dedup_cols, sort=False, dropna=False)["run_id"].nunique()
-        non_ok["repeats"] = non_ok.set_index(dedup_cols).index.map(non_ok_counts).to_numpy()
-    else:
-        non_ok["repeats"] = 1
     return pd.concat([agg_ok, non_ok], ignore_index=True), max_repeats
 
 

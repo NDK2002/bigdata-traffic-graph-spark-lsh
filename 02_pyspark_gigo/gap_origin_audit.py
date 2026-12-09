@@ -35,6 +35,7 @@ def read_month(path: Path | None, month: str) -> pd.DataFrame:
     frame = pd.read_parquet(path, columns=["sensor_id", "timestamp", "speed"])
     if frame[["sensor_id", "timestamp"]].isna().any().any():
         raise ValueError(f"Null sensor_id or timestamp: {path}")
+    frame["sensor_id"] = frame["sensor_id"].astype(str)
     start = pd.Timestamp(f"{month}-01")
     end = start + pd.offsets.MonthBegin(1)
     if not frame["timestamp"].between(start, end, inclusive="left").all():
@@ -90,6 +91,8 @@ def main() -> int:
     if output.exists():
         parser.error(f"Output directory already exists: {output}")
     gap_frame = pd.read_csv(gap_path, dtype={"sensor_id": str})
+    if gap_frame.empty:
+        raise ValueError("Gap report is empty")
     required = ["sensor_id", "rows", "first_timestamp", "last_timestamp",
                 "duplicate_steps", "off_grid_steps", "missing_internal_slots"]
     if gap_frame[required].isna().any().any() or gap_frame["sensor_id"].duplicated().any():
@@ -125,6 +128,8 @@ def main() -> int:
         row = {"sensor_id": sensor, **totals[sensor]}
         bound = bounds.get(sensor)
         if bound is None:
+            if row["clean_rows"] != 0:
+                raise ValueError(f"Clean rows found for sensor missing from gap report: {sensor}")
             row.update({"first_ts": None, "last_ts": None, "reported_clean_rows": None,
                         "reported_missing": None, "raw_missing_inside": None, "sensor_missing_clean": True})
         else:
@@ -150,8 +155,8 @@ def main() -> int:
     summary = {field: int(result[field].sum()) for field in COUNT_FIELDS}
     summary.update({
         "sensor_count": len(records), "sensor_missing_clean": int(result["sensor_missing_clean"].sum()),
-        "reported_missing": int(result["reported_missing"].sum()),
-        "raw_missing_inside": int(result["raw_missing_inside"].sum()),
+        "reported_missing": int(result["reported_missing"].fillna(0).sum()),
+        "raw_missing_inside": int(result["raw_missing_inside"].fillna(0).sum()),
         "raw": os.path.abspath(args.raw), "clean": os.path.abspath(args.clean),
         "gap_report": os.path.abspath(args.gap_report),
         "note": "Original missing slots are measured only within each cleaned sensor's first/last timestamp.",

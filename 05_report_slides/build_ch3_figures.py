@@ -25,8 +25,11 @@ plt.rcParams.update({
 })
 
 
-def build_fig_3_5():
+def build_fig_3_5(run_id: str = "4f0bc93b"):
     df = pd.read_csv(BASE_DIR / "02_pyspark_gigo" / "spark_tuning_results.csv")
+    df = df[(df["run_id"] == run_id) & (df["status"] == "ok")]
+    if df.empty:
+        raise ValueError(f"Không tìm thấy dữ liệu hợp lệ cho run_id={run_id} trong spark_tuning_results.csv")
     med = df.groupby(["rows", "profile", "task"], as_index=False)[["wall_s", "peak_rss_mb"]].median()
     exp = med[med["task"] == "export_windows"].copy()
     exp["rows_m"] = exp["rows"] / 1e6
@@ -109,10 +112,16 @@ def build_fig_3_5():
     print("Saved:", out)
 
 
-def build_fig_3_6():
+def build_fig_3_6(run_id: str = "20261125T174133Z"):
     df = pd.read_csv(BASE_DIR / "03_benchmarks_similarity" / "knn_lsh_faiss_results.csv")
-    pb = df[(df["dataset"] == "pems_bay_sample.parquet") & (df["n_base"] == 1410754) & (df["status"] == "ok")].copy()
-    ml = df[(df["dataset"] == "metr_la_sample.parquet") & (df["n_base"] == 523699) & (df["status"] == "ok")].copy()
+    pb = df[
+        (df["run_id"] == run_id)
+        & (df["dataset"] == "pems_bay_sample.parquet")
+        & (df["n_base"] == 1410754)
+        & (df["status"] == "ok")
+    ].copy()
+    if pb.empty:
+        raise ValueError(f"Không tìm thấy dữ liệu PEMS-BAY 1,41M hợp lệ cho run_id={run_id}")
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.4, 4.8), dpi=220)
 

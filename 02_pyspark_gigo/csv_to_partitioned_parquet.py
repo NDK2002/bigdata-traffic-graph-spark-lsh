@@ -18,6 +18,7 @@ import os
 import sys
 import time
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
@@ -29,14 +30,32 @@ TS_FORMAT = "yyyy-MM-dd HH:mm:ss"
 CONTRACT_COLUMNS = ["timestamp", "sensor_id", "speed", "hour", "day_of_week", "year_month"]
 
 
-def to_uri(path: str) -> str:
-    return path if "://" in path else Path(path).resolve().as_uri()
+def local_path(path: str | Path) -> Path:
+    value = str(path)
+    if value.lower().startswith("file:"):
+        parsed = urlsplit(value)
+        local = unquote(parsed.path)
+        if parsed.netloc and parsed.netloc.lower() != "localhost":
+            local = f"//{parsed.netloc}{local}"
+        elif os.name == "nt" and len(local) >= 3 and local[0] == "/" and local[2] == ":":
+            local = local[1:]
+        return Path(local).resolve()
+    return Path(value).resolve()
 
 
-def local_size_bytes(path: str) -> int | None:
-    if "://" in path and not path.startswith("file://"):
+def to_uri(path: str | Path) -> str:
+    value = str(path)
+    if "://" in value:
+        return value
+    absolute = Path(os.path.abspath(value)).as_posix()
+    return "file://" + ("/" if os.name == "nt" else "") + absolute
+
+
+def local_size_bytes(path: str | Path) -> int | None:
+    value = str(path)
+    if "://" in value and not value.lower().startswith("file:"):
         return None
-    p = Path(path.removeprefix("file://"))
+    p = local_path(value)
     if p.is_file():
         return p.stat().st_size
     return sum(f.stat().st_size for f in p.rglob("*.parquet")) if p.is_dir() else None
@@ -96,6 +115,8 @@ def validate(spark: SparkSession, out_uri: str, expected_rows: int, out_local: P
         import pyarrow.parquet as pq
 
         files = sorted(out_local.rglob("*.parquet"))
+        if not files:
+            raise AssertionError(f"no parquet files written under {out_local}")
         ts_type = pq.ParquetFile(files[0]).schema.column(0).logical_type
         if "MICROS" not in str(ts_type).upper() or "ISADJUSTEDTOUTC=FALSE" not in str(ts_type).upper().replace(" ", ""):
             raise AssertionError(f"timestamp physical type {ts_type}; contract requires TIMESTAMP(MICROS, isAdjustedToUTC=false)")
@@ -134,7 +155,7 @@ def main() -> int:
         )
         write_s = time.perf_counter() - start
 
-        out_local = Path(out_uri.removeprefix("file://")) if out_uri.startswith("file://") else None
+        out_local = local_path(out_uri) if ("://" not in out_uri or out_uri.lower().startswith("file:")) else None
         stats = validate(spark, out_uri, n_times * n_sensors, out_local)
     finally:
         spark.stop()
