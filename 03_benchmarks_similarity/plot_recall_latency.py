@@ -28,7 +28,7 @@ HERE = Path(__file__).resolve().parent
 DEFAULT_INPUT = HERE / "knn_lsh_faiss_results.csv"
 DEFAULT_OUTPUT = HERE / "figures" / "knn_lsh_faiss_recall_latency.png"
 LABELS = {"metr_la_sample.parquet": "METR-LA", "pems_bay_sample.parquet": "PEMS-BAY",
-          "metr_la_cleaned.parquet": "METR-LA (sau GIGO)"}
+          "metr_la_cleaned.parquet": "METR-LA (sau GIGO)", "pems_bay_cleaned.parquet": "PEMS-BAY (sau GIGO)"}
 COLORS = ["#2563EB", "#0D9488", "#9333EA", "#D97706"]
 
 
