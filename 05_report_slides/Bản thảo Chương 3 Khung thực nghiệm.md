@@ -2,7 +2,7 @@
 ## KẾT QUẢ THỰC NGHIỆM TRÊN METR-LA, PEMS-BAY, HỆ THỐNG ĐỐI CHỨNG VÀ CASE STUDY TP.HCM
 
 > **Trạng thái bản thảo:** Cập nhật chốt cuối Tuần 7 ngày `08/12/2026` trên nhánh `main` — đã hợp nhất các PR #10–#13, nhánh sửa lỗi hậu kiểm tra `fix/post-merge-review-pr10-13` (`08/12/2026`) và bộ script audit/đối chứng từ ngày `06/12/2026`. Bản Word chính (`populate_report_docx.py`) đã đồng bộ số liệu PR #11–#12, audit `06/12`, rà soát truy vết nguồn tại [Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md](./Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md) và cập nhật Mục lục/Danh mục Hình–Bảng bằng Microsoft Word; xuất PDF cuối kỳ thực hiện sau khi khóa đối chứng Tuần 8.
-> **Cập nhật Tuần 7:** Pipeline và Parquet GIGO đã merge qua PR #12; kết quả K7 stride=1 trên dữ liệu thô đã merge qua PR #11; trung vị Exact KNN 9 lần lặp, Dashboard gom trung vị và bảo vệ GIGO đã hợp nhất từ nhánh `fix/post-merge-review-pr10-13`; kiểm toán khoảng thiếu theo cảm biến và đối chứng ghép cặp `raw/clean` 10K đã ghi nhận ngày `06/12`. Còn chờ quyết định chạy đối chứng `raw/clean` quy mô lớn ở Tuần 8.
+> **Cập nhật Tuần 7:** Pipeline và Parquet GIGO đã merge qua PR #12; kết quả K7 stride=1 trên dữ liệu thô đã merge qua PR #11; trung vị Exact KNN 9 lần lặp, Dashboard gom trung vị và bảo vệ GIGO đã hợp nhất từ nhánh `fix/post-merge-review-pr10-13`; kiểm toán khoảng thiếu theo cảm biến và đối chứng ghép cặp `raw/clean` 10K đã ghi nhận ngày `06/12`. Đối chứng `raw/clean` quy mô lớn `[K7]` đã chạy ngày `09–10/12/2026` (§3.4.2(d)) và đang chờ Trung xác nhận Cổng A.
 
 ---
 
@@ -117,7 +117,7 @@ Sử dụng [benchmark_knn_lsh_faiss.py](../03_benchmarks_similarity/benchmark_k
 
 ### 3.4.2. Thực nghiệm chính thức Tuần 7 quy mô $6{,}28\text{M} \to 16{,}92\text{M}$ vector (`[K7]`)
 
-> **Trạng thái:** Mục (a)–(c) có kết quả dữ liệu thô với trung vị 3 lần lặp (`03–04/12/2026`, số liệu trong [knn_lsh_faiss_results.csv](../03_benchmarks_similarity/knn_lsh_faiss_results.csv)); PR #11 đã merge. Kết quả này không bao gồm benchmark Spark LSH quy mô stride=1 đầy đủ. Mục (d) còn chờ kiểm tra lưới thời gian sau GIGO và chạy đối chứng raw/clean.
+> **Trạng thái:** Mục (a)–(c) có kết quả dữ liệu thô với trung vị 3 lần lặp (`03–04/12/2026`, số liệu trong [knn_lsh_faiss_results.csv](../03_benchmarks_similarity/knn_lsh_faiss_results.csv)); PR #11 đã merge. Kết quả này không bao gồm benchmark Spark LSH quy mô stride=1 đầy đủ. Mục (d) có đối chứng ghép cặp 10K (`06/12`) và đối chứng Exact KNN/FAISS HNSW quy mô lớn trên Parquet sạch (`09–10/12`). Cả hai chờ Trung xác nhận Cổng A.
 
 **(a) Thiết lập thực nghiệm.** Mẻ đo chính thức dùng lại [benchmark_knn_lsh_faiss.py](../03_benchmarks_similarity/benchmark_knn_lsh_faiss.py) với $\text{stride}=1$: mỗi cảm biến sinh một cửa sổ $w=12$ mốc (60 phút) tại *mọi* mốc 5 phút, thay vì cửa sổ không chồng lấn như §3.4.1. Quy mô vì vậy tăng $12\times$, đạt đúng yêu cầu "hàng triệu vector" của đề cương:
 
@@ -198,7 +198,29 @@ Trung vị 3 lần lặp ở mốc `all` (Recall@10 của `ann` đo trên `30` t
 * **Cái giá là độ trễ và bộ nhớ tăng theo $L$.** Mỗi truy vấn `approxNearestNeighbors` quét toàn bộ tập đã băm, nên độ trễ gần như tỷ lệ với $L$: `~320–340 ms` với $L=16$ và `~555–565 ms` với $L=32$ trên `METR-LA 524K`; `~775 ms` và `~1.440 ms` trên `PEMS-BAY 1,41M`. Bộ nhớ chỉ mục (bảng đã băm được cache) lên tới `3.347,7 MiB` với $L=32$ ở `1,41M`, gấp `7,8` lần HNSW `M=32` cùng quy mô (`430,7 MiB`, §3.4.1). So với HNSW ở `1,41M` (`0,148 ms`, Recall@10 `0,981`), cấu hình LSH nhanh nhất có Recall@10 $\ge 0{,}97$ ($r=0{,}5, L=16$, `773 ms`) chậm hơn khoảng $5.000\times$.
 * **Join theo lô không mở rộng được quá `~500K` vector trên một máy.** Trên `METR-LA 524K`, `approxSimilarityJoin` còn *chậm hơn* truy vấn từng vector (`424–2.272 ms` mỗi truy vấn so với `316–565 ms`), vì số cặp ứng viên phải sinh ra tăng theo $N \times Q \times$ tỷ lệ ứng viên. Trên `PEMS-BAY 1,41M` với driver `8g`, lượt chạy đầu cho thấy hai cấu hình $L=16$ ($r = 0{,}25$ và $0{,}5$) chạy xong, nhưng $r=0{,}25, L=32$ làm đầy `27 GB` đĩa trống bằng dữ liệu shuffle sau `314 s` và $r=0{,}5, L=32$ hết heap JVM sau `282 s`, kéo theo sập driver (số liệu của các cấu hình đã xong trong lượt đó bị mất). Các lần lặp chính thức vì vậy bỏ qua join ở mốc này (`status = skipped`).
 
-**(d) Đối chứng trước và sau làm sạch GIGO.** *`[Đã có đối chứng ghép cặp mẫu 10K cục bộ 06/12; đối chứng [K7] quy mô lớn trên tập sạch chờ Tuần 8]`* Kiểm toán nguồn gốc khoảng thiếu (`06/12`) xác nhận lưới sạch đã có chỗ hở nên bộ vector hóa buộc phải lọc khoảng nhảy bằng `end_ts - start_ts = 55 phút` (kể cả khoảng DST của `PEMS-BAY`). Ở bước thăm dò ghép cặp `10.000` cửa sổ chỉ mục + `50` truy vấn chung khóa `(sensor_id, start_ts, end_ts)` trên `METR-LA` (`stride = 12`, `seed = 11`, [bao_cao_bo_sung_week4.md](../data/interim/audit_week4/bao_cao_bo_sung_week4.md)): khi áp dụng quy tắc K3 mặc định (loại cửa sổ raw chứa `0.0`), `0/10.050` vector đổi giá trị (`100%` trùng tập top-10); khi thăm dò giữ `0.0` ở raw, có `247/10.050` cửa sổ chỉ mục thay đổi và `10/50` truy vấn đổi tập top-10 (tỷ lệ trùng trung bình `97,8%`). Sang Tuần 8, nhóm sẽ đối chứng Exact KNN và FAISS HNSW ở quy mô lớn với cùng cấu hình, tập truy vấn so sánh được và `run_id` riêng cho tập sạch.
+**(d) Đối chứng trước và sau làm sạch GIGO.** *`[Đối chứng ghép cặp 10K cục bộ 06/12; đối chứng [K7] quy mô lớn trên tập sạch 09–10/12; chờ xác nhận Cổng A]`* Kiểm toán nguồn gốc khoảng thiếu (`06/12`) xác nhận lưới sạch đã có chỗ hở nên bộ vector hóa buộc phải lọc khoảng nhảy bằng `end_ts - start_ts = 55 phút` (kể cả khoảng DST của `PEMS-BAY`). Ở bước thăm dò ghép cặp `10.000` cửa sổ chỉ mục + `50` truy vấn chung khóa `(sensor_id, start_ts, end_ts)` trên `METR-LA` (`stride = 12`, `seed = 11`, [bao_cao_bo_sung_week4.md](../data/interim/audit_week4/bao_cao_bo_sung_week4.md)): khi áp dụng quy tắc K3 mặc định (loại cửa sổ raw chứa `0.0`), `0/10.050` vector đổi giá trị (`100%` trùng tập top-10); khi thăm dò giữ `0.0` ở raw, có `247/10.050` cửa sổ chỉ mục thay đổi và `10/50` truy vấn đổi tập top-10 (tỷ lệ trùng trung bình `97,8%`). Đây là phép so sánh duy nhất dùng cùng tập truy vấn giữa raw và sạch.
+
+*Đối chứng quy mô lớn (`09–10/12/2026`).* Mẻ này chạy lại đúng cấu hình mục (a): `stride = 1`, `--skip-lsh`, HNSW `M = 32`, `efConstruction = 40`, `efSearch` ∈ {16, 32, 64, 128}, `k = 10`, `200` truy vấn, `seed = 11` và `3` lần lặp. Đầu vào là `metr_la_cleaned.parquet` và `pems_bay_cleaned.parquet`. Kết quả gồm 6 `run_id` từ `20261209T160003Z` đến `20261209T171253Z`, tổng cộng 75 dòng `status = ok` trong [knn_lsh_faiss_results.csv](../03_benchmarks_similarity/knn_lsh_faiss_results.csv). Bảng dưới so trung vị 3 lần lặp ở mốc `all`. Cột raw lấy 3 lần lặp `efConstruction = 40` ngày `03/12`; trung vị Exact KNN qua 9 lần lặp là `23,002 ms` và `81,670 ms`, gần như trùng với cột raw.
+
+| Tập dữ liệu | Cửa sổ hợp lệ (raw → sạch) | Phương pháp | Recall@10 (raw → sạch) | Độ trễ TB, ms (raw → sạch) |
+| :--- | :--- | :--- | :---: | :---: |
+| `METR-LA` | `6.275.355 → 6.426.241` | Exact KNN | `1,000 → 1,000` | `23,011 → 24,192` |
+| | | HNSW `efSearch=16` | `0,963 → 0,968` | `0,088 → 0,089` |
+| | | HNSW `efSearch=32` | `0,993 → 0,991` | `0,115 → 0,130` |
+| | | HNSW `efSearch=64` | `0,997 → 0,998` | `0,204 → 0,213` |
+| | | HNSW `efSearch=128` | `1,000 → 1,000` | `0,350 → 0,367` |
+| `PEMS-BAY` | `16.924.298 → 16.929.304` | Exact KNN | `1,000 → 1,000` | `81,698 → 84,452` |
+| | | HNSW `efSearch=16` | `0,929 → 0,942` | `0,207 → 0,178` |
+| | | HNSW `efSearch=32` | `0,962 → 0,974` | `0,286 → 0,277` |
+| | | HNSW `efSearch=64` | `0,974 → 0,990` | `0,515 → 0,490` |
+| | | HNSW `efSearch=128` | `0,992 → 0,991` | `0,914 → 0,873` |
+
+* **Làm sạch không thay đổi bức tranh đánh đổi của HNSW.** Xét cả ba mốc `1M`, `5M` và `all`, Recall@10 của từng `efSearch` lệch trong khoảng `−1,3` đến `+1,6` điểm phần trăm. Độ trễ trung bình lệch từ `−14,0%` đến `+12,5%` ở mốc `all`, và tới `+14,1%` ở mốc `1M`/`5M`. Cả hai chỉ số đều lệch theo hai chiều, không nghiêng hẳn về phía nào. Thời gian dựng và dung lượng chỉ mục chỉ tăng theo $N$: `183,7 → 200,9 s` và `1.915,9 → 1.961,9 MiB` trên `METR-LA`; `770,1 → 791,6 s` và `5.166,9 → 5.168,4 MiB` trên `PEMS-BAY`. Exact KNN vẫn đạt Recall@10 `1,000` ở mọi mốc. Các mốc `1M` (cả hai tập) và `5M` (`PEMS-BAY`) cho kết quả cùng xu hướng và có sẵn trong CSV.
+* **Tập sạch có nhiều cửa sổ hợp lệ hơn tập raw:** `+150.886` trên `METR-LA` và `+5.006` trên `PEMS-BAY`. Mọi cửa sổ vẫn phải thỏa `end_ts - start_ts = 55 phút`, nên không có cửa sổ nào bắc qua khoảng thiếu hay DST. Nguyên nhân của phần chênh này chưa được kiểm toán riêng. Giả thuyết là phép nội suy khôi phục các cửa sổ raw từng bị loại vì chứa `0.0`, nhưng giả thuyết này chưa giải thích được phần chênh trên `PEMS-BAY`. Cần đối chiếu tại Cổng A trước khi đưa vào kết luận.
+* **Giới hạn của phép so sánh:**
+  1. Tập truy vấn raw và sạch được bốc ngẫu nhiên riêng trên từng tập (cùng `seed = 11`, `200` truy vấn), nên không trùng nhau. Chênh lệch Recall@10 vì vậy chủ yếu phản ánh khác biệt mẫu truy vấn, không phải tác động của làm sạch. Phép so sánh cùng truy vấn là đối chứng ghép cặp 10K ở trên.
+  2. Hai mẻ đo chạy cách nhau 6 ngày (`03/12` và `09/12`) trên cùng VM, nên chênh lệch độ trễ vài phần trăm không được diễn giải.
+  3. Spark LSH không được chạy ở `stride = 1` (`--skip-lsh`), giống mẻ raw.
 
 ---
 
