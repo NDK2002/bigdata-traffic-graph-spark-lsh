@@ -27,12 +27,19 @@ import pandas as pd  # noqa: E402
 HERE = Path(__file__).resolve().parent
 DEFAULT_INPUT = HERE / "knn_lsh_faiss_results.csv"
 DEFAULT_OUTPUT = HERE / "figures" / "knn_lsh_faiss_recall_latency.png"
+DEFAULT_RAW_DATASETS = ["metr_la_sample.parquet", "pems_bay_sample.parquet"]
+CANONICAL_ORDER = [
+    "metr_la_sample.parquet",
+    "pems_bay_sample.parquet",
+    "metr_la_cleaned.parquet",
+    "pems_bay_cleaned.parquet",
+]
 LABELS = {"metr_la_sample.parquet": "METR-LA", "pems_bay_sample.parquet": "PEMS-BAY",
           "metr_la_cleaned.parquet": "METR-LA (sau GIGO)", "pems_bay_cleaned.parquet": "PEMS-BAY (sau GIGO)"}
 COLORS = ["#2563EB", "#0D9488", "#9333EA", "#D97706"]
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--input", default=str(DEFAULT_INPUT))
     p.add_argument("--output", default=str(DEFAULT_OUTPUT))
@@ -41,14 +48,35 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--latency", default="lat_mean_ms", choices=["lat_mean_ms", "lat_p50_ms", "lat_p95_ms"])
     p.add_argument("--min-repeats", type=int, default=1,
                    help="Cảnh báo khi một cấu hình có ít lần lặp hơn ngưỡng này")
-    return p.parse_args()
+    p.add_argument("--datasets", nargs="+", default=None,
+                   help="Danh sách dataset cần vẽ (mặc định: chỉ 2 tập raw cho Hình 3.7; dùng 'all' để vẽ toàn bộ)")
+    return p.parse_args(argv)
 
 
-def load(path: str, stride: int) -> pd.DataFrame:
+def select_datasets(available: list[str], requested: list[str] | None) -> list[str]:
+    avail_set = set(available)
+    if requested:
+        if len(requested) == 1 and requested[0].lower() == "all":
+            ordered = [d for d in CANONICAL_ORDER if d in avail_set]
+            return ordered + sorted(d for d in available if d not in ordered)
+        missing = [d for d in requested if d not in avail_set]
+        if missing:
+            sys.exit(f"Không tìm thấy dataset trong CSV: {', '.join(missing)}")
+        return list(dict.fromkeys(requested))
+    raw_present = [d for d in DEFAULT_RAW_DATASETS if d in avail_set]
+    if raw_present:
+        return raw_present
+    ordered = [d for d in CANONICAL_ORDER if d in avail_set]
+    return ordered + sorted(d for d in available if d not in ordered)
+
+
+def load(path: str, stride: int, datasets: list[str] | None = None) -> pd.DataFrame:
     df = pd.read_csv(path)
     df = df[(df["k"] == 10) & (df["stride"] == stride) & (df["status"] == "ok")].copy()
     if df.empty:
         sys.exit(f"Không có dòng k=10, stride={stride}, status=ok trong {path}")
+    chosen = select_datasets(list(dict.fromkeys(df["dataset"])), datasets)
+    df = df[df["dataset"].isin(chosen)].copy()
     df["ef_construction"] = df["params"].str.extract(r"efConstruction=(\d+)", expand=False).astype("Int64")
     df["ef_search"] = df["params"].str.extract(r"efSearch=(\d+)", expand=False).astype("Int64")
     df["hnsw_m"] = df["params"].str.extract(r"\bM=(\d+)", expand=False).astype("Int64")
@@ -76,9 +104,14 @@ def markdown(agg: pd.DataFrame, latency: str) -> str:
 
 
 def plot(agg: pd.DataFrame, args) -> None:
-    datasets = list(dict.fromkeys(agg["dataset"]))
-    fig, axes = plt.subplots(1, len(datasets), figsize=(6.2 * len(datasets), 4.6), dpi=200, squeeze=False)
-    for ax, ds in zip(axes[0], datasets):
+    datasets = select_datasets(list(dict.fromkeys(agg["dataset"])), getattr(args, "datasets", None))
+    if len(datasets) == 4:
+        nrows, ncols = 2, 2
+    else:
+        nrows, ncols = 1, len(datasets)
+    fig, axes = plt.subplots(nrows, ncols, figsize=(6.2 * ncols, 4.6 * nrows), dpi=200, squeeze=False)
+    flat_axes = list(axes.ravel())
+    for ax, ds in zip(flat_axes, datasets):
         sub = agg[agg["dataset"] == ds]
         n = args.n_base or int(sub["n_base"].max())
         sub = sub[sub["n_base"] == n]
@@ -120,9 +153,9 @@ def plot(agg: pd.DataFrame, args) -> None:
     print(f"Đã lưu {args.output}")
 
 
-def main() -> int:
-    args = parse_args()
-    agg = aggregate(load(args.input, args.stride), args.latency)
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    agg = aggregate(load(args.input, args.stride, args.datasets), args.latency)
     few = agg[agg["repeats"] < args.min_repeats]
     if not few.empty:
         print(f"CẢNH BÁO: {len(few)} cấu hình có ít hơn {args.min_repeats} lần lặp", file=sys.stderr)
