@@ -834,7 +834,7 @@ def build_report():
     # ==========================================================================
     b3 = SectionBuilder(doc, anchor_c3)
     b3.add_p(
-        "Chương 3 trình bày chi tiết quy mô dữ liệu đa nguồn, kiểm định hạ tầng thực thi, quá trình tinh chỉnh Spark Tuning và kết quả đánh giá bốn kịch bản thực nghiệm cốt lõi của đề tài. Toàn bộ số liệu dưới đây được tổng hợp trực tiếp từ các tệp CSV, báo cáo JSON, bản thảo phân tích [D5] và nhật ký đã nghiệm thu trên nhánh main đến Tuần 7 (PR #1–#4, PR #6–#13), kết hợp kết quả kiểm chứng lưới thời gian và đối chứng ghép cặp 10K ngày 06/12/2026; phần đối chứng K7 quy mô lớn trên dữ liệu sạch tiếp tục được chốt trong Tuần 8."
+        "Chương 3 trình bày chi tiết quy mô dữ liệu đa nguồn, kiểm định hạ tầng thực thi, quá trình tinh chỉnh Spark Tuning và kết quả đánh giá bốn kịch bản thực nghiệm cốt lõi của đề tài. Toàn bộ số liệu dưới đây được tổng hợp trực tiếp từ các tệp CSV, báo cáo JSON, bản thảo phân tích [D5] và nhật ký đã nghiệm thu trên nhánh main đến Tuần 8 (PR #1–#4, PR #6–#13, bản vá 48f5357 và PR #15 ngày 10–11/12/2026), kết hợp kiểm chứng lưới thời gian 5 phút, đối chứng ghép cặp 10K và đối chứng quy mô lớn [K7] trên hai bộ Parquet sạch GIGO (đang chờ xác nhận chéo Cổng A và nghiệm thu cuối Dashboard)."
     )
 
     # --- 3.1 ---
@@ -1137,7 +1137,7 @@ def build_report():
         "Kết quả quy mô đầy đủ khẳng định tính mở rộng vượt trội của FAISS HNSW: từ 1M lên 16,92M vector PEMS-BAY (tăng 16,9×), độ trễ Exact KNN tăng 23,8× (3,43 → 81,67 ms), trong khi HNSW (efSearch=64) chỉ tăng 3,8× (0,137 → 0,516 ms), nhanh hơn Exact KNN 113× trên METR-LA (0,028% ứng viên) và 158× trên PEMS-BAY (0,0097% ứng viên). Đỉnh RSS cả cây tiến trình (Python + JVM driver 2g) đạt 5.674 MiB (METR-LA) và 10.481 MiB (PEMS-BAY 16,92M, chỉ mục 5.166,9 MiB = đúng 320 byte/vector), vừa vặn trong giới hạn 15 GiB của VM (sau khi sửa hàm đo kích thước chỉ mục không giữ bản sao serialize trên RAM). Khi tăng efSearch lên 128 (efC=40), HNSW trên 16,92M đạt Recall@10 = 0,9920 ở 0,914 ms (vẫn nhanh hơn Exact KNN 89×). Khảo sát efConstruction ∈ {40, 100, 200} (Bảng 3.12) cho thấy trên METR-LA 6,28M, efC=200 giúp đạt Recall@10 = 0,9995 ở 0,173 ms (nhanh gấp đôi efC=40 tại cùng mức recall > 0,999); ngược lại trên PEMS-BAY 16,92M, ba đường cong gần như trùng nhau nên efC=40 là cấu hình cân bằng nhất do dựng chỉ mục nhanh nhất (770 s so với 2.514 s của efC=200)."
     )
     b3.add_p(
-        "Ở nhánh tinh chỉnh Spark BRP-LSH (stride = 12, quét bucketLength r ∈ {0,25; 0,5; 1} và L ∈ {16, 32}, driver 8g, lặp 3 lần, Bảng 3.12), bốn cấu hình lọc được dưới 50% ứng viên (26,5–44,1%) chỉ đạt Recall@10 từ 0,683–0,887; muốn đạt Recall@10 ≥ 0,90 bắt buộc phải giữ ≥ 57% ứng viên (và bộ nhớ cache bảng băm đạt 3.347,7 MiB ở 1,41M với L=32, gấp 7,8× HNSW M=32). Phép nối theo lô approxSimilarityJoin trên PEMS-BAY 1,41M tràn đĩa shuffle (27 GB) và hết heap driver 8g ở cấu hình L=32 nên các lần lặp chính thức bỏ qua (status = skipped). Đối với đối chứng trước/sau làm sạch GIGO: kiểm chứng ghép cặp 10.000 chỉ mục + 50 truy vấn ngày 06/12/2026 trên METR-LA cho thấy nếu loại cửa sổ raw chứa 0.0 thì 0/10.050 vector đổi (100% trùng top-10), còn khi thăm dò giữ 0.0 ở raw có 247/10.050 vector chỉ mục đổi và 10/50 truy vấn đổi tập top-10 (trùng TB 97,8%). Đợt chạy đối chứng quy mô lớn trên tập sạch (tuân thủ điều kiện span = 55 phút) sẽ được chốt trong Tuần 8."
+        "Ở nhánh tinh chỉnh Spark BRP-LSH (stride = 12, quét bucketLength r ∈ {0,25; 0,5; 1} và L ∈ {16, 32}, driver 8g, lặp 3 lần, Bảng 3.12), bốn cấu hình lọc được dưới 50% ứng viên (26,5–44,1%) chỉ đạt Recall@10 từ 0,683–0,887; muốn đạt Recall@10 ≥ 0,90 bắt buộc phải giữ ≥ 57% ứng viên (và bộ nhớ cache bảng băm đạt 3.347,7 MiB ở 1,41M với L=32, gấp 7,8× HNSW M=32). Phép nối theo lô approxSimilarityJoin trên PEMS-BAY 1,41M tràn đĩa shuffle (27 GB) và hết heap driver 8g ở cấu hình L=32 nên các lần lặp chính thức bỏ qua (status = skipped)."
     )
     b3.add_table(
         "Bảng 3.12: Khảo sát efConstruction (stride=1) và tinh chỉnh Spark BRP-LSH (stride=12) tại quy mô toàn tập",
@@ -1159,16 +1159,40 @@ def build_report():
         [1.15, 1.40, 0.90, 0.68, 0.85, 1.32],
         font_pt=8.0,
     )
+    b3.add_p(
+        "Đối với đối chứng trước và sau làm sạch GIGO: (1) ở phép kiểm chứng ghép cặp 10.000 chỉ mục + 50 truy vấn chung khóa (sensor_id, start_ts, end_ts) ngày 06/12/2026 trên METR-LA (stride = 12), nếu loại cửa sổ raw chứa 0.0 theo quy tắc K3 mặc định thì 0/10.050 vector đổi (100% trùng top-10), còn khi thăm dò giữ 0.0 ở raw có 247/10.050 vector chỉ mục đổi và 10/50 truy vấn đổi tập top-10 (trùng TB 97,8%) — đây là phép so sánh duy nhất dùng chung cùng tập truy vấn; (2) ở mẻ đối chứng quy mô lớn [K7] trên hai bộ Parquet sạch GIGO (PR #15 ngày 09–10/12/2026, cùng cấu hình stride=1, efC=40, M=32, k=10, 200 truy vấn, seed=11, 3 lần lặp, 6 run_id từ 20261209T160003Z đến 20261209T171253Z, 75 dòng status=ok, Bảng 3.13), làm sạch GIGO không làm thay đổi bức tranh đánh đổi của FAISS HNSW."
+    )
+    b3.add_table(
+        "Bảng 3.13: Đối chứng trung vị 3 lần lặp [K7] (stride=1, efC=40, mốc all) giữa dữ liệu thô và dữ liệu sạch GIGO (PR #15)",
+        ["Tập dữ liệu", "Cửa sổ hợp lệ (raw → sạch)", "Phương pháp", "Recall@10 (raw → sạch)", "Trễ TB, ms (raw → sạch)"],
+        [
+            ["METR-LA", "6.275.355 → 6.426.241 (+150.886)", "Exact KNN (fp64)", "1,000 → 1,000", "23,011 → 24,192"],
+            ["METR-LA", "6.275.355 → 6.426.241", "HNSW efSearch=16", "0,963 → 0,968", "0,088 → 0,089"],
+            ["METR-LA", "6.275.355 → 6.426.241", "HNSW efSearch=32", "0,993 → 0,991", "0,115 → 0,130"],
+            ["METR-LA", "6.275.355 → 6.426.241", "HNSW efSearch=64", "0,997 → 0,998", "0,204 → 0,213"],
+            ["METR-LA", "6.275.355 → 6.426.241", "HNSW efSearch=128", "1,000 → 1,000", "0,350 → 0,367"],
+            ["PEMS-BAY", "16.924.298 → 16.929.304 (+5.006)", "Exact KNN (fp64)", "1,000 → 1,000", "81,698 → 84,452"],
+            ["PEMS-BAY", "16.924.298 → 16.929.304", "HNSW efSearch=16", "0,929 → 0,942", "0,207 → 0,178"],
+            ["PEMS-BAY", "16.924.298 → 16.929.304", "HNSW efSearch=32", "0,962 → 0,974", "0,286 → 0,277"],
+            ["PEMS-BAY", "16.924.298 → 16.929.304", "HNSW efSearch=64", "0,974 → 0,990", "0,516 → 0,490"],
+            ["PEMS-BAY", "16.924.298 → 16.929.304", "HNSW efSearch=128", "0,992 → 0,991", "0,914 → 0,873"],
+        ],
+        [0.85, 1.75, 1.25, 1.20, 1.25],
+        font_pt=8.0,
+    )
+    b3.add_p(
+        "Phân tích Bảng 3.13 (cột raw lấy trung vị 3 lần lặp efC=40 ngày 03/12; trung vị 9 lần lặp Exact KNN là 23,002 và 81,670 ms): (i) xét cả 3 mốc 1M, 5M và all, Recall@10 chỉ dao động từ −1,3 đến +1,6 điểm % và độ trễ từ −14,0% đến +14,1% theo cả hai chiều, thời gian dựng và dung lượng chỉ mục tăng tuyến tính theo N (183,7 → 200,9 s và 1.915,9 → 1.961,9 MiB trên METR-LA; 770,1 → 791,6 s và 5.166,9 → 5.168,4 MiB trên PEMS-BAY; đỉnh RSS 5.758 MiB và 10.511 MiB); (ii) kiểm toán trực tiếp quy tắc span = 55 phút trên 4 bộ Parquet (11/12/2026) chứng minh sai số bằng 0 lý do tập sạch có nhiều cửa sổ hợp lệ hơn tập raw: trên METR-LA, nội suy 24.254 ô 0.0 ngắn khôi phục 816.672 − 665.786 = +150.886 cửa sổ; trên PEMS-BAY, GIGO nội suy toàn bộ 521 ô 0.0 tách rời (phục hồi đúng 521 × 12 = +6.252 cửa sổ) và chỉ xóa 521 dòng > 80 mph theo cụm dài (mất 1.246 cửa sổ) nên hiệu ròng đạt +6.252 − 1.246 = +5.006 cửa sổ; (iii) cần lưu ý ba giới hạn: tập 200 truy vấn được bốc ngẫu nhiên riêng trên raw và sạch nên chênh lệch Recall phản ánh chủ yếu khác biệt mẫu truy vấn, hai mẻ đo cách nhau 6 ngày, và phần kiểm toán lưới 5 phút đang chờ xác nhận chéo Cổng A của thành viên phụ trách GIGO."
+    )
 
     # --- 3.5 ---
     b3.add_heading("Kịch bản 4: Case Study TP.HCM (Hàng Xanh + Thời tiết) & Web Dashboard", level=2)
 
     b3.add_heading("Kiểm chứng tự động 15 tiêu chí GIS và rà soát thực địa đồ thị Hàng Xanh ([D2], [H9])", level=3)
     b3.add_p(
-        "Đồ thị mạng lưới đường bộ quanh tâm Ngã tư Hàng Xanh (10.8012, 106.7114) được kiểm định tự động qua 04_hcm_dashboard/build_gis_inspection_map.py và rà soát thực địa tại hang_xanh_field_verification.md. Trên tổng số 15 tiêu chí kiểm tra cấu trúc đồ thị Hàng Xanh và 5 tiêu chí kiểm tra bản đồ 207 cảm biến METR-LA (Bảng 3.13), hệ thống đạt 19 PASS, 0 FAIL và chỉ có 1 cảnh báo WARN duy nhất tại nút biên HX_20."
+        "Đồ thị mạng lưới đường bộ quanh tâm Ngã tư Hàng Xanh (10.8012, 106.7114) được kiểm định tự động qua 04_hcm_dashboard/build_gis_inspection_map.py và rà soát thực địa tại hang_xanh_field_verification.md. Trên tổng số 15 tiêu chí kiểm tra cấu trúc đồ thị Hàng Xanh và 5 tiêu chí kiểm tra bản đồ 207 cảm biến METR-LA (Bảng 3.14), hệ thống đạt 19 PASS, 0 FAIL và chỉ có 1 cảnh báo WARN duy nhất tại nút biên HX_20."
     )
     b3.add_table(
-        "Bảng 3.13: Tổng hợp kết quả kiểm chứng GIS tự động đồ thị Hàng Xanh và cảm biến METR-LA ([D2])",
+        "Bảng 3.14: Tổng hợp kết quả kiểm chứng GIS tự động đồ thị Hàng Xanh và cảm biến METR-LA ([D2])",
         ["Đối tượng kiểm tra", "Nhóm tiêu chí kiểm định", "Trạng thái", "Kết quả đo thực tế"],
         [
             ["Đồ thị Hàng Xanh", "Số lượng nút (15–25) & tính duy nhất mã", "PASS", "20 nút (HX_01–HX_20), không trùng node_id/node_code"],
@@ -1182,10 +1206,10 @@ def build_report():
         font_pt=8.2,
     )
     b3.add_p(
-        "Qua đối chiếu bản đồ thực tế (hang_xanh_gis_check.html), nút biên HX_20 được giữ lại vì cung E_35 (HX_17 → HX_20, dài 200,51 m) kéo dài từ nút HX_17 bên trong vùng 1.000 m ra hướng Cầu Thị Nghè để bảo toàn liên thông hành lang Xô Viết Nghệ Tĩnh phía Nam và ổn định ma trận W kích thước 20 × 20. Đồng thời, toàn bộ 9 cung một chiều (Bảng 3.14) phản ánh chính xác tổ chức phân luồng giao thông thực tế khu vực Bình Thạnh (như đường Đinh Bộ Lĩnh một chiều từ Cầu Đinh Bộ Lĩnh vào Hàng Xanh, đường Xô Viết Nghệ Tĩnh một chiều đi Cầu Sơn – Ung Văn Khiêm và hai dải phân cách cứng đại lộ Điện Biên Phủ qua nút Nguyễn Gia Trí)."
+        "Qua đối chiếu bản đồ thực tế (hang_xanh_gis_check.html), nút biên HX_20 được giữ lại vì cung E_35 (HX_17 → HX_20, dài 200,51 m) kéo dài từ nút HX_17 bên trong vùng 1.000 m ra hướng Cầu Thị Nghè để bảo toàn liên thông hành lang Xô Viết Nghệ Tĩnh phía Nam và ổn định ma trận W kích thước 20 × 20. Đồng thời, toàn bộ 9 cung một chiều (Bảng 3.15) phản ánh chính xác tổ chức phân luồng giao thông thực tế khu vực Bình Thạnh (như đường Đinh Bộ Lĩnh một chiều từ Cầu Đinh Bộ Lĩnh vào Hàng Xanh, đường Xô Viết Nghệ Tĩnh một chiều đi Cầu Sơn – Ung Văn Khiêm và hai dải phân cách cứng đại lộ Điện Biên Phủ qua nút Nguyễn Gia Trí)."
     )
     b3.add_table(
-        "Bảng 3.14: Kiểm chứng thực địa 9 cung đường một chiều trên đồ thị Hàng Xanh (20 nút, 37 cạnh)",
+        "Bảng 3.15: Kiểm chứng thực địa 9 cung đường một chiều trên đồ thị Hàng Xanh (20 nút, 37 cạnh)",
         ["Mã cạnh", "Chiều lưu thông", "Tuyến đường (OSM)", "Độ dài (m) / Cấp đường", "Diễn giải phân luồng thực tế"],
         [
             ["E_05", "HX_01 → HX_11", "Cầu Sơn / Xô Viết Nghệ Tĩnh", "577,99 m · primary (3 làn)", "Luồng một chiều trên XVNT từ Hàng Xanh đi Cầu Sơn"],
@@ -1204,10 +1228,10 @@ def build_report():
 
     b3.add_heading("Phân tích bối cảnh khí tượng Open-Meteo và nguyên tắc đồng bộ OLS", level=3)
     b3.add_p(
-        "Chuỗi khí tượng 90 ngày mùa mưa (16/08 – 13/11/2026, 2.160 giờ liên tục theo Asia/Ho_Chi_Minh) trích xuất từ API Open-Meteo tại lưới gần nhất (10.791, 106.711) của Hàng Xanh (Bảng 3.15 và Hình 3.2b) cho thấy đặc thù mưa nhiệt đới rõ rệt: có tới 88/90 ngày ghi nhận mưa (tổng vũ lượng tích lũy 696,5 mm) và 898/2.160 giờ có mưa (41,6%). Đáng chú ý, trong 111 giờ có cường độ mưa vừa đến lớn (≥ 2,0 mm/h), tần suất tập trung đậm đặc vào khung giờ chiều 13:00–17:00 (đạt đỉnh lúc 16:00 với 18 giờ mưa lớn và 17:00 với 11 giờ), trùng khít với khung giờ cao điểm tan tầm tại nút giao Hàng Xanh. Tuân thủ nguyên tắc Mục 2.5.2, dữ liệu này phục vụ lớp bối cảnh khí tượng GIS và tuyệt đối không chạy hồi quy OLS chéo vùng với METR-LA/PEMS-BAY."
+        "Chuỗi khí tượng 90 ngày mùa mưa (16/08 – 13/11/2026, 2.160 giờ liên tục theo Asia/Ho_Chi_Minh) trích xuất từ API Open-Meteo tại lưới gần nhất (10.791, 106.711) của Hàng Xanh (Bảng 3.16 và Hình 3.2b) cho thấy đặc thù mưa nhiệt đới rõ rệt: có tới 88/90 ngày ghi nhận mưa (tổng vũ lượng tích lũy 696,5 mm) và 898/2.160 giờ có mưa (41,6%). Đáng chú ý, trong 111 giờ có cường độ mưa vừa đến lớn (≥ 2,0 mm/h), tần suất tập trung đậm đặc vào khung giờ chiều 13:00–17:00 (đạt đỉnh lúc 16:00 với 18 giờ mưa lớn và 17:00 với 11 giờ), trùng khít với khung giờ cao điểm tan tầm tại nút giao Hàng Xanh. Tuân thủ nguyên tắc Mục 2.5.2, dữ liệu này phục vụ lớp bối cảnh khí tượng GIS và tuyệt đối không chạy hồi quy OLS chéo vùng với METR-LA/PEMS-BAY."
     )
     b3.add_table(
-        "Bảng 3.15: Thống kê mô tả 90 ngày dữ liệu khí tượng Open-Meteo khu vực Hàng Xanh (N = 2.160 giờ)",
+        "Bảng 3.16: Thống kê mô tả 90 ngày dữ liệu khí tượng Open-Meteo khu vực Hàng Xanh (N = 2.160 giờ)",
         ["Biến khí tượng", "Trung bình", "Độ lệch chuẩn", "Min / Q2 (Median) / Max", "Chỉ số đặc trưng mùa mưa"],
         [
             ["Lượng mưa (precipitation, mm/h)", "0,322", "0,865", "0,0 / 0,0 / 10,4 mm/h", "898 giờ mưa (41,6%); 88/90 ngày mưa; đỉnh ngày 41,6 mm (22/09/2026)"],
@@ -1245,7 +1269,7 @@ def build_report():
     b_concl = SectionBuilder(doc, anchor_concl)
     b_concl.add_p("1. Kết luận tổng hợp và đối chiếu mức độ đạt mục tiêu đề tài", bold=True, space_before=6)
     b_concl.add_p(
-        "Đồ án của Nhóm 11 đã xây dựng và kiểm chứng thành công một pipeline xử lý dữ liệu lớn giao thông đồ thị không–thời gian khép kín, kết hợp lưu trữ cột Apache Parquet, tính toán phân tán Apache Spark (PySpark 3.5), quy trình kiểm toán và làm sạch GIGO, cùng các giải thuật tìm kiếm láng giềng gần đúng quy mô lớn (LSH và FAISS HNSW). Đối chiếu 5 mục tiêu đề ra ở Phần Mở đầu (Bảng 4.1) cho thấy toàn bộ các trụ cột hạ tầng, tiền xử lý GIGO, benchmark quy mô triệu dòng trên dữ liệu thô và Dashboard 4 trang đã hoàn thành vững chắc các chỉ tiêu cốt lõi, sẵn sàng cho bước chạy đối chứng dữ liệu sạch và xuất bản cuối kỳ trong Tuần 8–9."
+        "Đồ án của Nhóm 11 đã xây dựng và kiểm chứng thành công một pipeline xử lý dữ liệu lớn giao thông đồ thị không–thời gian khép kín, kết hợp lưu trữ cột Apache Parquet, tính toán phân tán Apache Spark (PySpark 3.5), quy trình kiểm toán và làm sạch GIGO, cùng các giải thuật tìm kiếm láng giềng gần đúng quy mô lớn (LSH và FAISS HNSW). Đối chiếu 5 mục tiêu đề ra ở Phần Mở đầu (Bảng 4.1) cho thấy toàn bộ các trụ cột hạ tầng, tiền xử lý GIGO, benchmark quy mô triệu dòng trên cả dữ liệu thô lẫn dữ liệu sạch GIGO (PR #11, PR #15) và Web Dashboard 4 trang đã hoàn thành vững chắc các chỉ tiêu cốt lõi, sẵn sàng cho bước chốt xác nhận Cổng A, nghiệm thu giao diện Dashboard và xuất bản cuối kỳ trong Tuần 8–9."
     )
     b_concl.add_table(
         "Bảng 4.1: Đối chiếu mức độ hoàn thành 5 mục tiêu đề tài với kết quả thực nghiệm đã kiểm chứng",
@@ -1254,7 +1278,7 @@ def build_report():
             ["Mục tiêu 1: Pipeline phân tán & Lưu trữ cột Parquet", "Data Contract 6 cột (TIMESTAMP_NTZ), partition year_month, nén Snappy, Spark Tuning 48p + Parquet trung gian", "Giảm 7,1× dung lượng METR-LA (9,8 MB) và 3,2× PEMS-BAY (25,4 MB); Spark tuned giảm 31–40% RAM và xuất được 16,92M vector"],
             ["Mục tiêu 2: Kiểm toán & Tiền xử lý GIGO", "Script gigo_data_audit.py ([T3]), pipeline gigo_cleaning.py (PR #12) & gap_origin_audit.py (06/12)", "Kiểm toán 24.032.004 ô; GIGO nội suy 24.254 điểm METR-LA và 868 điểm PEMS-BAY (0 null/0/ngoại lai đầu ra); kiểm toán 11.016 gap METR-LA và 393 gap PEMS-BAY"],
             ["Mục tiêu 3: Đối chứng Pandas vs. PySpark (1M–17M)", "Module benchmark_profiler.py đo cô lập Wall-clock Time và Peak RSS trên 4 lát cắt PEMS-BAY ([D1], [D3], [D5])", "Xác định điểm đảo chiều quy mô ở 10M dòng (GroupBy 1,40×) và điểm gãy mem_limit của Pandas tại 16,94M dòng (> 3.217 MB), trong khi PySpark xong trong 4,18 s (2.185 MB)"],
-            ["Mục tiêu 4: Đối chứng KNN vs. LSH vs. ANN FAISS", "Khắc phục triệt tiêu float32 bằng refine_fp64; đối chứng stride=12 (10K–1,41M) & chính thức stride=1 [K7] (PR #11)", "HNSW (M=32, ef=64) đạt Recall@10 = 0,9965 / 0,204 ms trên 6,28M METR-LA (nhanh 113×) và 0,9740 / 0,516 ms trên 16,92M PEMS-BAY (nhanh 158×); giải thích giới hạn BRP-LSH; đối chứng sạch 10K"],
+            ["Mục tiêu 4: Đối chứng KNN vs. LSH vs. ANN FAISS", "Khắc phục triệt tiêu float32 bằng refine_fp64; đối chứng stride=12 (10K–1,41M) & chính thức stride=1 [K7] raw/clean (PR #11, PR #15)", "HNSW (M=32, ef=64) đạt Recall@10 = 0,9965 / 0,204 ms trên 6,28M METR-LA raw (113×) và 0,9740 / 0,516 ms trên 16,92M PEMS-BAY raw (158×); trên Parquet sạch (PR #15) giữ ổn định 0,998 / 0,213 ms (6,43M) và 0,990 / 0,490 ms (16,93M); giải thích giới hạn BRP-LSH"],
             ["Mục tiêu 5: Case Study TP.HCM & Web Dashboard", "Đồ thị OSMnx Hàng Xanh, chuỗi khí tượng Open-Meteo 90 ngày, kiểm chứng GIS ([D2]/[H9]) & Dashboard Streamlit 4 trang ([D4], [D6])", "Đạt 19/20 tiêu chí GIS PASS (14/15 Hàng Xanh + 5/5 METR-LA, 0 FAIL), 9 cung một chiều khớp thực địa; Web Dashboard 4 trang hoàn chỉnh"],
         ],
         [1.45, 2.25, 2.60],

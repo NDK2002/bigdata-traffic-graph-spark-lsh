@@ -1,9 +1,13 @@
 # KẾ HOẠCH THỰC HIỆN ĐỒ ÁN TUẦN 8 (09/12 – 15/12/2026)
 ## MÔN: PHÂN TÍCH DỮ LIỆU LỚN (`BIG DATA ANALYTICS`) — NHÓM 11
 
-> **Trạng thái:** Kế hoạch đề xuất, cần nhóm thống nhất người phụ trách và mốc thực hiện tại buổi sync đầu tuần.
+> **Trạng thái:** Đang thực hiện Tuần 8 (cập nhật mốc **`11/12/2026`**, đạt **`55%`** kế hoạch tuần; đã mở Issue `#14` điều phối nhóm, đã hợp nhất **PR #15** hoàn thành **Cổng B**; còn chờ Trung xác nhận chéo **Cổng A**, Duy nghiệm thu/chụp ảnh Dashboard và review chéo cả nhóm `15/12`).
 > **Mốc xuất phát:** tiến độ chốt cuối Tuần 7 (`08/12/2026`) tại [Kế hoạch Tuần 7](<./Kế hoạch thực hiện Tuần 7.md>) trên nhánh `main` (đã hợp nhất `fix/post-merge-review-pr10-13`, bộ script audit lưới thời gian & ghép cặp 10K, và đồng bộ Báo cáo Word chính).
-> **Hạn cuối đồ án:** `20/12/2026`. Tuần 8 tập trung khóa bằng chứng đối chứng `raw/clean` (nếu đạt cổng), nghiệm thu Dashboard sau bản vá và hoàn chỉnh nội dung báo cáo + slide 26 trang; Tuần 9 dành cho xuất Word/PDF, quay 2 video, rà soát rubric và nộp sản phẩm cuối.
+> **Tiến độ đã đạt trong `09–11/12/2026`:**
+> - **Hardening & Kiểm thử (`10–11/12`):** Commit `48f5357` (URI Parquet Unicode, `gap_origin_audit.py`, gom trung vị `dashboard_data.py`, lọc hình `build_ch3_figures.py`), thêm cờ `--datasets` & bố cục 2×2 cho `plot_recall_latency.py`, đạt **18/18 unit test PASS** và **Streamlit AppTest 4/4 trang PASS** (cả tập raw & sạch).
+> - **Cổng B — Đối chứng K7 quy mô lớn trên tập sạch (`10–11/12`, Khang — PR #15 đã merge):** Bổ sung `75` dòng `status=ok` (`6 run_id` ngày `09/12`) vào `knn_lsh_faiss_results.csv` và phân tích Chương 3 §3.4.2(d) (HNSW `efS=64`: `0,998 / 0,213 ms` trên `6,43M` METR-LA sạch; `0,990 / 0,490 ms` trên `16,93M` PEMS-BAY sạch); đã kiểm toán trực tiếp 4 bộ Parquet giải thích sai số bằng `0` cho phần tăng cửa sổ (`+150.886` METR-LA & `+5.006` PEMS-BAY), **chờ Trung ký xác nhận Cổng A**.
+> - **Hồ sơ báo cáo & chuẩn bị Tuần 9 (`10–11/12`, Hôn):** Mở Issue `#14`; đồng bộ Chương 3 + Bảng 3.13 vào Quyển Báo cáo Word (`populate_report_docx.py`) + TOC; đồng bộ `18/26` slide cuối kỳ + 5 hình (`update_final_slides.py`); soạn sẵn [Kich_Ban_2_Video_Tuan_9.md](05_report_slides/Kich_Ban_2_Video_Tuan_9.md), bản nháp Báo cáo Tuần 8 (`build_week_8_report.py`) và cập nhật Excel kế hoạch (`55%`).
+> **Hạn cuối đồ án:** `20/12/2026`. Tuần 9 dành cho xuất Word/PDF đồng nhất, quay 2 video, rà soát rubric và nộp sản phẩm cuối.
 
 ---
 
@@ -106,14 +110,14 @@ Audit khoảng thiếu / lưới thời gian (Trung)
 
 ---
 
-## V. DEFINITION OF DONE — TUẦN 8
+## V. DEFINITION OF DONE — TUẦN 8 (Cập nhật `11/12/2026`)
 
-- [ ] Audit GIGO có số liệu theo cảm biến và kiểm tra được khoảng thời gian; kết luận rõ lưới dữ liệu nào liên tục/không liên tục.
-- [ ] Bộ sinh cửa sổ áp dụng điều kiện thời gian đã thống nhất; số cửa sổ raw/clean được tính từ dữ liệu thực tế, không ước lượng.
-- [ ] Có kết quả đối chứng raw/clean hợp lệ **hoặc** có ghi nhận cụ thể lý do chưa thể chạy, giới hạn và việc cần quyết định tiếp; không để trạng thái mơ hồ.
-- [ ] Dashboard được kiểm thử trên đúng dữ liệu hiện có, có checklist và lỗi được ghi nhận; mọi nhãn/đơn vị/nguồn hiển thị nhất quán.
-- [ ] Chương 3 phản ánh trạng thái đã merge và kết quả kiểm chứng; mọi số liệu truy ngược được tới CSV, JSON hoặc log nguồn.
-- [ ] Nhóm review và thống nhất phạm vi nộp Tuần 9 trước khi khóa tuần.
+- [ ] Audit GIGO có số liệu theo cảm biến và kiểm tra được khoảng thời gian; kết luận rõ lưới dữ liệu nào liên tục/không liên tục *(đã chạy `gap_origin_audit.py` ngày `06/12` & kiểm toán phục hồi cửa sổ `+150.886`/`+5.006` ngày `11/12`; **chờ Trung ký xác nhận chéo Cổng A** tại Issue `#14`)*.
+- [x] Bộ sinh cửa sổ áp dụng điều kiện thời gian đã thống nhất (`end_ts − start_ts == 55 phút`); số cửa sổ raw/clean được tính từ dữ liệu thực tế (`6.275.355 → 6.426.241` METR-LA và `16.924.298 → 16.929.304` PEMS-BAY), khớp tuyệt đối kiểm toán 4 bộ Parquet.
+- [x] Có kết quả đối chứng raw/clean hợp lệ (**PR #15**, `+75` dòng `status=ok`, `6 run_id` ngày `09/12`, lặp 3 lần trên cùng VM) kèm ghi rõ 3 giới hạn khoa học (chờ xác nhận Cổng A, mẫu truy vấn bốc riêng, cách nhau 6 ngày).
+- [ ] Dashboard được kiểm thử trên đúng dữ liệu hiện có, có checklist và lỗi được ghi nhận; mọi nhãn/đơn vị/nguồn hiển thị nhất quán *(đã PASS tự động `Streamlit AppTest` 4/4 trang cả raw & sạch ngày `11/12`; **chờ Duy hoàn tất checklist giao diện + ảnh chụp màn hình** `12–13/12`)*.
+- [ ] Chương 3 phản ánh trạng thái đã merge và kết quả kiểm chứng; mọi số liệu truy ngược được tới CSV, JSON hoặc log nguồn *(đã tích hợp PR #15 vào bản thảo Chương 3, Quyển Word & `Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md`; chờ chốt sau Cổng A và ảnh Dashboard)*.
+- [ ] Nhóm review và thống nhất phạm vi nộp Tuần 9 trước khi khóa tuần *(lịch `15/12`)*.
 
 ### Sản phẩm cuối kỳ chuyển tiếp sang Tuần 9
 

@@ -1,12 +1,12 @@
 # CHECKLIST ĐỐI CHIẾU TRUY VẾT SỐ LIỆU BÁO CÁO & BIÊN BẢN SYNC TUẦN 8
 
 > **Người lập:** Trần Hoàng Hôn (`26410046`) — Trưởng nhóm / Tổng biên tập Báo cáo Nhóm 11  
-> **Ngày rà soát:** `08/12/2026` (đối chiếu với nhánh `main` tại commit `30c198f`)  
-> **Phạm vi:** Thực hiện đầu việc Tuần 8 của Trưởng nhóm theo [Kế hoạch thực hiện Tuần 8.md](../Kế%20hoạch%20thực%20hiện%20Tuần%208.md) — rà nguồn số liệu toàn bộ Quyển Báo cáo, giữ ranh giới giữa phần đã đo/đã merge, phần đo cục bộ chờ xác nhận Cổng A, và phần chờ Cổng B / Tuần 9.
+> **Ngày rà soát:** `11/12/2026` *(cập nhật lần 2 sau commit `90749c8`, `48f5357`, hợp nhất **PR #15** Cổng B và đồng bộ Slide/Video/Word)*
+> **Phạm vi:** Thực hiện đầu việc Tuần 8 của Trưởng nhóm theo [Kế hoạch thực hiện Tuần 8.md](../Kế%20hoạch%20thực%20hiện%20Tuần%208.md) — rà nguồn số liệu toàn bộ Quyển Báo cáo, giữ ranh giới giữa phần đã đo/đã merge, phần chờ Trung xác nhận chéo Cổng A, và phần chờ Duy nghiệm thu Dashboard / Tuần 9.
 
 ---
 
-## I. PHÂN LOẠI TRẠNG THÁI CHỨNG CỨ ĐẾN `08/12/2026`
+## I. PHÂN LOẠI TRẠNG THÁI CHỨNG CỨ ĐẾN `11/12/2026`
 
 | Ký hiệu | Ý nghĩa ranh giới | Cách đưa vào Báo cáo |
 | :---: | :--- | :--- |
@@ -36,12 +36,12 @@
 | **Bảng 3.8 & Hình 3.3–3.5** (Pandas vs. PySpark `1M–16,94M`) | `03_benchmarks_similarity/benchmark_results.csv` (`Run 2befd6f5`), `benchmark_summary_pems_bay.md`, `05_report_slides/draft_c3_benchmark_analysis.md`, `benchmark_pems_bay_{wall_time,peak_ram,speedup}.png` | `[OK-MAIN]` | Khớp tuyệt đối cả `12` tổ hợp dòng × tác vụ (`startup median = 3,08 s`, Pandas `mem_limit > 3.217 MiB`, PySpark `4,179 s / 2.185 MiB`). |
 | **Bảng 3.9, 3.10 & Hình 3.6** (Sơ bộ Exact KNN vs. Spark LSH vs. FAISS HNSW `stride=12` `[K3]/[K6]`) | `03_benchmarks_similarity/knn_lsh_faiss_results.csv` (`run_id=20261125T174133Z`), `knn_lsh_faiss_prelim_log.md`, `fig_3_6_knn_lsh_faiss_tradeoff.png` | `[OK-MAIN]` | Khớp toàn bộ `19` dòng Bảng 3.9 và `4` dòng độ nhạy `M=16/32` Bảng 3.10. |
 | **Bảng 3.11, 3.12 & Hình 3.7** (Chính thức `[K7]` `stride=1` raw & LSH tuning `stride=12` — PR #11 + `17d6efd`) | `03_benchmarks_similarity/knn_lsh_faiss_results.csv` (`19` runs `stride=1`, `6` runs `stride=12` ngày `03–04/12`), `03_benchmarks_similarity/figures/knn_lsh_faiss_recall_latency.png` | `[OK-MAIN]` | Khớp trung vị 3 lần lặp (và trung vị 9 lần lặp Exact KNN mốc `all`: `23,002 ms` METR-LA, `81,670 ms` PEMS-BAY), đỉnh RSS `5.674 MiB` & `10.481 MiB`, `index_mb` `1.915,9` & `5.166,9 MiB`. |
-| **§3.4.2(d) — Đối chứng `[K7]` quy mô lớn trên Parquet sạch** | `03_benchmarks_similarity/knn_lsh_faiss_results.csv` (`0` dòng `*_cleaned.parquet`) | `[PENDING]` | **Chờ Khang & Trung qua Cổng A/B** trong Tuần 8 (`10–12/12`) hoặc chốt phân tích giới hạn. |
-| **Bảng 3.13 & Bảng 3.14** (Kiểm chứng GIS Hàng Xanh & METR-LA) | `04_hcm_dashboard/build_gis_inspection_map.py --strict`, `gis_inspection_notes.md`, `hang_xanh_field_verification.md`, `hang_xanh_edges.csv` | `[OK-MAIN]` | Đã chạy lại `--strict` ngày `08/12`: `14 PASS + 1 WARN (HX_20) + 0 FAIL` (Hàng Xanh) và `5 PASS + 0 FAIL` (METR-LA) = `19/20 PASS`; `9` cung một chiều khớp từng m/làn đường. |
-| **Bảng 3.15** (Thống kê 90 ngày Open-Meteo Hàng Xanh) | `01_data_ingestion/open_meteo_hcm_sample.csv` | `[OK-MAIN]` | **Đã sửa ngày `08/12`:** nhiệt độ TB chính xác là **`27,81°C`** (`27,8149°C`), bản cũ ghi `27,82°C`. Các chỉ số khác (`898/2.160` giờ mưa, `88/90` ngày, `696,5 mm`, đỉnh ngày `41,6 mm`, đỉnh giờ `10,4 mm/h`, `111` giờ $\ge 2,0\text{ mm/h}$, ẩm `82,51%`, gió `7,37 km/h`) khớp 100%. |
-| **§3.5.3 — Web Dashboard 4 trang** | `04_hcm_dashboard/app.py`, `dashboard_data.py`, `views/*.py` | `[PENDING]` | Mã nguồn đã merge (`b5215d2`, `08/12`); **chờ Duy** chạy checklist nghiệm thu cuối trên giao diện sau bản vá và chụp ảnh minh họa. |
-| **Bảng 4.1 & Kết luận** | Tổng hợp Ch.1–Ch.3 | `[OK-MAIN]` | Đã rà đồng bộ `19/20` chỉ tiêu GIS (`08/12`); **giữ nguyên lưu ý chờ Tuần 8** cho phần đối chứng sạch `[K7]` cho đến khi Khang bàn giao kết quả. |
-| **Mục lục, Danh mục Hình/Bảng (.docx) & PDF cuối kỳ** | `populate_report_docx.py`, `Khung Báo cáo Đồ án Phân tích dữ liệu lớn.docx` | `[OK-MAIN]` *(Word TOC)* / `[PENDING]` *(PDF)* | Bản `.docx` cập nhật lại TOC & Danh mục Hình/Bảng bằng Microsoft Word ngày `08/12`; xuất PDF nộp cuối kỳ chuyển tiếp sang Tuần 9 (`16–20/12`) sau khi khóa Chương 3. |
+| **Bảng 3.13 & §3.4.2(d)** (Đối chứng `[K7]` `stride=1` raw → sạch GIGO — **PR #15**) | `03_benchmarks_similarity/knn_lsh_faiss_results.csv` (`+75` dòng `status=ok`, `6 run_id` ngày `09/12`), kiểm toán 4 bộ Parquet (`11/12`) | `[OK-MAIN]` *(chờ Cổng A)* | **Đã hợp nhất PR #15 (`11/12`):** `METR-LA` (`6.275.355 → 6.426.241`, `+150.886`): HNSW `efS=64` đạt `0,998 / 0,213 ms`; `PEMS-BAY` (`16.924.298 → 16.929.304`, `+5.006`): `0,990 / 0,490 ms`; đỉnh RSS `5.758 MiB` & `10.511 MiB`. Đã thống nhất làm tròn `0,516 ms` cho raw `PEMS-BAY efS=64` (giá trị gốc `0,5155`) và giải thích khớp tuyệt đối `+150.886`/`+5.006` cửa sổ. Còn chờ Trung xác nhận chéo Cổng A. |
+| **Bảng 3.14 & Bảng 3.15** (Kiểm chứng GIS Hàng Xanh & METR-LA — trước là 3.13/3.14) | `04_hcm_dashboard/build_gis_inspection_map.py --strict`, `gis_inspection_notes.md`, `hang_xanh_field_verification.md`, `hang_xanh_edges.csv` | `[OK-MAIN]` | Đã chạy lại `--strict` ngày `08/12`: `14 PASS + 1 WARN (HX_20) + 0 FAIL` (Hàng Xanh) và `5 PASS + 0 FAIL` (METR-LA) = `19/20 PASS`; `9` cung một chiều khớp từng m/làn đường. |
+| **Bảng 3.16** (Thống kê 90 ngày Open-Meteo Hàng Xanh — trước là 3.15) | `01_data_ingestion/open_meteo_hcm_sample.csv` | `[OK-MAIN]` | **Đã sửa ngày `08/12`:** nhiệt độ TB chính xác là **`27,81°C`** (`27,8149°C`), bản cũ ghi `27,82°C`. Các chỉ số khác (`898/2.160` giờ mưa, `88/90` ngày, `696,5 mm`, đỉnh ngày `41,6 mm`, đỉnh giờ `10,4 mm/h`, `111` giờ $\ge 2,0\text{ mm/h}$, ẩm `82,51%`, gió `7,37 km/h`) khớp 100%. |
+| **§3.5.3 — Web Dashboard 4 trang** | `04_hcm_dashboard/app.py`, `dashboard_data.py`, `views/*.py` | `[PENDING]` | Mã nguồn đã gia cố (`48f5357`, `10/12`) và PASS tự động **Streamlit AppTest 4/4 trang** với cả dữ liệu raw & sạch (`11/12`); **chờ Duy** chạy checklist nghiệm thu giao diện và chụp ảnh minh họa (`12–13/12`). |
+| **Bảng 4.1 & Kết luận** | Tổng hợp Ch.1–Ch.3 | `[OK-MAIN]` | Đã cập nhật kết quả đối chứng sạch PR #15 (`11/12`); giữ lưu ý chờ xác nhận Cổng A & nghiệm thu giao diện Dashboard trước khi chốt bản cuối. |
+| **Mục lục, Danh mục Hình/Bảng (.docx), Slide 26 trang & PDF cuối kỳ** | `populate_report_docx.py`, `Khung Báo cáo...docx`, `update_final_slides.py`, `Khung Slide...pptx`, `Kich_Ban_2_Video_Tuan_9.md` | `[OK-MAIN]` *(Word/Slide)* / `[PENDING]` *(PDF/Video)* | Bản `.docx` (**55 trang**) đã đồng bộ Bảng 3.13 & cập nhật TOC (`11/12`); `18/26` slide cuối kỳ + 5 biểu đồ & kịch bản 2 Video đã đồng bộ (`10–11/12`); xuất PDF và quay 2 Video thực hiện Tuần 9 (`16–20/12`). |
 
 ---
 
@@ -52,18 +52,25 @@
 3. **Đồng bộ [Bản thảo Mở đầu và Chương 1.md](./Bản%20thảo%20Mở%20đầu%20và%20Chương%201.md):** Chuẩn hóa dấu thập phân tiếng Việt (`7,09`, `69,4 MB`, `9,8 MB`, `25,4 MB`), sửa ký hiệu độ phức tạp `O(N) -> O(1)` thành `O(N·d) -> xấp xỉ O(log N)` cho HNSW, cập nhật đúng hạ tầng thực nghiệm (`aarch64` 4 vCPU & VM `Ubuntu 24.04 x86_64` 6 vCPU/15 GiB RAM) và vai trò Web Dashboard Streamlit.
 4. **Cập nhật Mục lục & Danh mục Hình/Bảng trong Word (`populate_report_docx.py`):** Bổ sung cơ chế fallback gọi PowerShell COM (`Word.Application` với `Find` theo style) khi môi trường Python chưa cài `pywin32`, giúp `DANH MỤC HÌNH VẼ` và `DANH MỤC BẢNG` mang số trang thật thay vì `(Cập nhật số trang trong Word)`.
 
+5. **Hậu kiểm tra & hợp nhất PR #15 (`10–11/12/2026`):**
+   - Gia cố mã nguồn qua `48f5357` (URI Parquet Unicode, chuẩn hóa `sensor_id` trong `gap_origin_audit.py`, gom trung vị `dashboard_data.py`, lọc cấu hình `build_ch3_figures.py`).
+   - Hợp nhất **PR #15** (`+75` dòng `status=ok`, 6 `run_id` ngày `09/12` trên `metr_la_cleaned.parquet` và `pems_bay_cleaned.parquet`); thống nhất làm tròn `0,516 ms` (từ `0,5155`) cho `PEMS-BAY raw efS=64` trong §3.4.2(d), sửa lỗi vị trí chữ `ở trên.` ở `knn_lsh_faiss_prelim_log.md`, bổ sung cờ `--datasets` (mặc định giữ 2 tập raw cho Hình 3.7, `--datasets all` vẽ lưới 2×2) + 2 unit test cho `plot_recall_latency.py` (tổng **18/18 unit test PASS**).
+   - Kiểm toán độc lập 4 bộ Parquet giải thích sai số bằng `0` cho phần tăng cửa sổ trên bản sạch (`METR-LA`: `+150.886`; `PEMS-BAY`: `+6.252 − 1.246 = +5.006`), bổ sung **Bảng 3.13** vào Quyển Word và cập nhật đánh số `Bảng 3.14–3.16`.
+   - Lưu ý khi đối chiếu PR #15 body: PR body ghi nhầm RAM đỉnh `3,4 GB / 8,2 GB`, nhưng giá trị `build_peak_rss_mb` thực tế trong CSV ở mốc `all` HNSW là **`5.757,6 MiB`** (METR-LA) và **`10.510,9 MiB`** (PEMS-BAY) — toàn bộ Báo cáo và Slide sử dụng đúng số từ CSV.
+
 ---
 
-## IV. KHUNG BIÊN BẢN SYNC KHỞI ĐỘNG TUẦN 8 (CHỜ NHÓM XÁC NHẬN `09/12/2026`)
+## IV. TIẾN ĐỘ QUYẾT ĐỊNH TUẦN 8 (ISSUE `#14`, CẬP NHẬT `11/12/2026`)
 
-> Trưởng nhóm (**Trần Hoàng Hôn**) chuẩn bị sẵn khung quyết định dưới đây để cả 4 thành viên rà và xác nhận tại buổi sync đầu Tuần 8:
+> Trưởng nhóm (**Trần Hoàng Hôn**) theo dõi 4 đầu việc chốt Tuần 8 tại Issue `#14`:
 
-1. **Cổng A (`09–10/12`, Trung + Khang):**
-   - [ ] Trung xác nhận chéo số liệu `gap_origin_audit.py` (`06/12`) với `*_cleaned_gigo_report.json` và kiểm tra biên đầu/cuối; ký chốt điều kiện cửa sổ `end_ts - start_ts = 55 phút` trên `*_cleaned.parquet`.
-   - [ ] Trung & Khang thống nhất cách chọn tập truy vấn giữa `raw` và `clean` khi `n_windows` chênh lệch (dùng `split_base_queries` riêng kèm ghi rõ giới hạn hay dùng khóa chung).
-2. **Cổng B (`10–12/12`, Khang):**
-   - [ ] Chạy `benchmark_knn_lsh_faiss.py` (`Exact KNN` vs `FAISS HNSW`, `--keep-zero --skip-lsh`) trên `metr_la_cleaned.parquet` / `pems_bay_cleaned.parquet` ở các mốc khả thi trên VM 16 GB **hoặc** chốt văn bản ghi rõ giới hạn (dựa trên đối chứng ghép cặp `10K`).
-3. **Nghiệm thu Dashboard & Slide 26 trang (`12–14/12`, Duy + cả nhóm):**
-   - [ ] Duy kiểm thử 4 trang Dashboard sau bản vá `b5215d2`, chụp ảnh minh họa và cập nhật [Khung Slide Báo cáo Phân tích dữ liệu lớn.pptx](../Khung%20Slide%20B%C3%A1o%20c%C3%A1o%20Ph%C3%A2n%20t%C3%ADch%20d%E1%BB%AF%20li%E1%BB%87u%20l%E1%BB%9Bn.pptx) khớp số liệu PR #11/#12.
+1. **Cổng A (`09–11/12`, Trung):**
+   - [ ] Trung xác nhận chéo số liệu `gap_origin_audit.py` (`06/12`) và kiểm toán phục hồi cửa sổ (`+150.886` METR-LA, `+5.006` PEMS-BAY, `11/12`) với `*_cleaned_gigo_report.json`; ký chốt điều kiện cửa sổ `end_ts - start_ts = 55 phút` trên `*_cleaned.parquet`.
+2. **Cổng B (`09–11/12`, Khang — ĐÃ XONG qua PR #15):**
+   - [x] Khang đã chạy `benchmark_knn_lsh_faiss.py` (`Exact KNN` vs `FAISS HNSW`, `stride=1`, `--skip-lsh`, 3 lần lặp) trên `metr_la_cleaned.parquet` và `pems_bay_cleaned.parquet` (`+75` dòng `status=ok`, `6 run_id` ngày `09/12`), cập nhật §3.4.2(d) và đã được nghiệm thu, hợp nhất lên `main` (`11/12`).
+3. **Nghiệm thu Dashboard & Slide 26 trang (`12–14/12`, Duy + Hôn):**
+   - [x] Hôn đã đồng bộ `18/26` slide cuối kỳ kèm 5 biểu đồ (`update_final_slides.py`) và chạy tự động **AppTest 4/4 trang Dashboard** (0 lỗi trên cả raw & sạch).
+   - [ ] Duy kiểm thử giao diện 4 trang Dashboard sau `48f5357` + PR #15, lập checklist PASS/FAIL và chụp ảnh minh họa sạch chèn vào **Slide 21** và **§3.5.3**.
 4. **Khóa Chương 3 & lịch Tuần 9 (`14–15/12`, Hôn + cả nhóm):**
-   - [ ] Review chéo toàn quyển Word (`> 40` trang), chốt lịch xuất PDF đồng nhất và lịch quay 2 Video (Demo 10–15p, Thuyết trình 4 người 20–30p) trước hạn `20/12/2026`.
+   - [x] Chuẩn bị sẵn kịch bản 2 Video (`05_report_slides/Kich_Ban_2_Video_Tuan_9.md`) và cập nhật Quyển Word (**55 trang**) kèm Bảng 3.13 PR #15.
+   - [ ] Review chéo toàn quyển Word sau Cổng A + ảnh Dashboard, chốt lịch xuất PDF đồng nhất và lịch quay 2 Video (Demo 10–15p, Thuyết trình 4 người 20–30p) trước hạn `20/12/2026`.
