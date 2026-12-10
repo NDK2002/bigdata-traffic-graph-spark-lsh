@@ -1,8 +1,12 @@
+import sys
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 import pandas as pd
 
-from gap_origin_audit import COUNT_FIELDS, update_sensor
+from gap_origin_audit import COUNT_FIELDS, main, read_month, update_sensor
 
 
 class GapOriginTests(unittest.TestCase):
@@ -27,6 +31,47 @@ class GapOriginTests(unittest.TestCase):
         clean = pd.DataFrame({"timestamp": [t], "speed": [1.0]})
         with self.assertRaises(pd.errors.MergeError):
             update_sensor(dict.fromkeys(COUNT_FIELDS, 0), raw, clean, {"first_ts": t, "last_ts": t})
+
+    def test_read_month_normalizes_numeric_sensor_id_and_main_rejects_unreported_clean(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            raw_part = root / "raw" / "year_month=2020-01"
+            clean_part = root / "clean" / "year_month=2020-01"
+            raw_part.mkdir(parents=True)
+            clean_part.mkdir(parents=True)
+            ts = pd.to_datetime(["2020-01-01 00:00", "2020-01-01 00:05"])
+            pd.DataFrame({"sensor_id": [101, 101], "timestamp": ts, "speed": [50.0, 52.0]}).to_parquet(
+                raw_part / "part.parquet", index=False
+            )
+            pd.DataFrame({"sensor_id": [101, 102], "timestamp": ts, "speed": [50.0, 52.0]}).to_parquet(
+                clean_part / "part.parquet", index=False
+            )
+            loaded = read_month(raw_part, "2020-01")
+            self.assertEqual(loaded["sensor_id"].tolist(), ["101", "101"])
+
+            gap_csv = root / "gaps.csv"
+            pd.DataFrame([{
+                "sensor_id": "101",
+                "rows": 1,
+                "first_timestamp": "2020-01-01 00:00:00",
+                "last_timestamp": "2020-01-01 00:00:00",
+                "duplicate_steps": 0,
+                "off_grid_steps": 0,
+                "missing_internal_slots": 0,
+            }]).to_csv(gap_csv, index=False)
+
+            out_dir = root / "out"
+            argv = [
+                "gap_origin_audit.py",
+                "--raw", str(root / "raw"),
+                "--clean", str(root / "clean"),
+                "--gap-report", str(gap_csv),
+                "--output-dir", str(out_dir),
+            ]
+            with mock.patch.object(sys, "argv", argv):
+                with self.assertRaisesRegex(ValueError, "missing from gap report"):
+                    main()
+            self.assertFalse(out_dir.exists())
 
 
 if __name__ == "__main__":
