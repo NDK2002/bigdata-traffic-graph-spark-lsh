@@ -1,11 +1,15 @@
 """Kiểm chứng độc lập Cổng A bằng Parquet thực tế, không cần Spark.
 
-Chạy từ gốc repo: python 02_pyspark_gigo/verify_gate_a.py
-Đầu ra gồm JSON tổng hợp và CSV theo cảm biến trong 02_pyspark_gigo/evidence_gate_a/.
+Chạy từ gốc repo (hoặc bất kỳ thư mục nào):
+    python 02_pyspark_gigo/verify_gate_a.py --output-dir data/interim/gate_a_recheck
+    python 02_pyspark_gigo/verify_gate_a.py --metr-raw data/interim/metr_la_sample.parquet \
+        --pems-raw data/interim/pems_bay_sample.parquet --output-dir data/interim/gate_a_recheck
+Đầu ra gồm JSON tổng hợp và CSV theo cảm biến trong --output-dir.
 """
 from __future__ import annotations
 
 import argparse
+import gc
 import hashlib
 import json
 from pathlib import Path
@@ -17,19 +21,54 @@ import pyarrow.types as arrow_types
 
 from gap_origin_audit import COUNT_FIELDS, update_sensor
 
+HERE = Path(__file__).resolve().parent
+PROJECT = HERE.parent
 
-def sha256(path):
+
+def require(condition: bool, message: str) -> None:
+    """Kiểm tra bất biến luôn chạy kể cả dưới python -O."""
+    if not condition:
+        raise AssertionError(message)
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
     with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+        for chunk in iter(lambda: stream.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
-def read_frame(path):
+def display_rel_path(path: Path) -> str:
+    resolved = path.resolve()
+    try:
+        return resolved.relative_to(PROJECT.resolve()).as_posix()
+    except ValueError:
+        return resolved.as_posix()
+
+
+def parquet_files(path: Path) -> list[Path]:
+    if path.is_dir():
+        files = sorted(path.rglob("*.parquet"))
+        require(bool(files), f"Không tìm thấy tệp Parquet trong thư mục {path}")
+        return files
+    return [path]
+
+
+def read_frame(path: Path) -> pd.DataFrame:
     source = ds.dataset(path, format="parquet", partitioning="hive")
     timestamp = source.schema.field("timestamp").type
-    assert arrow_types.is_timestamp(timestamp) and timestamp.unit == "us" and timestamp.tz is None
+    require(
+        arrow_types.is_timestamp(timestamp) and timestamp.unit == "us" and timestamp.tz is None,
+        f"Kiểu timestamp không đúng Data Contract TIMESTAMP_NTZ(us) trong {path}: {timestamp}",
+    )
     frame = source.to_table(
         columns=["sensor_id", "timestamp", "speed"]
     ).to_pandas()
+    require(
+        not frame[["sensor_id", "timestamp"]].isna().any().any(),
+        f"Có sensor_id hoặc timestamp null trong {path}",
+    )
     frame["sensor_id"] = frame["sensor_id"].astype(str)
     return frame
 
@@ -44,25 +83,36 @@ def window_ends(ts, speeds):
     bad_values = np.r_[0, np.cumsum(invalid)]
     all_steps = bad_steps[11:] == bad_steps[:-11]
     endpoints = ts[11:] - ts[:-11] == 3300
-    assert np.array_equal(all_steps, endpoints), "Kiểm tra đầu/cuối không khớp từng bước"
+    require(np.array_equal(all_steps, endpoints), "Kiểm tra đầu/cuối không khớp từng bước")
     valid_values = bad_values[12:] == bad_values[:-12]
     return ts[11:][all_steps & valid_values]
 
 
 def audit_sensor(sensor, raw, clean):
+    require(
+        not raw["timestamp"].isna().any() and not clean["timestamp"].isna().any(),
+        f"{sensor}: có timestamp null/NaT",
+    )
     raw = raw.sort_values("timestamp")
     clean = clean.sort_values("timestamp")
     rt = raw.timestamp.to_numpy(dtype="datetime64[s]").astype(np.int64)
     ct = clean.timestamp.to_numpy(dtype="datetime64[s]").astype(np.int64)
-    rv, cv = raw.speed.to_numpy(), clean.speed.to_numpy()
-    assert len(ct) and np.all(np.diff(rt) > 0) and np.all(np.diff(ct) > 0)
+    rv = raw.speed.to_numpy(dtype=np.float64)
+    cv = clean.speed.to_numpy(dtype=np.float64)
+    require(
+        len(rt) > 0 and len(ct) > 0 and bool(np.all(np.diff(rt) > 0)) and bool(np.all(np.diff(ct) > 0)),
+        f"{sensor}: chuỗi rỗng hoặc có timestamp trùng/không tăng dần",
+    )
     # Kiểm tra thời gian gốc ở độ chính xác micro giây, không làm tròn trước kiểm tra.
-    for frame in (raw, clean):
+    for label, frame in (("raw", raw), ("clean", clean)):
         micros = frame.timestamp.to_numpy(dtype="datetime64[us]").astype(np.int64)
-        assert np.all(micros % 300_000_000 == 0), "Timestamp lệch lưới 5 phút"
-    assert np.all(np.isfinite(cv) & (cv > 0) & (cv <= 80))
+        require(bool(np.all(micros % 300_000_000 == 0)), f"{sensor} ({label}): timestamp lệch lưới 5 phút")
+    require(bool(np.all(np.isfinite(cv) & (cv > 0) & (cv <= 80))), f"{sensor}: dữ liệu sạch còn giá trị ngoài (0, 80]")
     positions = np.searchsorted(rt, ct)
-    assert np.all(positions < len(rt)) and np.array_equal(rt[positions], ct)
+    require(
+        bool(np.all(positions < len(rt))) and np.array_equal(rt[positions], ct),
+        f"{sensor}: dữ liệu sạch có timestamp không tồn tại trong raw",
+    )
     kept = np.zeros(len(rt), dtype=bool)
     kept[positions] = True
     invalid = ~np.isfinite(rv) | (rv <= 0) | (rv > 80)
@@ -78,10 +128,10 @@ def audit_sensor(sensor, raw, clean):
     candidates, left, right, span = candidates[eligible], left[eligible], right[eligible], span[eligible]
     expected_kept = ~invalid
     expected_kept[candidates] = True
-    assert np.array_equal(kept, expected_kept), "Hàng giữ/loại không khớp chính sách nội suy"
+    require(np.array_equal(kept, expected_kept), f"{sensor}: hàng giữ/loại không khớp chính sách nội suy")
     expected = rv.copy()
     expected[candidates] = rv[left] + (rv[right] - rv[left]) * (rt[candidates] - rt[left]) / span
-    assert np.allclose(expected[positions], cv, rtol=0, atol=1e-9)
+    require(bool(np.allclose(expected[positions], cv, rtol=0, atol=1e-9)), f"{sensor}: tốc độ sau nội suy lệch quá 1e-9")
     raw_ends, clean_ends = window_ends(rt, rv), window_ends(ct, cv)
     raw_grid_windows = len(window_ends(rt, np.ones(len(rt))))
     removed = ~kept
@@ -90,17 +140,32 @@ def audit_sensor(sensor, raw, clean):
     raw_inside = rt[internal]
     raw_missing = (ct[-1] - ct[0]) // 300 + 1 - len(raw_inside)
     missing_slots = np.sum(gap_steps // 300 - 1)
-    assert missing_slots == raw_missing + np.count_nonzero(removed & internal)
+    require(
+        missing_slots == raw_missing + np.count_nonzero(removed & internal),
+        f"{sensor}: cân bằng khoảng thiếu nội bộ không khớp",
+    )
     dst_start = np.datetime64("2017-03-12T02:00:00", "s").astype(np.int64)
     dst_slots = dst_start + np.arange(12) * 300
-    dst_missing = np.count_nonzero(~np.isin(dst_slots, rt)) if rt[0] < dst_start < rt[-1] else 0
-    assert raw_missing == dst_missing, "Có khoảng thiếu gốc ngoài DST cần điều tra"
+    dst_in_clean = dst_slots[(dst_slots >= ct[0]) & (dst_slots <= ct[-1])]
+    dst_missing = int(np.count_nonzero(~np.isin(dst_in_clean, rt)))
+    require(raw_missing == dst_missing, f"{sensor}: có khoảng thiếu gốc ngoài DST cần điều tra")
     origin = dict.fromkeys(COUNT_FIELDS, 0)
     update_sensor(origin, raw, clean, {"first_ts": clean.timestamp.iloc[0], "last_ts": clean.timestamp.iloc[-1]})
-    assert origin["removed_inside"] == np.count_nonzero(removed & internal)
-    assert origin["removed_outside"] == np.count_nonzero(removed & ~internal)
-    assert origin["imputed_invalid"] == len(candidates)
-    assert origin["changed_valid"] == origin["clean_only"] == origin["raw_off_grid_inside"] == origin["removed_valid"] == 0
+    removed_zero = int(np.count_nonzero(removed & (rv == 0)))
+    removed_outlier = int(np.count_nonzero(removed & ((rv < 0) | (rv > 80))))
+    imputed_zero = int(np.count_nonzero(kept & (rv == 0)))
+    imputed_outlier = int(np.count_nonzero(kept & ((rv < 0) | (rv > 80))))
+    require(origin["removed_inside"] == np.count_nonzero(removed & internal), f"{sensor}: lệch removed_inside")
+    require(origin["removed_outside"] == np.count_nonzero(removed & ~internal), f"{sensor}: lệch removed_outside")
+    require(origin["removed_zero"] == removed_zero, f"{sensor}: lệch removed_zero")
+    require(origin["removed_outlier"] == removed_outlier, f"{sensor}: lệch removed_outlier")
+    require(origin["imputed_zero"] == imputed_zero, f"{sensor}: lệch imputed_zero")
+    require(origin["imputed_outlier"] == imputed_outlier, f"{sensor}: lệch imputed_outlier")
+    require(origin["imputed_invalid"] == len(candidates), f"{sensor}: lệch imputed_invalid")
+    require(
+        origin["changed_valid"] == origin["clean_only"] == origin["raw_off_grid_inside"] == origin["removed_valid"] == 0,
+        f"{sensor}: phát hiện changed_valid/clean_only/raw_off_grid_inside/removed_valid khác 0",
+    )
     return dict(sensor_id=sensor, raw_rows=len(rt), clean_rows=len(ct),
                 duplicate_steps=0, off_grid_steps=0,
                 gap_count=int(np.count_nonzero(gap_steps > 300)),
@@ -108,10 +173,10 @@ def audit_sensor(sensor, raw, clean):
                 dst_missing_slots=int(dst_missing),
                 removed_inside=int(np.count_nonzero(removed & internal)),
                 removed_outside=int(np.count_nonzero(removed & ~internal)),
-                removed_zero=int(np.count_nonzero(removed & (rv == 0))),
-                removed_outlier=int(np.count_nonzero(removed & ((rv < 0) | (rv > 80)))),
-                imputed_zero=int(np.count_nonzero(kept & (rv == 0))),
-                imputed_outlier=int(np.count_nonzero(kept & ((rv < 0) | (rv > 80)))),
+                removed_zero=removed_zero,
+                removed_outlier=removed_outlier,
+                imputed_zero=imputed_zero,
+                imputed_outlier=imputed_outlier,
                 imputed_invalid=int(len(candidates)),
                 raw_windows=len(raw_ends), clean_windows=len(clean_ends),
                 raw_grid_windows=raw_grid_windows,
@@ -122,42 +187,75 @@ def audit_sensor(sensor, raw, clean):
 
 
 def main():
-    if not __debug__:
-        raise RuntimeError("Không dùng python -O: chế độ này tắt các kiểm tra assert")
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", default="02_pyspark_gigo/evidence_gate_a")
+    parser.add_argument("--output-dir", default=str(HERE / "evidence_gate_a"))
+    parser.add_argument("--metr-raw", default=str(PROJECT / "data/interim/metr-la.parquet"),
+                        help="Parquet thô METR-LA (mặc định bản [T1], có thể truyền bản [K2] metr_la_sample.parquet)")
+    parser.add_argument("--pems-raw", default=str(PROJECT / "data/interim/pems-bay.parquet"),
+                        help="Parquet thô PEMS-BAY (mặc định bản [T1], có thể truyền bản [K2] pems_bay_sample.parquet)")
     args = parser.parse_args()
     output = Path(args.output_dir)
-    output.mkdir(parents=True, exist_ok=False)
+    if output.exists():
+        parser.error(f"Thư mục đầu ra đã tồn tại: {output}")
+
+    specs = (
+        ("METR-LA", "metr_la", Path(args.metr_raw)),
+        ("PEMS-BAY", "pems_bay", Path(args.pems_raw)),
+    )
+    for _, stem, raw_path in specs:
+        for required_path in (
+            raw_path,
+            PROJECT / f"data/interim/{stem}_cleaned.parquet",
+            PROJECT / f"data/interim/{stem}_cleaned_gigo_report.json",
+        ):
+            if not required_path.exists():
+                parser.error(f"Không tìm thấy đầu vào: {required_path}")
+
     results = {}
-    for name, stem in (("METR-LA", "metr_la"), ("PEMS-BAY", "pems_bay")):
-        raw_path = Path(f"data/interim/{name.lower()}.parquet")
-        clean_path = Path(f"data/interim/{stem}_cleaned.parquet")
-        report_path = Path(f"data/interim/{stem}_cleaned_gigo_report.json")
+    tables = {}
+    for name, stem, raw_path in specs:
+        clean_path = PROJECT / f"data/interim/{stem}_cleaned.parquet"
+        report_path = PROJECT / f"data/interim/{stem}_cleaned_gigo_report.json"
         print(f"Đọc {name}...", flush=True)
         raw, clean = read_frame(raw_path), read_frame(clean_path)
         raw_groups = raw.groupby("sensor_id", sort=False).indices
         clean_groups = clean.groupby("sensor_id", sort=False).indices
-        assert raw_groups.keys() == clean_groups.keys()
+        require(raw_groups.keys() == clean_groups.keys(), f"{name}: tập sensor_id giữa raw và clean không khớp")
         rows = [audit_sensor(sensor, raw.iloc[raw_groups[sensor]], clean.iloc[clean_groups[sensor]])
                 for sensor in sorted(raw_groups)]
         table = pd.DataFrame(rows)
         totals = {key: int(table[key].sum()) for key in table.columns if key != "sensor_id"}
         totals["sensor_count"] = len(rows)
         report = json.loads(report_path.read_text(encoding="utf-8"))
-        assert totals["raw_rows"] == report["before_cleaning"]["input_rows"]
-        assert totals["clean_rows"] == report["after_cleaning"]["output_rows"]
-        assert totals["sensor_count"] == report["after_cleaning"]["sensor_count"]
-        assert totals["imputed_invalid"] == report["before_cleaning"]["imputed_count"]
-        assert totals["raw_rows"] - totals["clean_rows"] == report["before_cleaning"]["unresolved_count"]
-        assert totals["clean_windows"] - totals["raw_windows"] == totals["restored_windows"] - totals["lost_windows"]
-        sources = [raw_path, *sorted(clean_path.rglob("*.parquet")), report_path]
-        totals["sha256"] = {p.as_posix(): sha256(p) for p in sources}
+        before = report["before_cleaning"]
+        after = report["after_cleaning"]
+        require(before.get("max_gap_steps") == 3, f"{name}: báo cáo GIGO không dùng max_gap_steps=3")
+        require(before.get("iqr_action") == "flag", f"{name}: báo cáo GIGO không dùng iqr_action='flag'")
+        require(before.get("source_null_count", 0) == 0 and before.get("source_nan_count", 0) == 0,
+                f"{name}: báo cáo GIGO có source null/NaN khác 0")
+        require(totals["raw_rows"] == before["input_rows"], f"{name}: lệch raw_rows")
+        require(totals["clean_rows"] == after["output_rows"], f"{name}: lệch clean_rows")
+        require(totals["sensor_count"] == after["sensor_count"], f"{name}: lệch sensor_count")
+        require(totals["imputed_invalid"] == before["imputed_count"], f"{name}: lệch imputed_count")
+        require(totals["raw_rows"] - totals["clean_rows"] == before["unresolved_count"], f"{name}: lệch unresolved_count")
+        require(totals["removed_zero"] + totals["imputed_zero"] == before["zero_sentinel_count"],
+                f"{name}: lệch zero_sentinel_count")
+        require(totals["removed_outlier"] + totals["imputed_outlier"] == before["physical_outlier_count"],
+                f"{name}: lệch physical_outlier_count")
+        require(totals["clean_windows"] - totals["raw_windows"] == totals["restored_windows"] - totals["lost_windows"],
+                f"{name}: lệch cân bằng cửa sổ")
+        sources = [*parquet_files(raw_path), *parquet_files(clean_path), report_path]
+        totals["sha256"] = {display_rel_path(p): sha256(p) for p in sources}
         totals["status"] = "PASS"
-        table.to_csv(output / f"{stem}_per_sensor.csv", index=False, encoding="utf-8-sig")
+        tables[stem] = table
         results[name] = totals
         print(json.dumps({k: v for k, v in totals.items() if k != "sha256"}), flush=True)
-        del raw, clean
+        del raw, clean, raw_groups, clean_groups
+        gc.collect()
+
+    output.mkdir(parents=True, exist_ok=False)
+    for stem, table in tables.items():
+        table.to_csv(output / f"{stem}_per_sensor.csv", index=False, encoding="utf-8-sig")
     (output / "summary.json").write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
