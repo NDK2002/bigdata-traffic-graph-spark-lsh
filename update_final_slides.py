@@ -5,7 +5,7 @@ Chạy idempotent trên `Khung Slide Báo cáo Phân tích dữ liệu lớn.ppt
 - Cập nhật nội dung các slide số liệu/thực nghiệm theo commit `48f5357` và
   `05_report_slides/Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md`.
 - Gắn các hình đã kiểm chứng (`N11_FIG_*`) và thống nhất footer (`N11_FOOTER`) cho các slide 12–24.
-- Ghi chú rõ các mục đang chờ Cổng A/B Tuần 8 & ảnh Dashboard cuối trong Speaker Notes.
+- Ghi chú rõ trạng thái đã chốt Cổng A (PR #16) & Cổng B (PR #15) và phần chờ ảnh Dashboard cuối trong Speaker Notes.
 """
 from __future__ import annotations
 
@@ -112,7 +112,7 @@ SLIDE_UPDATES: dict[int, dict] = {
             "Lưu ý lưới 5 phút: Bản sạch hết null/0/ngoại lai nhưng còn gap (11.016 gap ở METR-LA; 393 gap gồm 3.900 mốc chuyển DST 12/03/2017 ở PEMS-BAY) → bắt buộc kiểm tra end_ts − start_ts = 55 phút khi tạo cửa sổ.",
         ],
         "figure": FIG_3_1,
-        "notes": "[Tuần 8 — Cổng A] Số liệu PR #12 đã [OK-MAIN]; kiểm toán tách nguồn gốc gap (06/12) và kiểm toán phục hồi cửa sổ (+150.886 METR-LA, +5.006 PEMS-BAY ngày 11/12) đang chờ @ptrungdev xác nhận chéo tại Issue #14.",
+        "notes": "[Tuần 8 — Đã chốt Cổng A qua PR #16] @ptrungdev đã kiểm chứng độc lập trên toàn bộ 532 cảm biến bằng verify_gate_a.py (11/12, kèm CSV & SHA-256 tại 02_pyspark_gigo/evidence_gate_a/): khớp 100% số hàng, nguồn gốc gap/DST và số cửa sổ K7 (+150.886 METR-LA, +5.006 PEMS-BAY); quy tắc span=55 phút không nối qua gap.",
     },
     18: {
         "bullets": [
@@ -126,10 +126,10 @@ SLIDE_UPDATES: dict[int, dict] = {
         "bullets": [
             "Chính thức [K7] (stride=1, k=10, 200 truy vấn, dữ liệu thô, trung vị lặp): METR-LA (6,28M) Exact 23,002 ms vs. HNSW (M=32, efC=40, efS=64) 0,204 ms (113×, Recall@10=0,9965, index 1.915,9 MiB); PEMS-BAY (16,92M) Exact 81,670 ms vs. HNSW 0,516 ms (158×, Recall@10=0,9740, index 5.166,9 MiB).",
             "Giới hạn Spark BRP-LSH: ở stride=12 (1,41M) chậm hơn Exact 94× (485–493 ms, lọc ứng viên 82–97%), join sập OOM driver 8g khi L=32 → không khả thi ở stride=1 toàn tập.",
-            "Đối chứng raw→sạch [K7] (PR #15, 75 dòng ok, cùng cấu hình): METR-LA (6,43M, +150.886 cửa sổ) HNSW efS=64 đạt 0,998 / 0,213 ms; PEMS-BAY (16,93M, +5.006 cửa sổ) đạt 0,990 / 0,490 ms — làm sạch giữ nguyên đánh đổi HNSW (chờ xác nhận chéo Cổng A).",
+            "Đối chứng raw→sạch [K7] (PR #15 & Cổng A PR #16, 75 dòng ok): METR-LA (6,43M, +150.886 cửa sổ) HNSW efS=64 đạt 0,998 / 0,213 ms; PEMS-BAY (16,93M, +5.006 cửa sổ) đạt 0,990 / 0,490 ms — làm sạch giữ nguyên đánh đổi HNSW, không nối qua gap/DST.",
         ],
         "figure": FIG_KB3_K7,
-        "notes": "[Tuần 8 — Đã xong Cổng B qua PR #15] Đã tích hợp số liệu đối chứng raw→sạch (6 run_id ngày 09/12). Chú ý: mẫu truy vấn raw và sạch bốc riêng nên phép so sánh cùng truy vấn vẫn là đối chứng ghép cặp 10K (06/12); chờ @ptrungdev ký chốt Cổng A.",
+        "notes": "[Tuần 8 — Đã chốt Cổng A (PR #16) & Cổng B (PR #15)] Đã tích hợp số liệu đối chứng raw→sạch (6 run_id ngày 09/12) và xác nhận độc lập 532 cảm biến (verify_gate_a.py ngày 11/12). Lưu ý: mẫu truy vấn raw và sạch bốc riêng nên phép so sánh cùng truy vấn vẫn là đối chứng ghép cặp 10K cục bộ (06/12).",
     },
     20: {
         "bullets": [
@@ -154,7 +154,7 @@ SLIDE_UPDATES: dict[int, dict] = {
             "Phần 1 (00:00–03:30): Kiểm tra cấu trúc repo, Data Contract Parquet (csv_to_partitioned_parquet.py) và chạy/đối chiếu kết quả GIGO PySpark (gigo_cleaning.py + báo cáo JSON).",
             "Phần 2 (03:30–07:30): Trình diễn benchmark Pandas vs. PySpark (benchmark_scaling_pandas_vs_spark.py) và đối chứng Exact KNN / Spark LSH / FAISS HNSW (benchmark_knn_lsh_faiss.py, plot_recall_latency.py).",
             "Phần 3 (07:30–11:30): Kiểm định GIS --strict (build_gis_inspection_map.py) và thao tác trực tiếp trên Web Dashboard Streamlit 4 trang (streamlit run 04_hcm_dashboard/app.py).",
-            "Phần 4 (11:30–14:00): Kiểm chứng khả năng tái lập qua bộ 18/18 unit test tự động và đối chiếu bảng số liệu Chương 3.",
+            "Phần 4 (11:30–14:00): Kiểm chứng khả năng tái lập qua bộ 25/25 unit test tự động (gồm verify_gate_a.py) và đối chiếu bảng số liệu Chương 3.",
         ],
     },
     23: {
