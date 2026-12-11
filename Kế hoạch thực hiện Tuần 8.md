@@ -1,6 +1,8 @@
 # KẾ HOẠCH THỰC HIỆN ĐỒ ÁN TUẦN 8 (09/12 – 15/12/2026)
 ## MÔN: PHÂN TÍCH DỮ LIỆU LỚN (`BIG DATA ANALYTICS`) — NHÓM 11
 
+> **Bàn giao của Trung — 11/12/2026:** Đã kiểm chứng Cổng A trên toàn bộ Parquet nguồn/sạch; số hàng, nội suy, gap/DST và số cửa sổ khớp tuyệt đối. [Báo cáo và bằng chứng](02_pyspark_gigo/Xac_nhan_Cong_A_2026-12-11.md). Các nhãn chờ Trung bên dưới là trạng thái điều phối trước bàn giao; Hôn nghiệm thu và cập nhật tiến độ tổng thể tại Issue #14. Phép ghép cặp 10K cục bộ ngày 06/12 không thuộc lượt chạy xác nhận này.
+
 > **Trạng thái:** Đang thực hiện Tuần 8 (cập nhật mốc **`11/12/2026`**, đạt **`55%`** kế hoạch tuần; đã mở Issue `#14` điều phối nhóm, đã hợp nhất **PR #15** hoàn thành **Cổng B**; còn chờ Trung xác nhận chéo **Cổng A**, Duy nghiệm thu/chụp ảnh Dashboard và review chéo cả nhóm `15/12`).
 > **Mốc xuất phát:** tiến độ chốt cuối Tuần 7 (`08/12/2026`) tại [Kế hoạch Tuần 7](<./Kế hoạch thực hiện Tuần 7.md>) trên nhánh `main` (đã hợp nhất `fix/post-merge-review-pr10-13`, bộ script audit lưới thời gian & ghép cặp 10K, và đồng bộ Báo cáo Word chính).
 > **Tiến độ đã đạt trong `09–11/12/2026`:**
