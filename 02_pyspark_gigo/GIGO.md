@@ -60,7 +60,7 @@ Hai bản bàn giao hiện tại được tạo từ Parquet 3 cột của `[T1]
 | METR-LA | `7.094.304` | `575.302` | `0` | `575.302` | `24.254` | `551.048` | `6.543.256` |
 | PEMS-BAY | `16.937.700` | `521` | `868` | `1.389` | `868` | `521` | `16.937.179` |
 
-Với PEMS-BAY, số điểm nội suy được (`868`) và bị loại (`521`) cộng lại đúng bằng `1.389` điểm bất thường; báo cáo không tách được nội suy theo từng loại (sentinel hay ngoại lai), nên không viết "521 sentinel và 868 ngoại lai đều được nội suy".
+Với PEMS-BAY, số điểm nội suy được (`868`) và bị loại (`521`) cộng lại đúng bằng `1.389` điểm bất thường. [Kiểm chứng Cổng A ngày 11/12](Xac_nhan_Cong_A_2026-12-11.md) đối chiếu trực tiếp nguồn/sạch xác nhận: nội suy toàn bộ `521` sentinel và `347` điểm `>80 mph`; loại `521` điểm `>80 mph` còn lại. JSON GIGO ban đầu chỉ ghi tổng, bảng theo cảm biến và mã SHA-256 nằm trong báo cáo Cổng A.
 
 Để tái tạo từ nguồn, chạy K2 rồi pipeline GIGO; ví dụ METR-LA:
 
