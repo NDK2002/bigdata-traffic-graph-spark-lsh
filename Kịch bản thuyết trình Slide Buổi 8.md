@@ -74,9 +74,9 @@ Tầng ba là phần thực nghiệm và trực quan: so sánh Pandas với PySp
 
 “Ở dữ liệu thô, METR-LA có khoảng 8,11% giá trị 0. Sau khi làm sạch, nhóm nội suy được hơn 24 nghìn điểm, còn khoảng 551 nghìn dòng không khôi phục được thì loại, còn lại 6,54 triệu dòng. PEMS-BAY gần như sạch, chỉ nội suy 868 điểm và loại 521 dòng.
 
-Vì có dòng bị loại nên nhóm chưa dám khẳng định lưới 5 phút vẫn liên tục, cần kiểm tra lại theo từng cảm biến trước khi tạo cửa sổ.
+Nhóm đã kiểm tra lưới 5 phút trên cả 532 cảm biến và xác nhận cửa sổ 12 mốc không nối qua khoảng thiếu hay giờ chuyển DST.
 
-Về Spark, nhóm thay `toPandas()` bằng Parquet trung gian khi xuất vector. Nhờ vậy PEMS-BAY 16,92 triệu vector xuất xong trong khoảng 51 giây, dùng khoảng 3,9 GB.”
+Về Spark, nhóm thay `toPandas()` bằng Parquet trung gian khi xuất vector. Nhờ vậy PEMS-BAY 16,92 triệu vector xuất xong trong khoảng 51 giây, dùng 3.893 MiB.”
 
 > **Thuật ngữ trên slide này**
 >
@@ -95,11 +95,11 @@ Về Spark, nhóm thay `toPandas()` bằng Parquet trung gian khi xuất vector.
 
 ## Slide 5 — 4. Benchmark Pandas vs. PySpark
 
-“Nhóm đo ba tác vụ: đọc dữ liệu, GroupBy theo cảm biến và giờ, và trung bình trượt 60 phút, ở bốn mốc từ 1 triệu đến gần 17 triệu dòng. Mỗi tác vụ chạy 5 lần lấy trung vị, RAM giới hạn ở 3,2 GB.
+“Nhóm đo ba tác vụ: đọc dữ liệu, GroupBy theo cảm biến và giờ, và trung bình trượt 60 phút, ở bốn mốc từ 1 triệu đến gần 17 triệu dòng. Mỗi tác vụ chạy 5 lần lấy trung vị, RAM giới hạn ở 3.200 MiB.
 
 Hình bên trái là speedup của từng tác vụ, nằm trên đường gạch "ngang nhau" là PySpark nhanh hơn. Ở 1 triệu dòng, cả ba đường đều nằm dưới, Pandas nhanh hơn 1,8 đến 8,5 lần, vì Spark tốn thời gian khởi động JVM và lập kế hoạch truy vấn.
 
-Ở 10 triệu dòng, PySpark nhanh hơn ở GroupBy khoảng 1,4 lần, còn trung bình trượt thì gần ngang nhau. Hình bên phải là RAM của trung bình trượt. Ở gần 17 triệu dòng, Pandas vượt đường giới hạn 3.200 MB và bị dừng, là dấu ✕ trên hình, còn PySpark chạy xong trong khoảng 4,2 giây.
+Ở 10 triệu dòng, PySpark nhanh hơn ở GroupBy khoảng 1,4 lần, còn trung bình trượt thì gần ngang nhau. Hình bên phải là RAM của trung bình trượt. Ở gần 17 triệu dòng, Pandas vượt đường giới hạn 3.200 MiB và bị dừng, là dấu ✕ trên hình, còn PySpark chạy xong trong khoảng 4,2 giây.
 
 Vậy kết luận không phải là Spark luôn nhanh hơn. Trên một máy, Spark chỉ nhanh hơn khoảng 1,3 đến 1,7 lần. Lợi thế chính là vẫn chạy được khi dữ liệu lớn hơn RAM mà Pandas cần.”
 
@@ -112,7 +112,7 @@ Vậy kết luận không phải là Spark luôn nhanh hơn. Trên một máy, S
 > - **Trung vị:** giá trị nằm giữa khi xếp các lần đo theo thứ tự. Ít bị ảnh hưởng bởi một lần chạy bất thường hơn giá trị trung bình.
 > - **Speedup:** thời gian Pandas chia thời gian PySpark. Lớn hơn 1 là PySpark nhanh hơn.
 > - **Lập kế hoạch truy vấn:** trước khi chạy, Spark dựng một kế hoạch các bước (DAG) rồi tối ưu nó. Việc này tốn thời gian cố định, dữ liệu nhỏ thì thấy rõ.
-> - **Giới hạn RAM 3.200 MB:** nhóm tự đặt để mô phỏng máy yếu. Tiến trình vượt mức này thì bị dừng và ghi là mem_limit.
+> - **Giới hạn RAM 3.200 MiB:** nhóm tự đặt để mô phỏng máy yếu. Tiến trình vượt mức này thì bị dừng và ghi là mem_limit.
 
 **Chuyển ý:** “Phần thứ hai là tìm các cửa sổ giao thông giống nhau.”
 
@@ -176,11 +176,11 @@ Dashboard có 4 trang: Tổng quan, GIS và thời tiết, Benchmark và LSH/ANN
 
 “Tóm lại, nhóm rút ra bốn ý. Thứ nhất, Spark không nhanh hơn Pandas ở dữ liệu nhỏ, lợi thế của Spark là vẫn chạy được khi dữ liệu vượt RAM. Thứ hai, FAISS HNSW nhanh hơn Exact KNN hơn trăm lần mà vẫn giữ Recall@10 từ 0,97 trở lên ở 6 đến 17 triệu vector. Thứ ba, Spark LSH không lọc được loại dữ liệu 12 chiều này nên không hợp ở quy mô triệu vector. Thứ tư, phần TP.HCM chỉ dùng làm bối cảnh trên bản đồ.
 
-Hướng làm tiếp là so sánh kết quả tìm kiếm trên dữ liệu thô và dữ liệu đã làm sạch.
+Về so sánh dữ liệu thô và sạch, HNSW (efSearch = 64) trên dữ liệu sạch đạt Recall@10 0,998 với độ trễ 0,213 ms ở METR-LA và 0,990 với 0,490 ms ở PEMS-BAY; làm sạch không làm thay đổi kết luận.
 
 Nhóm xin thầy góp ý hai câu hỏi. Thứ nhất, nhóm chỉ dùng đồ thị Hàng Xanh và thời tiết làm bối cảnh trên bản đồ, không ghép với dữ liệu California để chạy hồi quy. Như vậy đã đạt yêu cầu chưa ạ?
 
-Thứ hai, sau khi làm sạch vẫn còn khoảng thiếu trên lưới 5 phút. Nhóm định bỏ các cửa sổ đi qua khoảng thiếu, và chỉ so thô với sạch trên cùng tập truy vấn. Cách này có hợp lý không ạ?
+Thứ hai, sau khi làm sạch vẫn còn khoảng thiếu trên lưới 5 phút. Nhóm bỏ các cửa sổ đi qua khoảng thiếu hoặc giờ DST và so thô với sạch trên cùng cấu hình HNSW. Cách này có hợp lý không ạ?
 
 Nhóm xin cảm ơn thầy và các bạn đã lắng nghe.”
 

@@ -22,10 +22,7 @@ OUT_PPTX = BASE_DIR / "Slide Báo cáo Tiến độ Buổi 8 Nhóm 11.pptx"
 FIG_1_1 = BASE_DIR / "05_report_slides" / "figures" / "fig_1_1_pipeline_architecture.png"
 FIG_2_1 = BASE_DIR / "05_report_slides" / "figures" / "fig_2_1_hang_xanh_gaussian_graph.png"
 FIG_3_5 = BASE_DIR / "05_report_slides" / "figures" / "fig_3_5_spark_tuning_scaling.png"
-FIG_3_6 = BASE_DIR / "05_report_slides" / "figures" / "fig_3_6_knn_lsh_faiss_tradeoff.png"
 FIG_K7 = BASE_DIR / "03_benchmarks_similarity" / "figures" / "knn_lsh_faiss_recall_latency.png"
-FIG_WALL = BASE_DIR / "03_benchmarks_similarity" / "figures" / "benchmark_pems_bay_wall_time.png"
-FIG_RAM = BASE_DIR / "03_benchmarks_similarity" / "figures" / "benchmark_pems_bay_peak_ram.png"
 BENCH_CSV = BASE_DIR / "03_benchmarks_similarity" / "benchmark_results.csv"
 BENCH_RUN = "2befd6f5"
 FIG_BENCH_SLIDE = BASE_DIR / "05_report_slides" / "figures" / "fig_slide8_benchmark_pandas_spark.png"
@@ -36,7 +33,6 @@ TEAL = RGBColor(13, 148, 136)
 AMBER = RGBColor(180, 83, 9)
 RED = RGBColor(185, 28, 28)
 SLATE_900 = RGBColor(15, 23, 42)
-SLATE_700 = RGBColor(51, 65, 85)
 SLATE_200 = RGBColor(226, 232, 240)
 BG_LIGHT = RGBColor(248, 250, 252)
 BG_BLUE = RGBColor(239, 246, 255)
@@ -208,10 +204,13 @@ def build_benchmark_slide_figure() -> Path:
         xs, ys = [], []
         for rows in sorted(run["rows"].unique()):
             try:
-                xs.append(rows / 1e6)
-                ys.append(ok.loc[("pandas", task, rows), "wall_s"] / ok.loc[("spark", task, rows), "wall_s"])
+                ratio = ok.loc[("pandas", task, rows), "wall_s"] / ok.loc[("spark", task, rows), "wall_s"]
             except KeyError:
-                xs.pop()
+                continue  # Pandas bị dừng (mem_limit) → không có speedup ở mốc này
+            xs.append(rows / 1e6)
+            ys.append(ratio)
+        if not xs:
+            continue
         ax1.plot(xs, ys, color=color, linewidth=2.5, marker="o", markersize=7, markeredgecolor="white")
         if task == "rolling_mean_60min":
             ax1.annotate(label + " (17M: Pandas hết RAM)", (xs[-1], ys[-1]), xytext=(8, -17),
@@ -223,7 +222,8 @@ def build_benchmark_slide_figure() -> Path:
     ax1.text(26.8, 1.04, "ngang nhau", fontsize=11, color=ink2, ha="right")
     ax1.set_title("Speedup = thời gian Pandas / PySpark (> 1 là PySpark nhanh hơn)", fontsize=13, loc="left", color=ink)
     ax1.set_xlabel("Số dòng (triệu)")
-    ax1.set_xlim(0, 27)
+    ax1.set_xlim(0, 27)  # chừa lề phải cho nhãn đường; dữ liệu dừng ở 16,94M
+    ax1.set_xticks([0, 5, 10, 15])
     ax1.set_ylim(0, 1.9)
 
     roll = "rolling_mean_60min"
@@ -235,15 +235,16 @@ def build_benchmark_slide_figure() -> Path:
                      va="center", fontsize=12, color=ink)
     fail = run[(run["engine"] == "pandas") & (run["task"] == roll) & (run["status"] != "ok")]
     if not fail.empty:
-        fx, fy = fail["rows"].iloc[0] / 1e6, fail["peak_rss_mb"].iloc[0]
+        fx, fy = fail["rows"].iloc[0] / 1e6, fail["peak_rss_mb"].median()
         ax2.plot([fx], [fy], marker="X", markersize=12, color="#2a78d6", markeredgecolor="white")
         ax2.annotate("Pandas bị dừng", (fx, fy), xytext=(-10, 12), textcoords="offset points", ha="right",
                      fontsize=12, color=ink)
     ax2.axhline(3200, color=ink2, linewidth=1, linestyle="--")
-    ax2.text(0.5, 3290, "giới hạn RAM 3.200 MB", fontsize=11, color=ink2)
-    ax2.set_title("Rolling mean 60 phút: đỉnh RAM (MB)", fontsize=13, loc="left", color=ink)
+    ax2.text(0.5, 3290, "giới hạn RAM 3.200 MiB", fontsize=11, color=ink2)
+    ax2.set_title("Rolling mean 60 phút: đỉnh RAM (MiB)", fontsize=13, loc="left", color=ink)
     ax2.set_xlabel("Số dòng (triệu)")
     ax2.set_xlim(0, 21)
+    ax2.set_xticks([0, 5, 10, 15])
     ax2.set_ylim(0, 3700)
 
     for ax in (ax1, ax2):
@@ -315,13 +316,13 @@ def build_slides():
         [
             "METR-LA\n(Los Angeles, Mỹ)",
             "Zenodo record 5146275 & GitHub DCRNN (liyaguang/DCRNN)",
-            "207 cảm biến × 34.272 mốc (5p)\n7.094.304 dòng · CSV 69,4 MB → Parquet 9,8 MB (7,1×)",
+            "207 cảm biến × 34.272 mốc (5p)\n7.094.304 dòng · CSV 69,4 MiB → Parquet 9,8 MiB (7,1×)",
             "Dữ liệu chính: kiểm tra GIGO (8,11% giá trị 0) và so sánh KNN / LSH / HNSW (6,28M vector)",
         ],
         [
             "PEMS-BAY\n(Vịnh San Francisco, Mỹ)",
             "Zenodo record 5146275\n(bộ chuẩn DCRNN 2018)",
-            "325 cảm biến × 52.116 mốc (5p)\n16.937.700 dòng · CSV 81,7 MB → Parquet 25,4 MB (3,2×)",
+            "325 cảm biến × 52.116 mốc (5p)\n16.937.700 dòng · CSV 81,7 MiB → Parquet 25,4 MiB (3,2×)",
             "Dữ liệu chính: benchmark Pandas vs. PySpark (1M → 17M dòng) và HNSW (16,92M vector)",
         ],
         [
@@ -402,7 +403,7 @@ def build_slides():
         5.86,
         7.60,
         0.88,
-        "Giảm RAM khi xuất vector: thay toPandas() bằng Parquet trung gian (12 cột float32 + PyArrow). METR-LA 6,28M vector giảm từ 6.265 MB xuống 3.422 MB. PEMS-BAY 16,92M vector xuất xong trong 51,4 s, dùng 3.893 MB (driver 2g).",
+        "Giảm RAM khi xuất vector: thay toPandas() bằng Parquet trung gian (12 cột float32 + PyArrow). METR-LA 6,28M vector giảm từ 6.265 MiB xuống 3.422 MiB. PEMS-BAY 16,92M vector xuất xong trong 51,4 s, dùng 3.893 MiB (driver 2g).",
         BG_BLUE,
         BLUE,
         NAVY,
@@ -415,7 +416,7 @@ def build_slides():
         [
             "• METR-LA: 575.302 ô 0.0 (8,11%) mất tín hiệu → nội suy 24.254 điểm, loại 551.048 dòng chưa khôi phục được, còn 6,54M dòng.",
             "• PEMS-BAY: sạch 99,99% → nội suy 868 điểm, loại 521 dòng, còn 16,94M dòng.",
-            "• Vì có dòng bị loại, cần kiểm tra lưới 5 phút theo từng cảm biến trước khi tạo cửa sổ.",
+            "• Đã kiểm tra lưới 5 phút trên cả 532 cảm biến: cửa sổ 12 mốc không nối qua khoảng thiếu hay giờ DST.",
         ],
         fill_rgb=BG_LIGHT, border_rgb=SLATE_200, header_rgb=NAVY, header_pt=12.5, body_pt=10.8,
     )
@@ -456,7 +457,7 @@ def build_slides():
         s5, 8.76, 5.15, 3.72, 1.58,
         "Gần 17M dòng",
         [
-            "• Rolling 60 phút: Pandas vượt giới hạn RAM (> 3.217 MB) và bị dừng. PySpark chạy xong trong 4,18 s, dùng 2.185 MB.",
+            "• Rolling 60 phút: Pandas vượt giới hạn RAM (> 3.217 MiB) và bị dừng. PySpark chạy xong trong 4,18 s, dùng 2.185 MiB.",
         ],
         fill_rgb=BG_AMBER, border_rgb=AMBER, header_rgb=RED, header_pt=12.5, body_pt=11,
     )
@@ -485,7 +486,7 @@ def build_slides():
         5.92,
         7.65,
         0.80,
-        "Bộ nhớ HNSW M=32 đúng 320 byte/vector: chỉ mục 5.167 MiB ở 16,92M vector, đỉnh RSS 10.481 MiB (≈ 11 GB), vừa VM 15 GiB.",
+        "Bộ nhớ HNSW M=32 ≈ 320 byte/vector: chỉ mục 5.167 MiB ở 16,92M vector, đỉnh RSS 10.481 MiB (≈ 11 GB), vừa VM 15 GiB.",
         BG_BLUE,
         BLUE,
         NAVY,
@@ -494,7 +495,7 @@ def build_slides():
 
     add_card(
         s6, 8.58, 1.42, 3.92, 2.05,
-        "FAISS HNSW (M=32, efSearch=64)",
+        "FAISS HNSW (M=32, efC=40, efSearch=64)",
         [
             "• METR-LA 6,28M: 0,204 ms, Recall@10 0,9965 → nhanh hơn Exact KNN 113× (23,0 ms).",
             "• PEMS-BAY 16,92M: 0,516 ms, Recall@10 0,974 (0,992 với efSearch=128) → nhanh hơn 158× (81,7 ms).",
@@ -539,7 +540,7 @@ def build_slides():
         "Thời tiết Open-Meteo",
         [
             "• 90 ngày (2.160 giờ): 898 giờ mưa (41,6%), 88/90 ngày có mưa, cực đại 41,6 mm/ngày.",
-            "• Mưa từ 2 mm/h trở lên tập trung khoảng 13h–17h.",
+            "• Mưa từ 2 mm/h trở lên tập trung khung 13:00–17:59 (57/111 giờ).",
         ],
         fill_rgb=BG_BLUE, border_rgb=BLUE, header_rgb=NAVY, header_pt=12.5, body_pt=10.8,
     )
@@ -571,11 +572,11 @@ def build_slides():
     )
     add_card(
         s8, 0.85, 4.97, 5.65, 1.75,
-        "Hướng làm tiếp",
+        "So sánh thô / sạch",
         [
-            "• So sánh kết quả tìm kiếm trên dữ liệu thô và dữ liệu đã làm sạch.",
+            "• HNSW (efSearch=64) trên dữ liệu sạch: METR-LA 0,998 / 0,213 ms, PEMS-BAY 0,990 / 0,490 ms. Làm sạch không đổi kết luận.",
         ],
-        fill_rgb=BG_BLUE, border_rgb=BLUE, header_rgb=NAVY, header_pt=17, body_pt=15,
+        fill_rgb=BG_BLUE, border_rgb=BLUE, header_rgb=NAVY, header_pt=16, body_pt=13.5,
     )
     add_card(
         s8, 6.80, 1.42, 5.68, 4.45,
@@ -583,7 +584,7 @@ def build_slides():
         [
             "1. Phần TP.HCM chỉ dùng đồ thị Hàng Xanh và thời tiết làm bối cảnh trên bản đồ, không ghép với dữ liệu California để chạy hồi quy. Như vậy đã đạt yêu cầu chưa ạ?",
             "",
-            "2. Sau khi làm sạch vẫn còn khoảng thiếu trên lưới 5 phút. Nhóm định bỏ các cửa sổ đi qua khoảng thiếu và chỉ so thô / sạch trên cùng tập truy vấn. Cách này có hợp lý không ạ?",
+            "2. Sau khi làm sạch vẫn còn khoảng thiếu trên lưới 5 phút. Nhóm bỏ các cửa sổ đi qua khoảng thiếu hoặc giờ DST và so thô / sạch trên cùng cấu hình HNSW. Cách này có hợp lý không ạ?",
         ],
         fill_rgb=BG_AMBER, border_rgb=AMBER, header_rgb=AMBER, header_pt=17, body_pt=16,
     )
