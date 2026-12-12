@@ -10,7 +10,18 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from verify_gate_a import audit_sensor, main, read_frame, sha256, window_ends
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+from verify_gate_a import (  # noqa: E402
+    audit_sensor,
+    main,
+    read_frame,
+    sha256,
+    validate_clean_contract,
+    window_ends,
+)
 
 
 class GateATests(unittest.TestCase):
@@ -124,6 +135,55 @@ class GateATests(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     main()
             self.assertFalse(out_dir.exists())
+
+    def test_nonfinite_values_are_not_counted_as_physical_outliers(self):
+        ts = pd.date_range("2020-01-01", periods=10, freq="5min")
+        raw = pd.DataFrame({
+            "timestamp": ts,
+            "speed": [50.0, np.nan, np.inf, 62.0, 62.0, -np.inf, np.nan, np.inf, np.nan, 62.0],
+        })
+        clean = raw.drop(index=[5, 6, 7, 8]).copy()
+        clean.loc[1:2, "speed"] = [54.0, 58.0]
+        result = audit_sensor("s_nonfinite", raw, clean)
+        self.assertEqual(result["imputed_invalid"], 2)
+        self.assertEqual(result["imputed_zero"], 0)
+        self.assertEqual(result["imputed_outlier"], 0)
+        self.assertEqual(result["removed_inside"], 4)
+        self.assertEqual(result["removed_zero"], 0)
+        self.assertEqual(result["removed_outlier"], 0)
+
+    def test_validate_clean_contract_checks_derived_columns(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ts = pd.date_range("2020-01-01 08:00:00", periods=2, freq="5min")
+            good_dir = root / "good.parquet" / "year_month=2020-01"
+            good_dir.mkdir(parents=True)
+            pq.write_table(
+                pa.table({
+                    "timestamp": pa.array(ts, type=pa.timestamp("us")),
+                    "sensor_id": pa.array(["101", "101"], type=pa.string()),
+                    "speed": pa.array([50.0, 52.0], type=pa.float64()),
+                    "hour": pa.array([8, 8], type=pa.int32()),
+                    "day_of_week": pa.array([3, 3], type=pa.int32()),  # 2020-01-01 là Thứ Tư (ISO=3)
+                }),
+                good_dir / "part-0.parquet",
+            )
+            validate_clean_contract(root / "good.parquet")
+
+            bad_dir = root / "bad.parquet" / "year_month=2020-02"
+            bad_dir.mkdir(parents=True)
+            pq.write_table(
+                pa.table({
+                    "timestamp": pa.array(ts, type=pa.timestamp("us")),
+                    "sensor_id": pa.array(["101", "101"], type=pa.string()),
+                    "speed": pa.array([50.0, 52.0], type=pa.float64()),
+                    "hour": pa.array([8, 8], type=pa.int32()),
+                    "day_of_week": pa.array([3, 3], type=pa.int32()),
+                }),
+                bad_dir / "part-0.parquet",
+            )
+            with self.assertRaises(AssertionError):
+                validate_clean_contract(root / "bad.parquet")
 
 
 if __name__ == "__main__":

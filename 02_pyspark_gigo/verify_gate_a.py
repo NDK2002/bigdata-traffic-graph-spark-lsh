@@ -12,6 +12,7 @@ import argparse
 import gc
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -19,10 +20,14 @@ import pandas as pd
 import pyarrow.dataset as ds
 import pyarrow.types as arrow_types
 
-from gap_origin_audit import COUNT_FIELDS, update_sensor
-
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+from gap_origin_audit import COUNT_FIELDS, update_sensor  # noqa: E402
+
+CONTRACT_COLUMNS = ("timestamp", "sensor_id", "speed", "hour", "day_of_week", "year_month")
 
 
 def require(condition: bool, message: str) -> None:
@@ -71,6 +76,39 @@ def read_frame(path: Path) -> pd.DataFrame:
     )
     frame["sensor_id"] = frame["sensor_id"].astype(str)
     return frame
+
+
+def validate_clean_contract(path: Path) -> None:
+    """Kiểm chứng đủ 6 cột Data Contract [K2] và khớp cột phái sinh theo timestamp."""
+    source = ds.dataset(path, format="parquet", partitioning="hive")
+    missing = [col for col in CONTRACT_COLUMNS if col not in source.schema.names]
+    require(not missing, f"Thiếu cột Data Contract trong {path}: {missing}")
+    for batch in source.to_batches(columns=["timestamp", "hour", "day_of_week", "year_month"]):
+        frame = batch.to_pandas()
+        require(not frame.isna().any().any(), f"Có cột phái sinh Data Contract null trong {path}")
+        ts = frame["timestamp"]
+        require(
+            bool((frame["hour"].to_numpy() == ts.dt.hour.to_numpy()).all()),
+            f"Cột hour không khớp timestamp trong {path}",
+        )
+        require(
+            bool((frame["day_of_week"].to_numpy() == (ts.dt.dayofweek + 1).to_numpy()).all()),
+            f"Cột day_of_week không khớp timestamp trong {path}",
+        )
+        ym_series = frame["year_month"].astype(str)
+        years = ts.dt.year.to_numpy()
+        months = ts.dt.month.to_numpy()
+        for ym in ym_series.unique():
+            parts = ym.split("-")
+            require(
+                len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit(),
+                f"Định dạng year_month không hợp lệ trong {path}: {ym}",
+            )
+            mask = (ym_series == ym).to_numpy()
+            require(
+                bool((years[mask] == int(parts[0])).all() and (months[mask] == int(parts[1])).all()),
+                f"Cột year_month không khớp timestamp trong {path}: {ym}",
+            )
 
 
 def window_ends(ts, speeds):
@@ -151,10 +189,11 @@ def audit_sensor(sensor, raw, clean):
     require(raw_missing == dst_missing, f"{sensor}: có khoảng thiếu gốc ngoài DST cần điều tra")
     origin = dict.fromkeys(COUNT_FIELDS, 0)
     update_sensor(origin, raw, clean, {"first_ts": clean.timestamp.iloc[0], "last_ts": clean.timestamp.iloc[-1]})
+    finite_rv = np.isfinite(rv)
     removed_zero = int(np.count_nonzero(removed & (rv == 0)))
-    removed_outlier = int(np.count_nonzero(removed & ((rv < 0) | (rv > 80))))
+    removed_outlier = int(np.count_nonzero(removed & finite_rv & ((rv < 0) | (rv > 80))))
     imputed_zero = int(np.count_nonzero(kept & (rv == 0)))
-    imputed_outlier = int(np.count_nonzero(kept & ((rv < 0) | (rv > 80))))
+    imputed_outlier = int(np.count_nonzero(kept & finite_rv & ((rv < 0) | (rv > 80))))
     require(origin["removed_inside"] == np.count_nonzero(removed & internal), f"{sensor}: lệch removed_inside")
     require(origin["removed_outside"] == np.count_nonzero(removed & ~internal), f"{sensor}: lệch removed_outside")
     require(origin["removed_zero"] == removed_zero, f"{sensor}: lệch removed_zero")
@@ -217,7 +256,19 @@ def main():
         clean_path = PROJECT / f"data/interim/{stem}_cleaned.parquet"
         report_path = PROJECT / f"data/interim/{stem}_cleaned_gigo_report.json"
         print(f"Đọc {name}...", flush=True)
+        validate_clean_contract(clean_path)
         raw, clean = read_frame(raw_path), read_frame(clean_path)
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        before = report["before_cleaning"]
+        after = report["after_cleaning"]
+        require(before.get("max_gap_steps") == 3, f"{name}: báo cáo GIGO không dùng max_gap_steps=3")
+        require(before.get("iqr_action") == "flag", f"{name}: báo cáo GIGO không dùng iqr_action='flag'")
+        require(before.get("source_null_count", 0) == 0 and before.get("source_nan_count", 0) == 0,
+                f"{name}: báo cáo GIGO có source null/NaN khác 0")
+        require(
+            bool(np.isfinite(raw["speed"].to_numpy(dtype=np.float64)).all()),
+            f"{name}: dữ liệu raw có NaN/Inf ngoài báo cáo GIGO",
+        )
         raw_groups = raw.groupby("sensor_id", sort=False).indices
         clean_groups = clean.groupby("sensor_id", sort=False).indices
         require(raw_groups.keys() == clean_groups.keys(), f"{name}: tập sensor_id giữa raw và clean không khớp")
@@ -226,13 +277,6 @@ def main():
         table = pd.DataFrame(rows)
         totals = {key: int(table[key].sum()) for key in table.columns if key != "sensor_id"}
         totals["sensor_count"] = len(rows)
-        report = json.loads(report_path.read_text(encoding="utf-8"))
-        before = report["before_cleaning"]
-        after = report["after_cleaning"]
-        require(before.get("max_gap_steps") == 3, f"{name}: báo cáo GIGO không dùng max_gap_steps=3")
-        require(before.get("iqr_action") == "flag", f"{name}: báo cáo GIGO không dùng iqr_action='flag'")
-        require(before.get("source_null_count", 0) == 0 and before.get("source_nan_count", 0) == 0,
-                f"{name}: báo cáo GIGO có source null/NaN khác 0")
         require(totals["raw_rows"] == before["input_rows"], f"{name}: lệch raw_rows")
         require(totals["clean_rows"] == after["output_rows"], f"{name}: lệch clean_rows")
         require(totals["sensor_count"] == after["sensor_count"], f"{name}: lệch sensor_count")
