@@ -1167,10 +1167,10 @@ def build_report():
         ["Tập dữ liệu", "Cửa sổ hợp lệ (raw → sạch)", "Phương pháp", "Recall@10 (raw → sạch)", "Trễ TB, ms (raw → sạch)"],
         [
             ["METR-LA", "6.275.355 → 6.426.241 (+150.886)", "Exact KNN (fp64)", "1,000 → 1,000", "23,011 → 24,192"],
-            ["METR-LA", "6.275.355 → 6.426.241", "HNSW efSearch=16", "0,963 → 0,968", "0,088 → 0,089"],
+            ["METR-LA", "6.275.355 → 6.426.241", "HNSW efSearch=16", "0,963 → 0,968", "0,089 → 0,090"],
             ["METR-LA", "6.275.355 → 6.426.241", "HNSW efSearch=32", "0,993 → 0,991", "0,115 → 0,130"],
             ["METR-LA", "6.275.355 → 6.426.241", "HNSW efSearch=64", "0,997 → 0,998", "0,204 → 0,213"],
-            ["METR-LA", "6.275.355 → 6.426.241", "HNSW efSearch=128", "1,000 → 1,000", "0,350 → 0,367"],
+            ["METR-LA", "6.275.355 → 6.426.241", "HNSW efSearch=128", "1,000 → 1,000", "0,350 → 0,368"],
             ["PEMS-BAY", "16.924.298 → 16.929.304 (+5.006)", "Exact KNN (fp64)", "1,000 → 1,000", "81,698 → 84,452"],
             ["PEMS-BAY", "16.924.298 → 16.929.304", "HNSW efSearch=16", "0,929 → 0,942", "0,207 → 0,178"],
             ["PEMS-BAY", "16.924.298 → 16.929.304", "HNSW efSearch=32", "0,962 → 0,974", "0,286 → 0,277"],
@@ -1181,7 +1181,7 @@ def build_report():
         font_pt=8.0,
     )
     b3.add_p(
-        "Phân tích Bảng 3.13 (cột raw lấy trung vị 3 lần lặp efC=40 ngày 03/12; trung vị 9 lần lặp Exact KNN là 23,002 và 81,670 ms): (i) xét cả 3 mốc 1M, 5M và all, Recall@10 chỉ dao động từ −1,3 đến +1,6 điểm % và độ trễ từ −14,0% đến +14,1% theo cả hai chiều, thời gian dựng và dung lượng chỉ mục tăng tuyến tính theo N (183,7 → 200,9 s và 1.915,9 → 1.961,9 MiB trên METR-LA; 770,1 → 791,6 s và 5.166,9 → 5.168,4 MiB trên PEMS-BAY; đỉnh RSS 5.758 MiB và 10.511 MiB); (ii) kiểm chứng độc lập Cổng A trên toàn bộ 4 bộ Parquet (02_pyspark_gigo/verify_gate_a.py, PR #16 ngày 11/12/2026) xác nhận sai số bằng 0 cho quy tắc span = 55 phút và lý do tập sạch có nhiều cửa sổ hợp lệ hơn tập raw: trên METR-LA, nội suy 24.254 ô 0.0 ngắn khôi phục 816.672 − 665.786 = +150.886 cửa sổ; trên PEMS-BAY, GIGO nội suy toàn bộ 521 ô 0.0 tách rời (phục hồi đúng 521 × 12 = +6.252 cửa sổ) và chỉ xóa 521 dòng > 80 mph theo cụm dài (mất 1.246 cửa sổ) nên hiệu ròng đạt +6.252 − 1.246 = +5.006 cửa sổ; (iii) cần lưu ý hai giới hạn thực nghiệm: tập 200 truy vấn được bốc ngẫu nhiên riêng trên raw và sạch nên chênh lệch Recall phản ánh chủ yếu khác biệt mẫu truy vấn (phép so sánh cùng truy vấn là đối chứng ghép cặp 10K cục bộ ngày 06/12), và hai mẻ đo chạy cách nhau 6 ngày trên cùng VM nên không diễn giải chênh lệch độ trễ vài phần trăm."
+        "Phân tích Bảng 3.13 (cột raw lấy trung vị 3 lần lặp efC=40 ngày 03/12; trung vị 9 lần lặp Exact KNN là 23,002 và 81,670 ms; toàn bảng thống nhất làm tròn nửa lên 3 chữ số thập phân): (i) xét cả 3 mốc 1M, 5M và all, Recall@10 chỉ dao động từ −1,3 đến +1,6 điểm % và độ trễ từ −14,0% đến +14,1% theo cả hai chiều, thời gian dựng và dung lượng chỉ mục tăng tuyến tính theo N (183,7 → 200,9 s và 1.915,9 → 1.961,9 MiB trên METR-LA; 770,1 → 791,6 s và 5.166,9 → 5.168,4 MiB trên PEMS-BAY; đỉnh RSS trung vị 5.722 MiB / tối đa 5.758 MiB trên METR-LA và trung vị 10.412 MiB / tối đa 10.511 MiB trên PEMS-BAY); (ii) kiểm chứng độc lập Cổng A trên toàn bộ 4 bộ Parquet (02_pyspark_gigo/verify_gate_a.py, PR #16 ngày 11/12/2026) xác nhận sai số bằng 0 cho quy tắc span = 55 phút và lý do tập sạch có nhiều cửa sổ hợp lệ hơn tập raw: trên METR-LA, nội suy 24.254 ô 0.0 ngắn khôi phục 816.672 − 665.786 = +150.886 cửa sổ; trên PEMS-BAY, GIGO nội suy toàn bộ 521 ô 0.0 tách rời (phục hồi đúng 521 × 12 = +6.252 cửa sổ) và chỉ xóa 521 dòng > 80 mph theo cụm dài (mất 1.246 cửa sổ) nên hiệu ròng đạt +6.252 − 1.246 = +5.006 cửa sổ; (iii) cần lưu ý hai giới hạn thực nghiệm: tập 200 truy vấn được bốc ngẫu nhiên riêng trên raw và sạch nên chênh lệch Recall phản ánh chủ yếu khác biệt mẫu truy vấn (phép so sánh cùng truy vấn là đối chứng ghép cặp 10K cục bộ ngày 06/12), và hai mẻ đo chạy cách nhau 6 ngày trên cùng VM nên không diễn giải chênh lệch độ trễ vài phần trăm."
     )
 
     # --- 3.5 ---

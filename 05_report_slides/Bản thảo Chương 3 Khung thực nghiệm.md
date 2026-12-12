@@ -1,9 +1,9 @@
 # CHƯƠNG 3. TRIỂN KHAI HỆ THỐNG, THỰC NGHIỆM & ĐÁNH GIÁ
 ## KẾT QUẢ THỰC NGHIỆM TRÊN METR-LA, PEMS-BAY, HỆ THỐNG ĐỐI CHỨNG VÀ CASE STUDY TP.HCM
 
-> **Bàn giao Cổng A của Trung — 11/12/2026:** Đã kiểm chứng độc lập trên toàn bộ hai nguồn `[T1]` và hai Parquet sạch: số hàng, nội suy, gap/DST và số cửa sổ khớp tuyệt đối; quy tắc 12 mốc trong 55 phút không nối qua gap. [Báo cáo](../02_pyspark_gigo/Xac_nhan_Cong_A_2026-12-11.md), [JSON và SHA-256](../02_pyspark_gigo/evidence_gate_a/summary.json). Các ghi chú “chờ Trung xác nhận Cổng A” ở mốc tích hợp trước bàn giao bên dưới được thay thế bởi xác nhận này **đối với dữ liệu và cửa sổ K7**; phép ghép cặp 10K ngày 06/12 giữ nguồn cục bộ và không được chạy lại trong lượt này. Hôn cần tích hợp xác nhận vào bản Word/slide ở lượt cập nhật tiếp theo; nghiệm thu Dashboard và review chung vẫn chờ theo kế hoạch.
+> **Bàn giao Cổng A của Trung — 11/12/2026 (đã tích hợp vào Word/Slide):** Đã kiểm chứng độc lập trên toàn bộ hai nguồn `[T1]` (và tái lập khớp 100% từ nguồn `[K2]`) cùng hai Parquet sạch: số hàng, nội suy, gap/DST và số cửa sổ khớp tuyệt đối; quy tắc 12 mốc trong 55 phút không nối qua gap. [Báo cáo](../02_pyspark_gigo/Xac_nhan_Cong_A_2026-12-11.md), [JSON và SHA-256](../02_pyspark_gigo/evidence_gate_a/summary.json). Phép ghép cặp 10K ngày 06/12 giữ nguồn cục bộ và không được chạy lại trong lượt này.
 
-> **Trạng thái bản thảo:** Cập nhật Tuần 8 ngày `11/12/2026` trên nhánh `main` — đã hợp nhất các PR #10–#13, nhánh sửa lỗi `fix/post-merge-review-pr10-13` (`08/12`), bản vá hardening `48f5357` (`10/12`) và **PR #15** (`10–11/12`, hoàn thành Cổng B đối chứng `[K7]` `stride=1` trên 2 bộ Parquet sạch GIGO). Bản Word chính (`populate_report_docx.py`) đã đồng bộ kết quả PR #15 và rà soát truy vết nguồn tại [Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md](./Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md); xuất PDF cuối kỳ thực hiện trong Tuần 9 sau khi Duy nghiệm thu/chụp ảnh Dashboard và cả nhóm review chéo.
+> **Trạng thái bản thảo:** Cập nhật Tuần 8 ngày `12/12/2026` trên nhánh `main` — đã hợp nhất các PR #10–#13, nhánh `fix/post-merge-review-pr10-13` (`08/12`), bản vá hardening `48f5357` (`10/12`), **PR #15** (`10–11/12`, hoàn thành Cổng B đối chứng `[K7]` `stride=1` trên 2 bộ Parquet sạch GIGO), **PR #16** (`11/12`, hoàn thành Cổng A kiểm chứng độc lập 532 cảm biến) và nhánh hậu kiểm `fix/post-merge-review-pr15-16` (`12/12`). Bản Word chính (`populate_report_docx.py`) và bộ 26 Slide cuối kỳ (`update_final_slides.py`) đã đồng bộ cả PR #15 & PR #16 và rà soát truy vết nguồn tại [Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md](./Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md); xuất PDF cuối kỳ thực hiện trong Tuần 9 sau khi Duy nghiệm thu/chụp ảnh Dashboard và cả nhóm review chéo.
 > **Cập nhật Tuần 7–8:** Pipeline và Parquet GIGO đã merge qua PR #12; kết quả K7 `stride=1` trên dữ liệu thô đã merge qua PR #11; đối chứng `raw/clean` quy mô lớn `[K7]` (75 dòng `status=ok`, 6 `run_id` ngày `09/12`) đã merge qua **PR #15** (§3.4.2(d)) kèm kiểm toán số cửa sổ (`+150.886` METR-LA, `+5.006` PEMS-BAY); Trung đã xác nhận Cổng A về dữ liệu và cửa sổ K7 ngày 11/12 (xem bằng chứng ở đầu chương); còn chờ Duy hoàn tất checklist nghiệm thu Dashboard.
 
 ---
@@ -64,7 +64,7 @@ Báo cáo GIGO không ghi nhận speed null/NaN, không dương hoặc trên `80
 * **`METR-LA` sạch (`6.543.256` dòng, `207` cảm biến):** `0` timestamp trùng, `0` bước lệch khỏi lưới 5 phút, nhưng phát sinh **`11.016` khoảng gián đoạn** với **`549.235` mốc thiếu nội bộ** (100% là hàng `0.0` không khôi phục được bị loại, cộng `1.813` hàng `0.0` bị loại ở đầu/cuối ngoài khoảng clean = `551.048`).
 * **`PEMS-BAY` sạch (`16.937.179` dòng, `325` cảm biến):** `0` timestamp trùng, `0` bước lệch lưới, có **`393` khoảng gián đoạn** với **`4.421` mốc thiếu nội bộ**, gồm **`3.900` mốc thiếu sẵn trong raw** (`12` mốc × `325` cảm biến chuyển giờ DST ngày `12/03/2017`) và **`521` hàng `> 80 mph`** bị loại; tổng `868` điểm nội suy gồm `521` zero và `347` ngoại lai.
 
-Do đó, bộ tạo cửa sổ trượt phải kiểm tra điều kiện khoảng thời gian `end_ts - start_ts = 55 phút` (`11 × 5 phút`), không được nối bắc qua khoảng thiếu. Phân bố toàn cục và đối chứng quy mô lớn trên tập sạch tiếp tục được thực hiện trong Tuần 8.
+Do đó, bộ tạo cửa sổ trượt phải kiểm tra điều kiện khoảng thời gian `end_ts - start_ts = 55 phút` (`11 × 5 phút`), không được nối bắc qua khoảng thiếu. Kết quả kiểm chứng độc lập trên toàn bộ 532 cảm biến (Cổng A — PR #16, `verify_gate_a.py`) và đối chứng quy mô lớn trên tập sạch (Cổng B — PR #15) đã hoàn tất và trình bày chi tiết tại §3.4.2(d).
 
 ---
 
@@ -207,17 +207,17 @@ Trung vị 3 lần lặp ở mốc `all` (Recall@10 của `ann` đo trên `30` t
 | Tập dữ liệu | Cửa sổ hợp lệ (raw → sạch) | Phương pháp | Recall@10 (raw → sạch) | Độ trễ TB, ms (raw → sạch) |
 | :--- | :--- | :--- | :---: | :---: |
 | `METR-LA` | `6.275.355 → 6.426.241` | Exact KNN | `1,000 → 1,000` | `23,011 → 24,192` |
-| | | HNSW `efSearch=16` | `0,963 → 0,968` | `0,088 → 0,089` |
+| | | HNSW `efSearch=16` | `0,963 → 0,968` | `0,089 → 0,090` |
 | | | HNSW `efSearch=32` | `0,993 → 0,991` | `0,115 → 0,130` |
 | | | HNSW `efSearch=64` | `0,997 → 0,998` | `0,204 → 0,213` |
-| | | HNSW `efSearch=128` | `1,000 → 1,000` | `0,350 → 0,367` |
+| | | HNSW `efSearch=128` | `1,000 → 1,000` | `0,350 → 0,368` |
 | `PEMS-BAY` | `16.924.298 → 16.929.304` | Exact KNN | `1,000 → 1,000` | `81,698 → 84,452` |
 | | | HNSW `efSearch=16` | `0,929 → 0,942` | `0,207 → 0,178` |
 | | | HNSW `efSearch=32` | `0,962 → 0,974` | `0,286 → 0,277` |
 | | | HNSW `efSearch=64` | `0,974 → 0,990` | `0,516 → 0,490` |
 | | | HNSW `efSearch=128` | `0,992 → 0,991` | `0,914 → 0,873` |
 
-* **Làm sạch không thay đổi bức tranh đánh đổi của HNSW.** Xét cả ba mốc `1M`, `5M` và `all`, Recall@10 của từng `efSearch` lệch trong khoảng `−1,3` đến `+1,6` điểm phần trăm. Độ trễ trung bình lệch từ `−14,0%` đến `+12,5%` ở mốc `all`, và tới `+14,1%` ở mốc `1M`/`5M`. Cả hai chỉ số đều lệch theo hai chiều, không nghiêng hẳn về phía nào. Thời gian dựng và dung lượng chỉ mục chỉ tăng theo $N$: `183,7 → 200,9 s` và `1.915,9 → 1.961,9 MiB` trên `METR-LA`; `770,1 → 791,6 s` và `5.166,9 → 5.168,4 MiB` trên `PEMS-BAY`. Exact KNN vẫn đạt Recall@10 `1,000` ở mọi mốc. Các mốc `1M` (cả hai tập) và `5M` (`PEMS-BAY`) cho kết quả cùng xu hướng và có sẵn trong CSV.
+* **Làm sạch không thay đổi bức tranh đánh đổi của HNSW.** Toàn bộ bảng trên thống nhất quy ước làm tròn nửa lên (half-up) 3 chữ số thập phân. Xét cả ba mốc `1M`, `5M` và `all`, Recall@10 của từng `efSearch` lệch trong khoảng `−1,3` đến `+1,6` điểm phần trăm. Độ trễ trung bình lệch từ `−14,0%` đến `+12,5%` ở mốc `all`, và tới `+14,1%` ở mốc `1M`/`5M`. Cả hai chỉ số đều lệch theo hai chiều, không nghiêng hẳn về phía nào. Thời gian dựng và dung lượng chỉ mục chỉ tăng theo $N$: `183,7 → 200,9 s` và `1.915,9 → 1.961,9 MiB` trên `METR-LA` (đỉnh RSS trung vị `5.722 MiB`, tối đa `5.758 MiB`); `770,1 → 791,6 s` và `5.166,9 → 5.168,4 MiB` trên `PEMS-BAY` (đỉnh RSS trung vị `10.412 MiB`, tối đa `10.511 MiB`). Exact KNN vẫn đạt Recall@10 `1,000` ở mọi mốc. Các mốc `1M` (cả hai tập) và `5M` (`PEMS-BAY`) cho kết quả cùng xu hướng và có sẵn trong CSV.
 * **Tập sạch có nhiều cửa sổ hợp lệ hơn tập raw:** `+150.886` trên `METR-LA` và `+5.006` trên `PEMS-BAY`. Mọi cửa sổ vẫn phải thỏa `end_ts - start_ts = 55 phút`, nên không có cửa sổ nào bắc qua khoảng thiếu hay giờ chuyển DST `12/03/2017`. Kiểm toán trực tiếp quy tắc tạo cửa sổ trên 4 bộ Parquet (`11/12/2026`) giải thích khớp tuyệt đối (sai số = `0`) cho cả hai tập:
   * *`METR-LA`:* Bản raw có `7.092.027` cửa sổ đủ nhịp 55 phút, nhưng `816.672` cửa sổ bị loại vì chứa `0.0` (`→ 6.275.355`). Sau GIGO, xóa `551.048` dòng `0.0` không khôi phục được làm mất `665.786` cửa sổ (`→ 6.426.241`), còn `24.254` dòng `0.0` ngắn (≤ 3 bước) được nội suy phục hồi đúng `816.672 − 665.786 = +150.886` cửa sổ.
   * *`PEMS-BAY`:* Bản raw có `16.930.550` cửa sổ đủ nhịp 55 phút (đã loại `3.575` cửa sổ qua khoảng DST), trong đó `6.252` cửa sổ bị loại vì chứa `0.0` (`521 × 12` do toàn bộ `521` điểm `0.0` tách rời nhau → `16.924.298`). Theo kiểm toán nguồn gốc gap (`06/12`, [bao_cao_bo_sung_week4.md](../data/interim/audit_week4/bao_cao_bo_sung_week4.md)), GIGO nội suy toàn bộ `521` điểm `0.0` (phục hồi đủ `+6.252` cửa sổ) và chỉ xóa `521` dòng `> 80 mph` nằm theo cụm dài (làm mất `1.246` cửa sổ), cho hiệu ròng `+6.252 − 1.246 = +5.006` (`→ 16.929.304`). Trung đã xác nhận chéo kết quả kiểm toán này tại Cổng A ngày 11/12 bằng verify_gate_a.py; bằng chứng theo từng cảm biến và SHA-256 đã lưu trên repo (xem liên kết ở đầu chương).
@@ -230,11 +230,13 @@ Trung vị 3 lần lặp ở mốc `all` (Recall@10 của `ann` đo trên `30` t
 
 ## 3.5. KỊCH BẢN 4: CASE STUDY TP.HCM (HÀNG XANH + OPEN-METEO) VÀ WEB DASHBOARD
 
-### 3.5.1. Kiểm chứng GIS 15 tiêu chí, rà soát thực địa & bối cảnh khí tượng
+### 3.5.1. Kiểm chứng GIS 15 tiêu chí và rà soát thực địa đồ thị Hàng Xanh (`[D2]`, `[H9]`)
 * **Đồ thị Hàng Xanh (`[D2]`, `[H9]`):** Đạt **19/20 tiêu chí `PASS` tổng hợp (14/15 Hàng Xanh + 5/5 METR-LA), 0 `FAIL`**, 1 `WARN` duy nhất tại nút biên `HX_20` (`1.117,4 m` trục Xô Viết Nghệ Tĩnh hướng Thị Nghè) được giữ lại để bảo toàn liên thông hành lang Nam; sai lệch tâm UTM 48N – Haversine tối đa `4,9 m`. Toàn bộ `9` cung một chiều (`E_05, E_08, E_13, E_19, E_21, E_27, E_31, E_35, E_36`) và `14` cặp hai chiều (`28` cung) khớp tổ chức giao thông thực tế ([hang_xanh_field_verification.md](../04_hcm_dashboard/hang_xanh_field_verification.md)).
+
+### 3.5.2. Phân tích bối cảnh khí tượng Open-Meteo và nguyên tắc đồng bộ OLS
 * **Khí tượng `Open-Meteo` (`90` ngày, `2.160` giờ `16/08–13/11/2026`):** Ghi nhận **`898/2.160` giờ có mưa (`41,6%`)**, **`88/90` ngày có mưa** (tổng `696,5 mm`, ngày cao nhất `41,6 mm` ngày `22/09/2026`), cường độ giờ cực đại `10,4 mm/h` (`18/08 11:00`). Trong `111` giờ mưa vừa–lớn ($\ge 2{,}0\text{ mm/h}$), tần suất tập trung đậm vào khung tan tầm **`13:00–17:00`** (16h: `18` lần, 17h: `11` lần). Nhiệt độ TB `27,81°C` (`24,2–34,7°C`), ẩm TB `82,51%`, gió TB `7,37 km/h`. Tuân thủ Mục 2.5.2, dữ liệu chỉ đóng vai trò bối cảnh GIS và **không chạy hồi quy OLS chéo vùng**.
 
-### 3.5.2. Ứng dụng Web Dashboard Streamlit (`[D4]`, `[D6]` — `PR #8`, `PR #10`)
+### 3.5.3. Ứng dụng Web Dashboard Streamlit (`[D4]`, `[D6]` — `PR #8`, `PR #10`)
 Ứng dụng đa trang [04_hcm_dashboard/app.py](../04_hcm_dashboard/app.py) đã hoàn thiện **4 trang tương tác** đọc trực tiếp CSV/HTML đã nghiệm thu: (1) *Tổng quan pipeline* (`views/overview.py`, sơ đồ Graphviz nối trực tiếp LSH/ANN và bối cảnh thời tiết); (2) *GIS Hàng Xanh, METR-LA & thời tiết* (`views/gis.py`), tích hợp bản đồ Folium kèm tab **Bối cảnh thời tiết Open-Meteo** (`[D6]`: lượng mưa theo ngày, số giờ mưa `≥ 2,0 mm/h` theo giờ trong ngày và bản đồ đối chiếu vị trí ô lưới cách tâm Hàng Xanh `1.151 m`); (3) *Benchmark Explorer* (`views/benchmark.py`, hỗ trợ Dark Mode, hiển thị `mem_limit`, tự làm mới cache theo `mtime`); và (4) *LSH/ANN Explorer* (`views/similarity.py`, `[D6]`: vẽ đường cong đánh đổi `Recall@10` – độ trễ, scaling cấu hình đại diện, xử lý lặp trung vị và tự động nhận lần chạy chính thức `[K7]` khi cập nhật `knn_lsh_faiss_results.csv`).
 
 ---
