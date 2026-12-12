@@ -206,3 +206,60 @@ Nếu cả bốn thành viên cùng nói, có thể chia như sau:
 - **Phạm Thành Trung:** Bổ sung ngắn ở slide 2 hoặc slide 4 về dữ liệu và GIGO.
 
 Chuyển người nói tại các câu “Chuyển ý” để bài liền mạch. Nếu một người trình bày cả bài, slide 5 và 6 nhiều số nhất, chỉ cần đọc các số trong thẻ bên phải, không cần đọc trục biểu đồ.
+
+## Câu hỏi dự kiến đào sâu — Đầu vào, xử lý, đầu ra và mô hình
+
+> Mục này giữ nguyên từ `main` (commit `17d6efd`, `30c198f`). Số `0,148 ms` và `Recall@10 = 0,981` ở câu 6 và 8 là lượt đo sơ bộ stride 12 trên 1,41 triệu vector; slide 6 hiện dùng kết quả stride 1 lặp 3 lần (6,28M và 16,92M vector). Khi trả lời, nói rõ đang dùng lượt đo nào.
+
+### 1. Đầu vào của hệ thống là gì?
+
+“Với phần xử lý và tìm kiếm tương tự, đầu vào chính là dữ liệu METR-LA và PEMS-BAY. Mỗi dòng sau chuẩn hóa gồm thời điểm đo, mã cảm biến và tốc độ xe; dữ liệu được lưu dạng Parquet long-format. Hai bộ này có số đo tốc độ theo lưới 5 phút. Phần Hàng Xanh lấy đồ thị đường từ OpenStreetMap và thời tiết từ Open-Meteo, được dùng riêng cho minh họa GIS chứ không ghép với dữ liệu California.”
+
+### 2. Nhóm đưa dữ liệu vào hệ thống và xử lý như thế nào?
+
+“Nhóm chuyển dữ liệu nguồn sang Parquet theo một Data Contract thống nhất, sau đó dùng PySpark kiểm tra và làm sạch. Giá trị 0, giá trị không hợp lệ và khoảng thiếu được xử lý theo quy tắc GIGO; chỉ nội suy khoảng thiếu ngắn khi đủ điểm neo, còn trường hợp không thể khôi phục thì loại khỏi bộ sạch và ghi nhận trong báo cáo kiểm toán.
+
+Để tìm dữ liệu tương tự, nhóm lấy 12 mốc liên tiếp của cùng một cảm biến — tương ứng một giờ — làm một vector 12 chiều. Cửa sổ phải đủ giá trị và liên tục đúng nhịp 5 phút; cửa sổ đi qua khoảng hở thời gian hoặc chứa sentinel 0 trong dữ liệu thô sẽ bị loại. Ở lượt đo sơ bộ, các cửa sổ không chồng lấn.”
+
+### 3. Đầu ra của đồ án là gì?
+
+“Đầu ra có ba nhóm. Thứ nhất là bộ Parquet đã chuẩn hóa và bộ Parquet sạch, kèm báo cáo số dòng đầu vào, số điểm được nội suy, số dòng bị loại và số dòng đầu ra. Thứ hai, trong mỗi truy vấn, thuật toán trả về các cửa sổ gần nhất và khoảng cách Euclid; benchmark hiện dùng k bằng 10. Thứ ba là bảng CSV và Dashboard tổng hợp thời gian dựng chỉ mục, độ trễ truy vấn, bộ nhớ chỉ mục, Recall@10 và tỷ lệ ứng viên phải kiểm tra. Vì đây là đồ án benchmark, đầu ra chính được lưu là số liệu đánh giá, không phải dự báo tốc độ giao thông.”
+
+### 4. Nhóm sử dụng mô hình nào? Có mô hình dự đoán hay mô hình AI được huấn luyện không?
+
+“Đồ án hiện không huấn luyện mô hình dự báo như LSTM hay mô hình học sâu. Bài toán chính là xử lý dữ liệu lớn và tìm kiếm các cửa sổ tốc độ tương tự, nên nhóm so sánh ba phương pháp: Exact KNN làm chuẩn đối chứng chính xác; Spark BRP-LSH để thử tìm kiếm gần đúng trên hệ Spark; và FAISS HNSW để thử tìm kiếm láng giềng gần đúng với độ trễ thấp. Đây là các thuật toán/chỉ mục tìm kiếm, không phải mô hình dự báo được huấn luyện trên nhãn.”
+
+### 5. Tại sao nhóm chọn các phương pháp đó?
+
+“Exact KNN cho kết quả chuẩn để đối chiếu độ chính xác của phương pháp gần đúng, dù chi phí tăng khi số vector lớn. Spark BRP-LSH được chọn vì có sẵn trong Spark ML và phù hợp để đánh giá hướng tìm kiếm phân tán trong cùng hệ sinh thái xử lý dữ liệu. FAISS HNSW được chọn để đánh giá khả năng tra cứu nhanh trên chỉ mục láng giềng gần đúng; trong kết quả sơ bộ, phương pháp này cho độ trễ thấp và Recall@10 cao ở cấu hình đã thử. So sánh cả ba giúp nhóm nhìn đồng thời độ chính xác, tốc độ và chi phí bộ nhớ thay vì chỉ chọn thuật toán nhanh nhất.”
+
+### 6. “HNSW M=32, Recall@10=0,981” có nghĩa là gì?
+
+“M bằng 32 là tham số quy định số liên kết láng giềng của đồ thị HNSW. Recall@10 bằng khoảng 0,981 nghĩa là kết quả gần đúng đạt khoảng 98,1% theo tiêu chí đối chiếu top 10 láng giềng chính xác của lượt thử đó. Đây là số liệu sơ bộ trên khoảng 1,41 triệu vector, chưa phải kết quả cuối của các mẻ đo quy mô lớn và chưa đại diện cho mọi dữ liệu hay cấu hình.”
+
+### 7. Vì sao không dùng LSTM hoặc dự báo tốc độ giao thông?
+
+“Phạm vi hiện tại tập trung vào pipeline dữ liệu lớn và benchmark tìm kiếm tương tự, không phải dự báo tương lai. Ngoài ra, phần dữ liệu Hàng Xanh hiện chưa có chuỗi tốc độ giao thông đồng thời với dữ liệu thời tiết. Vì vậy, nhóm không huấn luyện mô hình dự báo hay kết luận quan hệ mưa–ùn tắc từ các nguồn không cùng địa điểm và thời kỳ.”
+
+### 8. Các kết quả thực nghiệm được chạy trên phần cứng nào?
+
+“Nhóm sử dụng các môi trường khác nhau tùy thí nghiệm. Benchmark Pandas–PySpark chạy trên máy kiến trúc ARM64, có 4 CPU logic và khoảng 3,82 GB RAM; Spark chạy ở chế độ local trên một máy. Lượt đo sơ bộ LSH và FAISS, bao gồm kết quả Recall@10 khoảng 0,981 và độ trễ 0,148 ms, chạy trên VM Ubuntu 24.04 x86-64, 6 vCPU và 7,75 GiB RAM. Một số mẻ Exact KNN và FAISS quy mô lớn sau đó được ghi nhận trên VM Linux x86-64, 6 vCPU và khoảng 15,62 GiB RAM.”
+
+“Máy đang mở Dashboard có cấu hình khác: Intel Core i5-12500H, 12 lõi, 16 luồng và khoảng 15,69 GB RAM khả dụng. Nhóm không dùng cấu hình máy mở demo để mô tả phần cứng của các lượt benchmark đã chạy trên VM.”
+
+**Lưu ý trước khi trình bày:** Slide 6, Slide 8 và kịch bản đã được đồng bộ theo kết quả mẻ Exact KNN/FAISS quy mô lớn trên dữ liệu thô (PR #11) và pipeline GIGO (PR #12); không nói đã có kết quả đối chứng quy mô lớn `raw/clean` hoặc Spark LSH ở quy mô đầy đủ khi chưa có bằng chứng.
+
+### 9. Công việc của từng thành viên trong nhóm là gì?
+
+“Nhóm em chia thành bốn mảng chính:
+
+- **Trần Hoàng Hôn** là trưởng nhóm, điều phối tiến độ, phụ trách đồ thị Hàng Xanh bằng OSMnx, viết phần Mở đầu và Chương 1, đồng thời biên tập báo cáo.
+- **Nguyễn Duy Khang** phụ trách PySpark và Parquet, tối ưu xử lý, xây dựng vector cửa sổ giao thông và thực nghiệm Exact KNN, Spark LSH, FAISS HNSW; đồng thời phụ trách Chương 2.
+- **Phạm Thành Trung** phụ trách nguồn dữ liệu METR-LA, PEMS-BAY và Open-Meteo; kiểm toán và làm sạch dữ liệu bằng pipeline GIGO, bao gồm xử lý giá trị thiếu và nội suy.
+- **Vũ Văn Duy** phụ trách benchmark Pandas–PySpark, phát triển Dashboard Streamlit/Folium và thực hiện slide, video.”
+
+“Các đầu việc tiếp nối trong kế hoạch Tuần 8 hiện là đề xuất chờ cả nhóm thống nhất; nhóm sẽ xác nhận người phụ trách và hạn hoàn thành tại buổi sync.”
+
+### Câu trả lời rút gọn khi thầy hỏi nhanh
+
+> “Đầu vào là tốc độ theo cảm biến và thời gian, chuẩn hóa thành Parquet. PySpark làm sạch rồi gom 12 mốc 5 phút thành vector một giờ. Đầu ra là các cửa sổ tương tự và số đo benchmark như Recall@10, độ trễ, bộ nhớ. Nhóm không huấn luyện mô hình dự báo; nhóm đối chiếu Exact KNN, Spark BRP-LSH và FAISS HNSW. Exact KNN làm chuẩn, LSH đại diện hướng tìm kiếm trong Spark, còn HNSW được thử vì tốc độ tra cứu và độ chính xác sơ bộ tốt.”
