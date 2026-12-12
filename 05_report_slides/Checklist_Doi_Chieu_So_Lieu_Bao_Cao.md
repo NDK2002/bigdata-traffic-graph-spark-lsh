@@ -1,16 +1,16 @@
 # CHECKLIST ĐỐI CHIẾU TRUY VẾT SỐ LIỆU BÁO CÁO & BIÊN BẢN SYNC TUẦN 8
 
-> **Người lập:** Trần Hoàng Hôn (`26410046`) — Trưởng nhóm / Tổng biên tập Báo cáo Nhóm 11  
-> **Ngày rà soát:** `11/12/2026` *(cập nhật lần 3 sau commit `90749c8`, `48f5357`, hợp nhất **PR #15** Cổng B, **PR #16** Cổng A + vá hậu-merge `verify_gate_a.py` và đồng bộ Word/Slide)*
+> **Người lập:** Trần Hoàng Hôn (`26410046`) — Trưởng nhóm / Tổng biên tập Báo cáo Nhóm 11
+> **Ngày rà soát:** `12/12/2026` *(cập nhật lần 4 sau hợp nhất **PR #15** Cổng B, **PR #16** Cổng A và rà soát hậu kiểm `fix/post-merge-review-pr15-16`)*
 > **Phạm vi:** Thực hiện đầu việc Tuần 8 của Trưởng nhóm theo [Kế hoạch thực hiện Tuần 8.md](../Kế%20hoạch%20thực%20hiện%20Tuần%208.md) — rà nguồn số liệu toàn bộ Quyển Báo cáo, giữ ranh giới giữa phần đã đo/đã merge (gồm Cổng A PR #16 & Cổng B PR #15), phần thăm dò cục bộ `06/12` (ghép cặp 10K) và phần chờ Duy nghiệm thu Dashboard / Tuần 9.
 
 ---
 
-## I. PHÂN LOẠI TRẠNG THÁI CHỨNG CỨ ĐẾN `11/12/2026`
+## I. PHÂN LOẠI TRẠNG THÁI CHỨNG CỨ ĐẾN `12/12/2026`
 
 | Ký hiệu | Ý nghĩa ranh giới | Cách đưa vào Báo cáo |
 | :---: | :--- | :--- |
-| **`[OK-MAIN]`** | Đã chạy, có tệp CSV/JSON/code nguồn trên `main` và đã đối khớp tự động ngày `08/12`. | Trình bày như kết quả chính thức đã kiểm chứng. |
+| **`[OK-MAIN]`** | Đã chạy, có tệp CSV/JSON/code nguồn trên `main` và đã đối khớp tự động đến `12/12`. | Trình bày như kết quả chính thức đã kiểm chứng. |
 | **`[OK-LOCAL]`** | Script đã lên `main`, nhưng kết quả chạy cục bộ (`06/12`, vd ghép cặp `10K`) nằm trong `data/interim/audit_week4/` (bị `.gitignore`). | Nêu rõ là kết quả kiểm toán/thăm dò cục bộ ngày `06/12` cùng giới hạn phạm vi (không khái quát thành benchmark quy mô lớn). |
 | **`[PENDING]`** | Chưa chạy hoặc chưa nghiệm thu sau bản vá mới nhất (`08/12`). | Ghi rõ trạng thái chờ Tuần 8–9 hoặc giới hạn; **không** đánh dấu hoàn thành trước khi có tệp nguồn và review. |
 
@@ -18,7 +18,7 @@
 
 ## II. BẢNG TRUY VẾT SỐ LIỆU BÁO CÁO → NGUỒN CHỨNG CỨ
 
-| Bảng / Hình / Mục trong Báo cáo | Nguồn kiểm chứng trực tiếp trên repo | Trạng thái | Ghi chú đối chiếu (`08/12/2026`) |
+| Bảng / Hình / Mục trong Báo cáo | Nguồn kiểm chứng trực tiếp trên repo | Trạng thái | Ghi chú đối chiếu (`12/12/2026`) |
 | :--- | :--- | :---: | :--- |
 | **Bảng 0.1** (Danh mục từ viết tắt) | Chuẩn hóa từ các thuật ngữ dùng xuyên suốt Ch.1–3 | `[OK-MAIN]` | 17 thuật ngữ khớp văn bản toàn quyển. |
 | **Bảng 1.1 & Bảng 3.1** (Quy mô 4 nguồn dữ liệu) | `01_data_ingestion/gigo_audit_report.md`, `hang_xanh_nodes.csv`, `hang_xanh_edges.csv`, `hang_xanh_adjacency_gaussian.csv`, `open_meteo_hcm_sample.csv`, kích thước thực `data/raw/*.csv` & `data/interim/*_sample.parquet` | `[OK-MAIN]` | `METR-LA`: `69,43 MiB → 9,77 MiB` (`7,11×`, 4 partitions, `7.094.304` dòng); `PEMS-BAY`: `81,75 MiB → 25,39 MiB` (`3,22×`, 6 partitions, `16.937.700` dòng); Hàng Xanh: `20` nút / `37` cạnh (`12.706,71 m`); Open-Meteo: `2.160` dòng (`90` ngày). |
@@ -36,7 +36,7 @@
 | **Bảng 3.8 & Hình 3.3–3.5** (Pandas vs. PySpark `1M–16,94M`) | `03_benchmarks_similarity/benchmark_results.csv` (`Run 2befd6f5`), `benchmark_summary_pems_bay.md`, `05_report_slides/draft_c3_benchmark_analysis.md`, `benchmark_pems_bay_{wall_time,peak_ram,speedup}.png` | `[OK-MAIN]` | Khớp tuyệt đối cả `12` tổ hợp dòng × tác vụ (`startup median = 3,08 s`, Pandas `mem_limit > 3.217 MiB`, PySpark `4,179 s / 2.185 MiB`). |
 | **Bảng 3.9, 3.10 & Hình 3.6** (Sơ bộ Exact KNN vs. Spark LSH vs. FAISS HNSW `stride=12` `[K3]/[K6]`) | `03_benchmarks_similarity/knn_lsh_faiss_results.csv` (`run_id=20261125T174133Z`), `knn_lsh_faiss_prelim_log.md`, `fig_3_6_knn_lsh_faiss_tradeoff.png` | `[OK-MAIN]` | Khớp toàn bộ `19` dòng Bảng 3.9 và `4` dòng độ nhạy `M=16/32` Bảng 3.10. |
 | **Bảng 3.11, 3.12 & Hình 3.7** (Chính thức `[K7]` `stride=1` raw & LSH tuning `stride=12` — PR #11 + `17d6efd`) | `03_benchmarks_similarity/knn_lsh_faiss_results.csv` (`19` runs `stride=1`, `6` runs `stride=12` ngày `03–04/12`), `03_benchmarks_similarity/figures/knn_lsh_faiss_recall_latency.png` | `[OK-MAIN]` | Khớp trung vị 3 lần lặp (và trung vị 9 lần lặp Exact KNN mốc `all`: `23,002 ms` METR-LA, `81,670 ms` PEMS-BAY), đỉnh RSS `5.674 MiB` & `10.481 MiB`, `index_mb` `1.915,9` & `5.166,9 MiB`. |
-| **Bảng 3.13 & §3.4.2(d)** (Đối chứng `[K7]` `stride=1` raw → sạch GIGO — **PR #15 & PR #16**) | `03_benchmarks_similarity/knn_lsh_faiss_results.csv` (`+75` dòng `status=ok`, `6 run_id` ngày `09/12`), `02_pyspark_gigo/evidence_gate_a/summary.json` (`11/12`) | `[OK-MAIN]` | **Đã hợp nhất PR #15 (Cổng B) & PR #16 (Cổng A, `11/12`):** `METR-LA` (`6.275.355 → 6.426.241`, `+150.886`): HNSW `efS=64` đạt `0,998 / 0,213 ms`; `PEMS-BAY` (`16.924.298 → 16.929.304`, `+5.006`): `0,990 / 0,490 ms`; đỉnh RSS `5.758 MiB` & `10.511 MiB`. Đã thống nhất làm tròn `0,516 ms` cho raw `PEMS-BAY efS=64` (giá trị gốc `0,5155`) và Trung xác nhận khớp tuyệt đối `+150.886`/`+5.006` cửa sổ + điều kiện `span = 55 phút` không nối qua gap/DST. |
+| **Bảng 3.13 & §3.4.2(d)** (Đối chứng `[K7]` `stride=1` raw → sạch GIGO — **PR #15 & PR #16**) | `03_benchmarks_similarity/knn_lsh_faiss_results.csv` (`+75` dòng `status=ok`, `6 run_id` ngày `09/12`), `02_pyspark_gigo/evidence_gate_a/summary.json` (`11/12`) | `[OK-MAIN]` | **Đã hợp nhất PR #15 (Cổng B) & PR #16 (Cổng A, `11/12`):** `METR-LA` (`6.275.355 → 6.426.241`, `+150.886`): HNSW `efS=64` đạt `0,998 / 0,213 ms`; `PEMS-BAY` (`16.924.298 → 16.929.304`, `+5.006`): `0,990 / 0,490 ms`; đỉnh RSS trung vị `5.722` / `10.412 MiB` (tối đa `5.758` / `10.511 MiB`). Đã thống nhất làm tròn nửa lên 3 chữ số thập phân toàn bảng (`0,089`/`0,090`/`0,368`/`0,516 ms`) và Trung xác nhận khớp tuyệt đối `+150.886`/`+5.006` cửa sổ + điều kiện `span = 55 phút` không nối qua gap/DST. |
 | **Bảng 3.14 & Bảng 3.15** (Kiểm chứng GIS Hàng Xanh & METR-LA — trước là 3.13/3.14) | `04_hcm_dashboard/build_gis_inspection_map.py --strict`, `gis_inspection_notes.md`, `hang_xanh_field_verification.md`, `hang_xanh_edges.csv` | `[OK-MAIN]` | Đã chạy lại `--strict` ngày `08/12`: `14 PASS + 1 WARN (HX_20) + 0 FAIL` (Hàng Xanh) và `5 PASS + 0 FAIL` (METR-LA) = `19/20 PASS`; `9` cung một chiều khớp từng m/làn đường. |
 | **Bảng 3.16** (Thống kê 90 ngày Open-Meteo Hàng Xanh — trước là 3.15) | `01_data_ingestion/open_meteo_hcm_sample.csv` | `[OK-MAIN]` | **Đã sửa ngày `08/12`:** nhiệt độ TB chính xác là **`27,81°C`** (`27,8149°C`), bản cũ ghi `27,82°C`. Các chỉ số khác (`898/2.160` giờ mưa, `88/90` ngày, `696,5 mm`, đỉnh ngày `41,6 mm`, đỉnh giờ `10,4 mm/h`, `111` giờ $\ge 2,0\text{ mm/h}$, ẩm `82,51%`, gió `7,37 km/h`) khớp 100%. |
 | **§3.5.3 — Web Dashboard 4 trang** | `04_hcm_dashboard/app.py`, `dashboard_data.py`, `views/*.py` | `[PENDING]` | Mã nguồn đã gia cố (`48f5357`, `10/12`) và PASS tự động **Streamlit AppTest 4/4 trang** với cả dữ liệu raw & sạch (`11/12`); **chờ Duy** chạy checklist nghiệm thu giao diện và chụp ảnh minh họa (`12–13/12`). |
@@ -56,12 +56,18 @@
    - Gia cố mã nguồn qua `48f5357` (URI Parquet Unicode, chuẩn hóa `sensor_id` trong `gap_origin_audit.py`, gom trung vị `dashboard_data.py`, lọc cấu hình `build_ch3_figures.py`).
    - Hợp nhất **PR #15** (`+75` dòng `status=ok`, 6 `run_id` ngày `09/12` trên `metr_la_cleaned.parquet` và `pems_bay_cleaned.parquet`); thống nhất làm tròn `0,516 ms` (từ `0,5155`) cho `PEMS-BAY raw efS=64` trong §3.4.2(d), sửa lỗi vị trí chữ `ở trên.` ở `knn_lsh_faiss_prelim_log.md`, bổ sung cờ `--datasets` (mặc định giữ 2 tập raw cho Hình 3.7, `--datasets all` vẽ lưới 2×2) + 2 unit test cho `plot_recall_latency.py` (tổng **18/18 unit test PASS**).
    - Kiểm toán độc lập 4 bộ Parquet giải thích sai số bằng `0` cho phần tăng cửa sổ trên bản sạch (`METR-LA`: `+150.886`; `PEMS-BAY`: `+6.252 − 1.246 = +5.006`), bổ sung **Bảng 3.13** vào Quyển Word và cập nhật đánh số `Bảng 3.14–3.16`.
-   - Lưu ý khi đối chiếu PR #15 body: PR body ghi nhầm RAM đỉnh `3,4 GB / 8,2 GB`, nhưng giá trị `build_peak_rss_mb` thực tế trong CSV ở mốc `all` HNSW là **`5.757,6 MiB`** (METR-LA) và **`10.510,9 MiB`** (PEMS-BAY) — toàn bộ Báo cáo và Slide sử dụng đúng số từ CSV.
+   - Lưu ý khi đối chiếu PR #15 body: PR body ghi nhầm RAM đỉnh `3,4 GB / 8,2 GB`, nhưng giá trị `build_peak_rss_mb` thực tế trong CSV ở mốc `all` HNSW là trung vị **`5.721,5 MiB`** (tối đa **`5.757,6 MiB`**) trên METR-LA và trung vị **`10.412,4 MiB`** (tối đa **`10.510,9 MiB`**) trên PEMS-BAY — toàn bộ Báo cáo và Slide sử dụng đúng số từ CSV.
 
 6. **Hậu kiểm tra & hợp nhất PR #16 — Cổng A (`11/12/2026`):**
    - Nghiệm thu và tái chạy kiểm chứng độc lập trên toàn bộ `24.032.004` hàng / `532` cảm biến từ Parquet `[K2]` (`metr_la_sample.parquet`, `pems_bay_sample.parquet`) so với Parquet sạch → khớp từng bit `100%` với `02_pyspark_gigo/evidence_gate_a/{summary.json, metr_la_per_sensor.csv, pems_bay_per_sensor.csv}` và khớp `12/12` mã SHA-256 trên repo.
    - Vá hậu-merge `02_pyspark_gigo/verify_gate_a.py` & mở rộng `test_verify_gate_a.py`: thay `hashlib.file_digest` (Python 3.11+) bằng đọc khối `hashlib.sha256()` để chạy được trên Python `3.10+` theo `requirements.txt`, ép `float64` tránh cắt cụt nội suy, sửa biên kiểm tra DST về `[ct[0], ct[-1]]`, kiểm tra null `sensor_id`/`timestamp`, bổ sung cờ `--metr-raw`/`--pems-raw`, tạo `--output-dir` sau khi đạt toàn bộ kiểm tra, giữ nguyên kiểm tra bất biến kể cả dưới `python -O`, và mở rộng lên **7/7 unit test** (nâng tổng toàn repo lên **25/25 unit test PASS**).
    - Đồng bộ xác nhận Cổng A vào Quyển Báo cáo Word (`populate_report_docx.py`), Slide 26 trang (`update_final_slides.py`), Báo cáo Tuần 8 (`build_week_8_report.py`), Kế hoạch Tuần 8 (`70%`), Excel tiến độ và `README.md`.
+
+7. **Rà soát hậu kiểm toàn diện PR #15–#16 (`12/12/2026`, `fix/post-merge-review-pr15-16`):**
+   - **Slide 16 (`update_final_slides.py` & `.pptx`):** sửa lỗi gộp nhầm `[K4]`/`[K6]` sang máy `aarch64` → tách đúng `aarch64` (4 vCPU, 3,82 GiB) cho `[D1–D3]` và VM Ubuntu `x86_64` (6 vCPU, 7,75 → 15,6 GiB) cho `[K4]/[K6]/[K7]` khớp 100% CSV nguồn và Ch.3 §3.1.2.
+   - **Bảng 3.13 (Markdown & Word):** thống nhất quy ước làm tròn nửa lên 3 chữ số thập phân cho toàn bảng (`0,088 → 0,089`, `0,089 → 0,090`, `0,367 → 0,368` bên cạnh `0,516 ms`) và ghi rõ đồng thời trung vị & tối đa `build_peak_rss_mb` (`5.722 / 5.758 MiB` và `10.412 / 10.511 MiB`).
+   - **Gia cố mã nguồn & kiểm thử (`27/27 unit test PASS`):** bổ sung `validate_clean_contract()` kiểm chứng đủ 6 cột Data Contract `[K2]` (`hour`, `day_of_week`, `year_month`), chặn `±Inf` không bị đếm nhầm vào `physical_outlier` trong cả `verify_gate_a.py` & `gap_origin_audit.py`, tự thêm `HERE` vào `sys.path`, thêm 2 unit test mới (`9/9` cho `test_verify_gate_a.py`), chừa lề đáy `rect=[0, 0.03, 1, 1]` cho `plot_recall_latency.py`, và lọc expander dữ liệu thô trong `04_hcm_dashboard/views/similarity.py` theo đúng `dataset` đang chọn (`raw_subset`).
+   - **Đồng bộ tài liệu bỏ sót:** cập nhật `05_report_slides/Kich_Ban_2_Video_Tuan_9.md` (`27/27` unit test, Cổng A PR #16, khớp mốc thời lượng Slide 22) và `Bản thảo Chương 3 Khung thực nghiệm.md` (gỡ ghi chú chờ tích hợp PR #16, thống nhất mục `§3.5.3` cho Web Dashboard).
 
 ---
 

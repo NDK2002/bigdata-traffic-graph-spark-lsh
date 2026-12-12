@@ -254,6 +254,12 @@ st.subheader(f"Bảng chi tiết · {dataset} · {data.fmt_int(n_base)} vector")
 st.dataframe(results_table(subset[(subset["n_base"] == n_base) & subset["method"].isin(methods)], k_label=k_label),
              hide_index=True, width="stretch")
 
-with st.expander("Dữ liệu thô của lựa chọn hiện tại"):
-    st.dataframe(run, hide_index=True, width="stretch")
-    st.download_button("Tải CSV", run.to_csv(index=False), file_name=f"knn_lsh_faiss_{download_slug}.csv", mime="text/csv")
+with st.expander(f"Dữ liệu thô của lựa chọn hiện tại ({dataset})"):
+    st.dataframe(raw_subset, hide_index=True, width="stretch")
+    ds_slug = dataset.lower().replace(" (sạch)", "_cleaned").replace("-", "_")
+    st.download_button(
+        "Tải CSV",
+        raw_subset.to_csv(index=False),
+        file_name=f"knn_lsh_faiss_{download_slug}_{ds_slug}.csv",
+        mime="text/csv",
+    )

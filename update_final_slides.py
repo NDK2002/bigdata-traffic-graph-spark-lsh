@@ -100,7 +100,7 @@ SLIDE_UPDATES: dict[int, dict] = {
     },
     16: {
         "bullets": [
-            "Hạ tầng đo kiểm: (1) Linux aarch64 4 vCPU cho Spark Tuning [K4], Pandas vs. PySpark [D1–D3] & sơ bộ [K6]; (2) VM Ubuntu 24.04 x86_64 (6 vCPU, 15 GiB RAM) cho benchmark chính thức [K7] stride=1; (3) WSL/Linux & Python 3.10 cho GIGO [T4–T5] và Dashboard.",
+            "Hạ tầng đo kiểm: (1) Linux aarch64 (4 vCPU, 3,82 GiB RAM) cho benchmark Pandas vs. PySpark [D1–D3]; (2) VM Ubuntu 24.04 x86_64 (6 vCPU, 7,75 GiB RAM cho Spark Tuning [K4] & sơ bộ [K6]; nâng lên 15,6 GiB RAM cho [K7] stride=1 raw/sạch); (3) WSL/Linux & Python 3.10–3.11 cho GIGO [T4–T5], Cổng A và Dashboard.",
             "Bộ chỉ số hệ thống: Wall-clock Time (s, trung vị nhiều lần lặp), Peak RSS toàn cây tiến trình (MiB/MB), Speedup và trạng thái giới hạn bộ nhớ (mem_limit / OOM).",
             "Bộ chỉ số truy vấn: Recall@10 (chuẩn khoảng cách float64), Candidate Fraction (%), độ trễ mean / p50 / p95 (ms), QPS và dung lượng chỉ mục (index_mb).",
         ],
@@ -151,10 +151,10 @@ SLIDE_UPDATES: dict[int, dict] = {
     },
     22: {
         "bullets": [
-            "Phần 1 (00:00–03:30): Kiểm tra cấu trúc repo, Data Contract Parquet (csv_to_partitioned_parquet.py) và chạy/đối chiếu kết quả GIGO PySpark (gigo_cleaning.py + báo cáo JSON).",
-            "Phần 2 (03:30–07:30): Trình diễn benchmark Pandas vs. PySpark (benchmark_scaling_pandas_vs_spark.py) và đối chứng Exact KNN / Spark LSH / FAISS HNSW (benchmark_knn_lsh_faiss.py, plot_recall_latency.py).",
-            "Phần 3 (07:30–11:30): Kiểm định GIS --strict (build_gis_inspection_map.py) và thao tác trực tiếp trên Web Dashboard Streamlit 4 trang (streamlit run 04_hcm_dashboard/app.py).",
-            "Phần 4 (11:30–14:00): Kiểm chứng khả năng tái lập qua bộ 25/25 unit test tự động (gồm verify_gate_a.py) và đối chiếu bảng số liệu Chương 3.",
+            "Phần 1 (00:00–03:30): Kiến trúc repo, Data Contract Parquet (csv_to_partitioned_parquet.py), kết quả GIGO PySpark (gigo_cleaning.py + JSON) và kiểm chứng độc lập Cổng A (verify_gate_a.py).",
+            "Phần 2 (03:30–08:30): Trình diễn benchmark Pandas vs. PySpark (benchmark_scaling_pandas_vs_spark.py) và đối chứng Exact KNN / Spark LSH / FAISS HNSW raw/sạch (benchmark_knn_lsh_faiss.py, plot_recall_latency.py).",
+            "Phần 3 (08:30–12:00): Kiểm định GIS --strict (build_gis_inspection_map.py) và thao tác trực tiếp trên Web Dashboard Streamlit 4 trang (streamlit run 04_hcm_dashboard/app.py).",
+            "Phần 4 (12:00–13:00): Kiểm chứng khả năng tái lập qua bộ 27/27 unit test tự động (gồm verify_gate_a.py) và đối chiếu Checklist truy vết số liệu Chương 3.",
         ],
     },
     23: {

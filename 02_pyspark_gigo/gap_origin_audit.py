@@ -8,6 +8,7 @@ import os
 from collections import defaultdict
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 
@@ -52,9 +53,11 @@ def update_sensor(counts: dict, raw: pd.DataFrame, clean: pd.DataFrame, bounds: 
     clean_present = pair["_merge"] != "left_only"
     removed = raw_present & ~clean_present
     raw_speed = pair["speed_raw"]
-    invalid = raw_present & (raw_speed.isna() | (raw_speed <= 0) | (raw_speed > 80))
-    zero = raw_present & (raw_speed == 0)
-    outlier = raw_present & ((raw_speed < 0) | (raw_speed > 80))
+    raw_num = pd.to_numeric(raw_speed, errors="coerce")
+    finite_raw = raw_present & np.isfinite(raw_num.to_numpy(dtype=np.float64, na_value=np.nan))
+    invalid = raw_present & (~finite_raw | (raw_num <= 0) | (raw_num > 80))
+    zero = raw_present & (raw_num == 0)
+    outlier = raw_present & finite_raw & ((raw_num < 0) | (raw_num > 80))
     if bounds is None:
         inside = pd.Series(False, index=pair.index)
         off_grid = inside
