@@ -42,7 +42,7 @@
 
 > Trong 90 ngày quan sát mùa mưa 2026, khu vực Hàng Xanh có mưa ở 41,6% số giờ và 88/90 ngày. Hơn một nửa số giờ
 > mưa vừa–lớn (57/111 giờ ≥ 2 mm/h) rơi vào khung 13:00–17:59, chồng lên đầu giờ tan tầm buổi chiều. Điều này cho thấy mưa là
-> yếu tố **cần đưa vào** khi phân tích ùn tắc tại Hàng Xanh, nhất là trên 9 cung một chiều nơi xe không có đường vòng ngắn.
+> yếu tố **cần đưa vào** khi phân tích ùn tắc tại Hàng Xanh. Ảnh hưởng của các cung một chiều đến khả năng đi vòng cần được kiểm chứng bằng phân tích mạng lưới và dữ liệu giao thông.
 >
 > Tuy nhiên, nhóm **chưa định lượng được tác động của mưa lên tốc độ xe**, vì chưa có chuỗi tốc độ Hàng Xanh cùng
 > địa điểm, cùng kỳ. Theo nguyên tắc đã thống nhất với giảng viên, nhóm không ghép thời tiết TP.HCM với dữ liệu
