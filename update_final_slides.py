@@ -1,11 +1,12 @@
-"""Đồng bộ bộ Slide cuối kỳ 26 trang với các số liệu [OK-MAIN] đã đối chiếu (Nhóm 11).
+"""Tạo bộ slide báo cáo ngắn 15 trang từ deck nguồn 26 slide (Nhóm 11).
 
-Chạy idempotent trên `Khung Slide Báo cáo Phân tích dữ liệu lớn.pptx`:
-- Giữ nguyên theme CITD/UIT, Slide 1 (bìa), Slide 2 (mục lục), Slide 25 (TLTK) và Slide 26 (Hỏi & Đáp).
+Chạy lặp lại từ deck nguồn trong `05_report_slides/source/`:
+- Giữ nguyên theme CITD/UIT và cập nhật nội dung/số liệu trên deck nguồn.
 - Cập nhật nội dung các slide số liệu/thực nghiệm theo commit `48f5357` và
   `05_report_slides/Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md`.
-- Gắn các hình đã kiểm chứng (`N11_FIG_*`) và thống nhất footer (`N11_FOOTER`) cho các slide 12–24.
+- Gắn các hình đã kiểm chứng (`N11_FIG_*`) và thống nhất footer (`N11_FOOTER`) cho các slide thực nghiệm.
 - Ghi chú rõ trạng thái đã chốt Cổng A (PR #16) & Cổng B (PR #15) và phần chờ ảnh Dashboard cuối trong Speaker Notes.
+- Chọn 15 slide phù hợp bài trình bày 10 phút và đánh lại số trang.
 """
 from __future__ import annotations
 
@@ -18,6 +19,8 @@ from pptx.util import Inches, Pt
 
 BASE_DIR = Path(__file__).resolve().parent
 PPTX_PATH = BASE_DIR / "Khung Slide Báo cáo Phân tích dữ liệu lớn.pptx"
+SOURCE_PPTX_PATH = BASE_DIR / "05_report_slides/source/Khung Slide Báo cáo Phân tích dữ liệu lớn 26 slide.pptx"
+KEEP_SLIDES = (1, 3, 7, 8, 9, 15, 17, 18, 19, 20, 21, 23, 24, 25, 26)
 
 FIG_2_1 = BASE_DIR / "05_report_slides/figures/fig_2_1_hang_xanh_gaussian_graph.png"
 FIG_3_1 = BASE_DIR / "05_report_slides/figures/fig_3_1_gigo_and_weather_context.png"
@@ -231,6 +234,24 @@ def ensure_footer(slide, slide_num: int):
         r.font.color.rgb = RGBColor(0x55, 0x55, 0x55)
 
 
+def keep_presentation_slides(prs):
+    for original_num in range(len(prs.slides), 0, -1):
+        if original_num in KEEP_SLIDES:
+            continue
+        slide_id = prs.slides._sldIdLst[original_num - 1]
+        relationship_id = slide_id.rId
+        prs.slides._sldIdLst.remove(slide_id)
+        prs.part.drop_rel(relationship_id)
+
+    for slide_num, slide in enumerate(prs.slides, 1):
+        for shape in slide.shapes:
+            if not shape.has_text_frame:
+                continue
+            text = shape.text_frame.text.strip()
+            if shape.name == TAG_SLIDENUM or text == "‹#›":
+                shape.text_frame.text = str(slide_num)
+
+
 def set_bullets(body_shape, bullets: list[str], font_pt: float, space_after_pt: float):
     tf = body_shape.text_frame
     tf.clear()
@@ -268,9 +289,11 @@ def add_centered_figure(slide, fig_path: Path, top_in: float, max_w_in: float, m
 
 
 def main() -> int:
-    prs = Presentation(str(PPTX_PATH))
+    if not SOURCE_PPTX_PATH.is_file():
+        raise FileNotFoundError(f"Thiếu deck nguồn 26 slide: {SOURCE_PPTX_PATH}")
+    prs = Presentation(str(SOURCE_PPTX_PATH))
     if len(prs.slides) != 26:
-        raise RuntimeError(f"Kỳ vọng 26 slide nhưng đọc thấy {len(prs.slides)} slide.")
+        raise RuntimeError(f"Kỳ vọng deck nguồn 26 slide nhưng đọc thấy {len(prs.slides)} slide.")
 
     updated = 0
     for slide_num, slide in enumerate(prs.slides, 1):
@@ -336,8 +359,11 @@ def main() -> int:
 
         updated += 1
 
+    keep_presentation_slides(prs)
+    if len(prs.slides) != 15:
+        raise RuntimeError(f"Kỳ vọng bản trình bày 15 slide nhưng đọc thấy {len(prs.slides)} slide.")
     prs.save(str(PPTX_PATH))
-    print(f"UPDATED {updated} slides in {PPTX_PATH.name} (total={len(prs.slides)} slides).")
+    print(f"UPDATED {updated} source slides and saved {PPTX_PATH.name} (total={len(prs.slides)} slides).")
     return 0
 
 

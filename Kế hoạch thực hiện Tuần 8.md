@@ -119,12 +119,12 @@ Audit khoảng thiếu / lưới thời gian (Trung)
 - [x] Bộ sinh cửa sổ áp dụng điều kiện thời gian đã thống nhất (`end_ts − start_ts == 55 phút`); số cửa sổ raw/clean được tính từ dữ liệu thực tế (`6.275.355 → 6.426.241` METR-LA và `16.924.298 → 16.929.304` PEMS-BAY), đã xác nhận không nối qua gap/DST tại Cổng A (PR #16).
 - [x] Có kết quả đối chứng raw/clean hợp lệ (**PR #15**, `+75` dòng `status=ok`, `6 run_id` ngày `09/12`, lặp 3 lần trên cùng VM) kèm ghi rõ giới hạn khoa học (mẫu truy vấn bốc riêng, cách nhau 6 ngày; phép ghép cặp 10K giữ nguồn cục bộ `06/12`).
 - [ ] Dashboard được kiểm thử trên đúng dữ liệu hiện có, có checklist và lỗi được ghi nhận; mọi nhãn/đơn vị/nguồn hiển thị nhất quán *(đã PASS tự động `Streamlit AppTest` 4/4 trang cả raw & sạch ngày `11/12`; **đang chờ Duy hoàn tất checklist giao diện + ảnh chụp màn hình** `12–13/12`)*.
-- [ ] Chương 3 phản ánh trạng thái đã merge và kết quả kiểm chứng; mọi số liệu truy ngược được tới CSV, JSON hoặc log nguồn *(đã tích hợp PR #15 Cổng B & PR #16 Cổng A vào bản thảo Chương 3, Quyển Word, Slide 26 trang & `Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md`; chờ chốt cuối sau khi chèn ảnh Dashboard)*.
+- [ ] Chương 3 phản ánh trạng thái đã merge và kết quả kiểm chứng; mọi số liệu truy ngược được tới CSV, JSON hoặc log nguồn *(đã tích hợp PR #15 Cổng B & PR #16 Cổng A vào bản thảo Chương 3, Quyển Word, deck nguồn 26 slide và `Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md`; chờ chốt cuối sau khi chèn ảnh Dashboard)*.
 - [ ] Nhóm review và thống nhất phạm vi nộp Tuần 9 trước khi khóa tuần *(lịch `15/12`)*.
 
 ### Sản phẩm cuối kỳ chuyển tiếp sang Tuần 9
 
-- Báo cáo Word và PDF đồng nhất, đạt yêu cầu trên 40 trang; slide theo ngưỡng 25–30 trang; video demo 10–15 phút; video thuyết trình đủ 4 thành viên, 20–30 phút.
+- Báo cáo Word/PDF đạt `50–70 trang`; slide báo cáo `10–15 slide`; video demo theo yêu cầu đã xác nhận; thuyết trình đủ 4 thành viên trong `10 phút` theo [kịch bản thuyết trình](05_report_slides/Kich_Ban_Thuyet_Trinh_10_Phut.md).
 - Rà soát checklist/rubric, đường dẫn dữ liệu, hình, bảng, trích dẫn và khả năng tái lập; nộp trước `20/12/2026`.
 
 **Không tự đánh dấu hoàn thành các sản phẩm Tuần 9 trong kế hoạch này.** Kế hoạch và phân công chỉ là đề xuất cho đến khi nhóm xác nhận.

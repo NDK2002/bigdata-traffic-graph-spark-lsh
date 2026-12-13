@@ -2,7 +2,7 @@
 ## MÔN: PHÂN TÍCH DỮ LIỆU LỚN (`BIG DATA ANALYTICS`) — CITD / UIT
 
 > **Trạng thái:** Cập nhật ngày `13/12/2026` (đồng bộ sau PR #15 Cổng B, PR #16 Cổng A, rà soát hậu kiểm `fix/post-merge-review-pr15-16` và kiểm thử lại `28/28` unit test + AppTest đủ 4 view) để nhóm rà tại buổi review chéo `15/12` và quay/dựng trong `16–19/12/2026` (nộp trước hạn `20/12/2026`).
-> **Đồng bộ với:** [Khung Slide Báo cáo Phân tích dữ liệu lớn.pptx](../Khung%20Slide%20Báo%20cáo%20Phân%20tích%20dữ%20liệu%20lớn.pptx) (26 slide) · [Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md](./Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md)
+> **Đồng bộ với:** [Khung Slide Báo cáo Phân tích dữ liệu lớn.pptx](../Khung%20Slide%20Báo%20cáo%20Phân%20tích%20dữ%20liệu%20lớn.pptx) (15 slide) · [Kịch bản thuyết trình 10 phút](./Kich_Ban_Thuyet_Trinh_10_Phut.md) · [Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md](./Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md)
 
 ---
 
@@ -34,8 +34,8 @@
 
 | Tiêu chí | Video 1: Demo Hệ thống & Mã nguồn | Video 2: Thuyết trình Đồ án cuối kỳ |
 | :--- | :--- | :--- |
-| **Thời lượng chuẩn rubric** | **10 – 15 phút** *(mục tiêu: **13 phút**)* | **20 – 30 phút** *(mục tiêu: **25 phút**)* |
-| **Thành viên tham gia** | Vũ Văn Duy dẫn chính (hoặc phối hợp Hôn/Khang/Trung theo phân hệ) | **Bắt buộc đủ 100% 4 thành viên** (mỗi bạn `5,5 – 7,0 phút`) |
+| **Thời lượng yêu cầu** | **10 – 15 phút** theo kế hoạch quay demo | **10 phút** theo yêu cầu trình bày hiện tại |
+| **Thành viên tham gia** | Vũ Văn Duy dẫn chính (hoặc phối hợp Hôn/Khang/Trung theo phân hệ) | **Bắt buộc đủ 100% 4 thành viên**, khoảng `2,5 phút/người` |
 | **Định dạng khuyến nghị** | MP4 (`1920×1080`, `30 fps`, H.264, âm thanh rõ, không rè) | MP4 (`1920×1080`, `30 fps`, bật webcam góc màn hình khi thuyết trình) |
 | **Tên tệp nộp gợi ý** | `Nhom11_Video1_Demo_HeThong_Code.mp4` | `Nhom11_Video2_ThuyetTrinh_4ThanhVien.mp4` |
 
@@ -43,13 +43,13 @@
 - [ ] Tắt thông báo Windows/Zalo/Messenger; dọn thanh bookmark trình duyệt; phóng chữ terminal (`14–16 pt`) và trình duyệt (`110%`) để giảng viên đọc rõ trên video.
 - [ ] Đồng bộ nhánh `main` sau khi nhóm chốt các sửa đổi, kiểm tra `git status` và kích hoạt đúng môi trường `.venv` của repo (không yêu cầu worktree sạch nếu chưa commit).
 - [ ] Mở sẵn 3 cửa sổ: (1) VS Code hiển thị cây thư mục repo, (2) Terminal tại thư mục gốc `Đồ án`, (3) Trình duyệt mở sẵn `http://localhost:8501` (Dashboard đã tải xong cả nền bản đồ Leaflet).
-- [ ] **Nguyên tắc quay Demo:** Không chờ Spark/FAISS chạy full `16,94M` vector suốt 20–30 phút ngay trên video; thay vào đó chạy trực tiếp **kiểm định GIS `--strict`**, **bộ 28/28 unit test** (`15` GIGO/Cổng A + `8` benchmark + `4` dashboard, trong đó AppTest đi qua đủ 4 view + `1` hình báo cáo; đã chạy lại ngày `13/12`, đều OK), **tái tạo biểu đồ**, mở **báo cáo JSON/CSV & bằng chứng Cổng A (`evidence_gate_a/`) kết quả thật đã ghi `run_id`/SHA-256** và thao tác trực tiếp trên **Web Dashboard 4 trang**.
+- [ ] **Nguyên tắc quay Demo:** Không chờ Spark/FAISS chạy toàn tập trong thời gian quay; thay vào đó chạy trực tiếp **kiểm định GIS `--strict`**, **bộ 28/28 unit test** (`15` GIGO/Cổng A + `8` benchmark + `4` dashboard, trong đó AppTest đi qua đủ 4 view + `1` hình báo cáo; đã chạy lại ngày `13/12`, đều OK), **tái tạo biểu đồ**, mở **báo cáo JSON/CSV & bằng chứng Cổng A (`evidence_gate_a/`) kết quả thật đã ghi `run_id`/SHA-256** và thao tác trực tiếp trên **Web Dashboard 4 trang**.
 
 ---
 
 ## II. VIDEO 1 — KỊCH BẢN DEMO HỆ THỐNG & MÃ NGUỒN (`~13 PHÚT`)
 
-> **Phụ trách dẫn chính:** Vũ Văn Duy (`26410031`) — 6 phân đoạn chi tiết khớp đúng 4 phần thời lượng trên **Slide 22** (`00:00–03:30`, `03:30–08:30`, `08:30–12:00`, `12:00–13:00`).
+> **Phụ trách dẫn chính:** Vũ Văn Duy (`26410031`) — 6 phân đoạn chi tiết trong video demo, tổng mục tiêu khoảng 13 phút.
 
 | Mốc thời gian | Phân đoạn | Thao tác / Lệnh chạy trực tiếp trên màn hình | Điểm nhấn cần thuyết minh |
 | :---: | :--- | :--- | :--- |
@@ -62,46 +62,34 @@
 
 ---
 
-## III. VIDEO 2 — KỊCH BẢN THUYẾT TRÌNH ĐỦ 4 THÀNH VIÊN (`~25 PHÚT`)
+## III. VIDEO 2 — THUYẾT TRÌNH ĐỦ 4 THÀNH VIÊN (`10 PHÚT`)
 
-> **Bám sát 100% 26 slide** trong [Khung Slide Báo cáo Phân tích dữ liệu lớn.pptx](../Khung%20Slide%20Báo%20cáo%20Phân%20tích%20dữ%20liệu%20lớn.pptx).
-> **Phân bổ thời lượng cân bằng cho cả 4 thành viên** (tổng **25 phút**, nằm đúng giữa ngưỡng `20–30 phút`):
-> - **Trần Hoàng Hôn** (`26410046`): **6,5 phút** — Slides `1–7`, `11`, `24`, `26`
-> - **Nguyễn Duy Khang** (`26410055`): **7,0 phút** — Slides `8`, `12–14`, `19`
-> - **Phạm Thành Trung** (`26410141`): **6,0 phút** — Slides `9–10`, `15`, `17`, `20`
-> - **Vũ Văn Duy** (`26410031`): **5,5 phút** — Slides `16`, `18`, `21–23`
+> Bám sát **15 slide** trong [deck báo cáo](../Khung%20Slide%20Báo%20cáo%20Phân%20tích%20dữ%20liệu%20lớn.pptx). Lời thoại đầy đủ và mốc chuyển người nằm trong [kịch bản 10 phút](./Kich_Ban_Thuyet_Trinh_10_Phut.md).
 
-### Bảng kịch bản chi tiết theo từng Slide
-
-| Mốc giờ | Slide | Người trình bày | Thời lượng | Ý trọng tâm cần nói & Câu chuyển lời |
-| :---: | :---: | :--- | :---: | :--- |
-| **00:00 – 00:45** | **S01 – S02** | **Trần Hoàng Hôn** | 0,75p | Chào TS. Hà Minh Tân, giới thiệu Nhóm 11 đủ 4 thành viên, tên đề tài và cấu trúc 5 phần của bài báo cáo. |
-| **00:45 – 02:30** | **S03 – S04** | **Trần Hoàng Hôn** | 1,75p | Đọc câu mẫu **mục 0.1** (đầu vào / đầu ra / mô hình). Động lực bài toán giao thông đồ thị 5 phút; nêu 3 nút thắt (8,11% ô `0.0`, Pandas tràn RAM `> 3.217 MiB`, Exact KNN tuyến tính) và kiến trúc lai Xương sống Mỹ + Minh họa Hàng Xanh TP.HCM. |
-| **02:30 – 04:45** | **S05 – S07** | **Trần Hoàng Hôn** | 2,25p | Trình bày 5V Big Data (`7,09M` & `16,94M`), tóm tắt 5 công trình nền tảng (DCRNN, OSMnx, Spark, LSH, FAISS/HNSW) và 3 **Research Gap** gắn thẳng số liệu đo kiểm (`4,179 s`, `113×–158×`, `19/20 PASS`). *Chuyển lời:* *"Sau đây bạn Khang sẽ trình bày phần kiến trúc phân tán Apache Spark."* |
-| **04:45 – 06:15** | **S08** | **Nguyễn Duy Khang** | 1,50p | Kiến trúc HDFS/Parquet Snappy (`TIMESTAMP_NTZ`, partition `year_month`), Spark DAG/Catalyst/AQE; chỉ vào **Hình Spark Tuning `[K4]`** chứng minh giảm `25%` thời gian (`47,75 s → 36,00 s`) và `34%` RAM (`5.273 → 3.504 MB`). *Chuyển lời cho Trung.* |
-| **06:15 – 08:15** | **S09 – S10** | **Phạm Thành Trung** | 2,00p | Nguyên lý GIGO trên PySpark (sentinel `0.0`, giới hạn nội suy ≤ 3 bước / 20 phút, giữ ứng viên IQR, giữ đơn vị `mph`); nêu 4 điều kiện bắt buộc của OLS và kỷ luật **tuyệt đối không ghép** thời tiết TP.HCM 2026 với dữ liệu Mỹ 2012/2017. *Chuyển lời cho Hôn.* |
-| **08:15 – 09:30** | **S11** | **Trần Hoàng Hôn** | 1,25p | Công thức đồ thị có hướng $G=(V,E,W)$ Hàng Xanh (`20` nút, `37` cung, `9` cung một chiều, `12.706,71 m`), chỉ vào **Hình 2.1** giải thích ma trận Gaussian ($\sigma = 626,83\text{ m}$, `135/400` ô khác 0 = `33,8%`) và Laplacian chuẩn hóa. *Chuyển lời cho Khang.* |
-| **09:30 – 13:00** | **S12 – S14** | **Nguyễn Duy Khang** | 3,50p | Phân tích nút thắt Exact KNN $O(N\cdot d)$ và $O(N^2\cdot d)$; cơ chế toán học LSH ($(r_1, r_2, p_1, p_2)$-sensitive, $p$-stable L2, `bucketLength` & `numHashTables`); kiến trúc ANN FAISS (IVF-PQ về lý thuyết và trọng tâm thực nghiệm **HNSW** đồ thị đa tầng `M`, `efConstruction`, `efSearch`). *Chuyển lời cho Trung sang Chương 3.* |
-| **13:00 – 14:00** | **S15** | **Phạm Thành Trung** | 1,00p | Mô tả quy mô thực tế 4 nguồn dữ liệu: `METR-LA` (`69,43 → 9,77 MiB`, `7,11×`), `PEMS-BAY` (`81,75 → 25,39 MiB`, `3,22×`), Hàng Xanh (`20/37`) và Open-Meteo (`90` ngày, `2.160` giờ, `27,81°C`, `696,5 mm`). *Chuyển lời cho Duy.* |
-| **14:00 – 15:00** | **S16** | **Vũ Văn Duy** | 1,00p | Giới thiệu 3 môi trường thực nghiệm (`aarch64` 4 vCPU / 3,82 GiB cho `[D1–D3]`, VM `Ubuntu 24.04 x86_64` 6 vCPU / 7,75 GiB cho `[K4]/[K6]` nâng lên 15,6 GiB cho `[K7]`, WSL/Python 3.10–3.11 cho GIGO/Cổng A/Dashboard) và bộ 2 nhóm chỉ số hệ thống & truy vấn (`Recall@10` chuẩn `float64`, trung vị lặp). *Chuyển lời cho Trung.* |
-| **15:00 – 16:45** | **S17** | **Phạm Thành Trung** | 1,75p | Trình bày **KB1 GIGO** kèm **Hình 3.1**: audit thô (`575.302` ô `0.0` = `8,11%`, đỉnh `00:00` `10,45%`), kết quả làm sạch PR #12 (`6.543.256` & `16.937.179` dòng) và xác nhận độc lập Cổng A PR #16 trên 532 cảm biến (`verify_gate_a.py`, lưu CSV & SHA-256: `11.016` gap METR-LA; `393` gap gồm `3.900` mốc DST PEMS-BAY; quy tắc `55 phút` không nối qua gap/DST). *Chuyển lời cho Duy.* |
-| **16:45 – 18:15** | **S18** | **Vũ Văn Duy** | 1,50p | Trình bày **KB2 Pandas vs. PySpark (`1M–16,94M`)** kèm **Hình thời gian thực thi**: chỉ rõ dấu `× mem_limit` của Pandas tại `16,94M` rolling (`> 3.217 MiB`), PySpark hoàn tất `4,179 s / 2.185 MiB` và điểm hòa vốn vượt startup JVM (`3,08 s`). *Chuyển lời cho Khang.* |
-| **18:15 – 20:15** | **S19** | **Nguyễn Duy Khang** | 2,00p | Trình bày **KB3 Exact KNN vs. Spark LSH vs. FAISS HNSW** kèm **Hình `[K7]`**: chỉ rõ cụm điểm HNSW nằm góc trên-trái (`0,204 ms / 113× / 0,9965` và `0,516 ms / 158× / 0,9740`) so với ngôi sao đỏ Exact KNN (`23,002 ms` & `81,670 ms`); phân tích vì sao Spark BRP-LSH chỉ đo được ở `stride=12` (cấu hình `L=8` cần `82–97%` ứng viên, `485–493 ms`/truy vấn; join theo lô tràn bộ nhớ ở `1,41M`) nên không đưa vào mẻ stride 1, và kết quả đối chứng `raw→sạch` PR #15 đã chốt Cổng A qua PR #16 (`0,998 / 0,213 ms` trên `6,43M` & `0,990 / 0,490 ms` trên `16,93M`, khẳng định làm sạch giữ nguyên đánh đổi HNSW, không nối qua gap/DST). *Chuyển lời cho Trung.* |
-| **20:15 – 21:30** | **S20** | **Phạm Thành Trung** | 1,25p | Trình bày **KB4 Case Study TP.HCM**: kết quả kiểm định GIS `19/20 PASS (0 FAIL)`, đặc trưng mùa mưa Open-Meteo (`898/2.160` giờ mưa, đỉnh `41,6 mm/ngày`, `111` giờ `≥ 2 mm/h`) và nhắc lại ranh giới không chạy OLS khi chưa có chuỗi tốc độ Hàng Xanh cùng kỳ. **Câu kết luận về mưa** (nháp chờ nhóm duyệt: [draft_ket_luan_tac_dong_mua.md](./draft_ket_luan_tac_dong_mua.md)): *"Hơn một nửa số giờ mưa vừa–lớn (57/111) rơi vào khung 13:00–17:59, nên mưa là yếu tố cần đưa vào khi phân tích ùn tắc ở Hàng Xanh; nhưng nhóm chưa định lượng được mức giảm tốc độ vì chưa có dữ liệu tốc độ Hàng Xanh cùng kỳ."* *Chuyển lời cho Duy.* |
-| **21:30 – 24:30** | **S21 – S23** | **Vũ Văn Duy** | 3,00p | Giới thiệu **Web Dashboard Streamlit 4 trang** (S21 — chỉ ảnh màn hình thực tế sau khi cập nhật Tuần 8), tóm lược luồng **Video Demo 10–15 phút** (S22) và tổng kết 4 thành tựu định lượng chính của đồ án (S23). *Chuyển lời cuối cho Hôn.* |
-| **24:30 – 25:30** | **S24 – S26** | **Trần Hoàng Hôn** | 1,00p | Thẳng thắn nêu 4 hạn chế kỹ thuật (`local[*]`, gap lưới 5 phút, giới hạn BRP-LSH, thiếu cảm biến 24/7 Hàng Xanh), đề xuất hướng phát triển (Kafka + Spark Streaming đa node + ST-GNN/GraphRAG), điểm qua danh mục 5 tài liệu tham khảo chính (S25) và cảm ơn Thầy (S26). |
+| Thời gian | Slide | Người trình bày | Nội dung |
+| :---: | :---: | :--- | :--- |
+| **00:00–01:45** | **1–3** | Trần Hoàng Hôn | Mở đầu, đầu vào/đầu ra/mô hình, khoảng trống và kiến trúc |
+| **01:45–03:00** | **4** | Nguyễn Duy Khang | Spark, Parquet và tuning |
+| **03:00–04:50** | **5–7** | Phạm Thành Trung | GIGO, dữ liệu và kiểm chứng |
+| **04:50–05:35** | **8** | Vũ Văn Duy | Pandas vs. PySpark |
+| **05:35–06:50** | **9** | Nguyễn Duy Khang | Exact KNN, LSH và FAISS HNSW |
+| **06:50–07:30** | **10** | Phạm Thành Trung | Case study Hàng Xanh |
+| **07:30–08:45** | **11–12** | Vũ Văn Duy | Dashboard và kết luận |
+| **08:45–09:35** | **13–14** | Trần Hoàng Hôn | Hạn chế và tham khảo |
+| **09:35–10:00** | **15** | Vũ Văn Duy | Cảm ơn và hỏi đáp |
 
 ---
 
 ## IV. QUY TRÌNH QUAY & KIỂM DUYỆT TRƯỚC KHI NỘP (`16–19/12/2026`)
 
 1. **Cách quay ít rủi ro nhất cho Video 2 (4 thành viên online):**
-   - **Phương án A (tự nhiên nhất):** Họp Google Meet/Teams 4 người, Hôn share full-screen Slide 26 trang, ghi hình bằng OBS (`1080p`), cả 4 bạn bật mic/cam và nối lời trực tiếp theo bảng mốc giờ ở Mục III (chỉ cần tập dượt 1 lượt `16/12` rồi quay chốt `17/12`).
+   - **Phương án A (tự nhiên nhất):** Họp Google Meet/Teams 4 người, Hôn share full-screen deck 15 slide, ghi hình bằng OBS (`1080p`), cả 4 bạn bật mic/cam và nối lời theo kịch bản 10 phút (tập dượt `16/12`, quay chốt `17/12`).
    - **Phương án B (dự phòng nếu lệch lịch):** Mỗi thành viên quay riêng phần slide của mình ở cùng độ phân giải `1920×1080` + bật cam góc trên-phải, gửi file về Duy ghép nối bằng CapCut/FFmpeg và cân bằng âm lượng đồng nhất (`-16 LUFS`).
 2. **Checklist kiểm duyệt trước khi tải lên Drive lớp (`19/12`):**
    - [ ] Video 1 nằm trong `10–15 phút`, chữ terminal/Dashboard đọc rõ, không bị lỗi `Traceback` chưa giải thích.
-   - [ ] Video 2 nằm trong `20–30 phút`, có đủ mặt/giọng của cả 4 thành viên (`Hôn`, `Khang`, `Trung`, `Duy`).
-   - [ ] Mọi con số đọc trong 2 video khớp 100% với **Báo cáo Word + PDF cuối kỳ** và **Slide 26 trang**.
+   - [ ] Video 2 trình bày trong `10 phút`, có đủ mặt/giọng của cả 4 thành viên (`Hôn`, `Khang`, `Trung`, `Duy`).
+   - [ ] Báo cáo Word/PDF cuối cùng đạt `50–70 trang`; slide báo cáo có `10–15 slide`.
+   - [ ] Mọi con số đọc trong 2 video khớp 100% với **Báo cáo Word + PDF cuối kỳ** và deck báo cáo **15 slide**.
    - [ ] Mỗi con số đọc to **đều đang hiện trên màn hình** và có nhãn lượt đo (dataset, số vector, stride, thô/sạch) — mục 0, quy tắc 1–2.
    - [ ] Cả 2 video có đoạn trả lời **đầu vào / đầu ra / mô hình** (mục 0.1) trong 2 phút đầu.
    - [ ] Các giới hạn được nói bằng lời: LSH chỉ stride 12, `local[*]`, chưa định lượng tác động của mưa.
