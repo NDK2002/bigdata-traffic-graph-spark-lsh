@@ -145,16 +145,17 @@ SLIDE_UPDATES: dict[int, dict] = {
             "Ứng dụng Streamlit 4 trang (04_hcm_dashboard/app.py, PR #10 + bản vá 48f5357): (1) Tổng quan pipeline, (2) GIS Hàng Xanh / METR-LA & thời tiết Open-Meteo, (3) Benchmark Explorer, (4) LSH/ANN Explorer.",
             "Số liệu nạp trực tiếp từ các tệp CSV đã commit trong repo (không nhập tay); trang LSH/ANN mặc định gộp trung vị các lần lặp K7 theo (stride, k, cấu hình máy) và có nút tắt gộp để soi từng run_id.",
             "Giữ minh bạch trạng thái thực nghiệm: phân biệt rõ nguồn dữ liệu, hiển thị riêng danh sách cấu hình bị dừng/bỏ qua (mem_limit, skipped, oom) thay vì biến thành số 0 giả.",
-            "[Chờ Tuần 8 — Duy]: Chèn ảnh chụp màn hình 4 trang Dashboard sau khi hoàn tất checklist nghiệm thu tại Issue #14.",
+            "Kiểm thử tự động ngày 13/12: Streamlit AppTest 4/4 trang PASS, không ngoại lệ; checklist nghiệm thu giao diện và ảnh chụp minh họa vẫn chờ nhóm bàn giao.",
+            "[Chờ nghiệm thu trực quan]: Chèn ảnh chụp màn hình 4 trang Dashboard sau khi hoàn tất checklist PASS/FAIL tại Issue #14.",
         ],
-        "notes": "[Tuần 8 — Nghiệm thu Dashboard] Sau khi @duyvv1712 nghiệm thu 4 trang và chụp ảnh (Issue #14), thay dòng placeholder cuối bằng 1–2 ảnh chụp màn hình thực tế của Dashboard.",
+        "notes": "[Cập nhật 13/12] AppTest tự động 4/4 trang PASS và kiểm tra trình duyệt cục bộ đã xác nhận điều hướng/hiển thị trang GIS. Chưa có nghiệm thu trực quan của nhóm hoặc ảnh bàn giao. Sau khi hoàn tất checklist PASS/FAIL tại Issue #14, thay dòng placeholder cuối bằng ảnh chụp thực tế Dashboard.",
     },
     22: {
         "bullets": [
             "Phần 1 (00:00–03:30): Kiến trúc repo, Data Contract Parquet (csv_to_partitioned_parquet.py), kết quả GIGO PySpark (gigo_cleaning.py + JSON) và kiểm chứng độc lập Cổng A (verify_gate_a.py).",
             "Phần 2 (03:30–08:30): Trình diễn benchmark Pandas vs. PySpark (benchmark_scaling_pandas_vs_spark.py) và đối chứng Exact KNN / Spark LSH / FAISS HNSW raw/sạch (benchmark_knn_lsh_faiss.py, plot_recall_latency.py).",
             "Phần 3 (08:30–12:00): Kiểm định GIS --strict (build_gis_inspection_map.py) và thao tác trực tiếp trên Web Dashboard Streamlit 4 trang (streamlit run 04_hcm_dashboard/app.py).",
-            "Phần 4 (12:00–13:00): Kiểm chứng khả năng tái lập qua bộ 27/27 unit test tự động (gồm verify_gate_a.py) và đối chiếu Checklist truy vết số liệu Chương 3.",
+            "Phần 4 (12:00–13:00): Kiểm chứng khả năng tái lập qua bộ 28/28 unit test tự động (gồm verify_gate_a.py và AppTest 4 view) và đối chiếu Checklist truy vết số liệu Chương 3.",
         ],
     },
     23: {

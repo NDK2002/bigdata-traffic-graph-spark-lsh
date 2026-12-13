@@ -1,6 +1,6 @@
 # Kịch bản thuyết trình đồ án
 
-**Nhóm 11 — Phân tích Dữ liệu lớn**<br>
+**Nhóm 11 — Phân tích Dữ liệu lớn**
 **Thời lượng dự kiến:** 7–8 phút (khoảng 1 phút mỗi slide)
 
 > Kịch bản khớp với bộ slide 8 trang của nhóm.

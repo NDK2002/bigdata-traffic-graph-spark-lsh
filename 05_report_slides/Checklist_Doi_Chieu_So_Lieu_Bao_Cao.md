@@ -1,24 +1,24 @@
 # CHECKLIST ĐỐI CHIẾU TRUY VẾT SỐ LIỆU BÁO CÁO & BIÊN BẢN SYNC TUẦN 8
 
 > **Người lập:** Trần Hoàng Hôn (`26410046`) — Trưởng nhóm / Tổng biên tập Báo cáo Nhóm 11
-> **Ngày rà soát:** `12/12/2026` *(cập nhật lần 4 sau hợp nhất **PR #15** Cổng B, **PR #16** Cổng A và rà soát hậu kiểm `fix/post-merge-review-pr15-16`)*
-> **Phạm vi:** Thực hiện đầu việc Tuần 8 của Trưởng nhóm theo [Kế hoạch thực hiện Tuần 8.md](../Kế%20hoạch%20thực%20hiện%20Tuần%208.md) — rà nguồn số liệu toàn bộ Quyển Báo cáo, giữ ranh giới giữa phần đã đo/đã merge (gồm Cổng A PR #16 & Cổng B PR #15), phần thăm dò cục bộ `06/12` (ghép cặp 10K) và phần chờ Duy nghiệm thu Dashboard / Tuần 9.
+> **Ngày rà soát:** `13/12/2026` *(cập nhật sau review tài liệu, chạy lại 28/28 unit test và AppTest 4/4 view; PR #15 Cổng B, PR #16 Cổng A đã được hợp nhất)*
+> **Phạm vi:** Rà nguồn số liệu Quyển Báo cáo, slide và tiến độ Tuần 8; giữ ranh giới giữa phần đã đo/đã merge (Cổng A PR #16 & Cổng B PR #15), phần thăm dò cục bộ `06/12` (ghép cặp 10K), kiểm thử tự động đã chạy lại `13/12` và phần nghiệm thu giao diện/ảnh Dashboard còn chờ nhóm.
 
 ---
 
-## I. PHÂN LOẠI TRẠNG THÁI CHỨNG CỨ ĐẾN `12/12/2026`
+## I. PHÂN LOẠI TRẠNG THÁI CHỨNG CỨ ĐẾN `13/12/2026`
 
 | Ký hiệu | Ý nghĩa ranh giới | Cách đưa vào Báo cáo |
 | :---: | :--- | :--- |
 | **`[OK-MAIN]`** | Đã chạy, có tệp CSV/JSON/code nguồn trên `main` và đã đối khớp tự động đến `12/12`. | Trình bày như kết quả chính thức đã kiểm chứng. |
 | **`[OK-LOCAL]`** | Script đã lên `main`, nhưng kết quả chạy cục bộ (`06/12`, vd ghép cặp `10K`) nằm trong `data/interim/audit_week4/` (bị `.gitignore`). | Nêu rõ là kết quả kiểm toán/thăm dò cục bộ ngày `06/12` cùng giới hạn phạm vi (không khái quát thành benchmark quy mô lớn). |
-| **`[PENDING]`** | Chưa chạy hoặc chưa nghiệm thu sau bản vá mới nhất (`08/12`). | Ghi rõ trạng thái chờ Tuần 8–9 hoặc giới hạn; **không** đánh dấu hoàn thành trước khi có tệp nguồn và review. |
+| **`[PENDING]`** | Chưa chạy hoặc chưa nghiệm thu trực quan tại mốc rà soát `13/12`. | Ghi rõ trạng thái chờ Tuần 8–9 hoặc giới hạn; **không** đánh dấu hoàn thành trước khi có tệp nguồn và review. |
 
 ---
 
 ## II. BẢNG TRUY VẾT SỐ LIỆU BÁO CÁO → NGUỒN CHỨNG CỨ
 
-| Bảng / Hình / Mục trong Báo cáo | Nguồn kiểm chứng trực tiếp trên repo | Trạng thái | Ghi chú đối chiếu (`12/12/2026`) |
+| Bảng / Hình / Mục trong Báo cáo | Nguồn kiểm chứng trực tiếp trên repo | Trạng thái | Ghi chú đối chiếu (`13/12/2026`) |
 | :--- | :--- | :---: | :--- |
 | **Bảng 0.1** (Danh mục từ viết tắt) | Chuẩn hóa từ các thuật ngữ dùng xuyên suốt Ch.1–3 | `[OK-MAIN]` | 17 thuật ngữ khớp văn bản toàn quyển. |
 | **Bảng 1.1 & Bảng 3.1** (Quy mô 4 nguồn dữ liệu) | `01_data_ingestion/gigo_audit_report.md`, `hang_xanh_nodes.csv`, `hang_xanh_edges.csv`, `hang_xanh_adjacency_gaussian.csv`, `open_meteo_hcm_sample.csv`, kích thước thực `data/raw/*.csv` & `data/interim/*_sample.parquet` | `[OK-MAIN]` | `METR-LA`: `69,43 MiB → 9,77 MiB` (`7,11×`, 4 partitions, `7.094.304` dòng); `PEMS-BAY`: `81,75 MiB → 25,39 MiB` (`3,22×`, 6 partitions, `16.937.700` dòng); Hàng Xanh: `20` nút / `37` cạnh (`12.706,71 m`); Open-Meteo: `2.160` dòng (`90` ngày). |
@@ -39,9 +39,9 @@
 | **Bảng 3.13 & §3.4.2(d)** (Đối chứng `[K7]` `stride=1` raw → sạch GIGO — **PR #15 & PR #16**) | `03_benchmarks_similarity/knn_lsh_faiss_results.csv` (`+75` dòng `status=ok`, `6 run_id` ngày `09/12`), `02_pyspark_gigo/evidence_gate_a/summary.json` (`11/12`) | `[OK-MAIN]` | **Đã hợp nhất PR #15 (Cổng B) & PR #16 (Cổng A, `11/12`):** `METR-LA` (`6.275.355 → 6.426.241`, `+150.886`): HNSW `efS=64` đạt `0,998 / 0,213 ms`; `PEMS-BAY` (`16.924.298 → 16.929.304`, `+5.006`): `0,990 / 0,490 ms`; đỉnh RSS trung vị `5.722` / `10.412 MiB` (tối đa `5.758` / `10.511 MiB`). Đã thống nhất làm tròn nửa lên 3 chữ số thập phân toàn bảng (`0,089`/`0,090`/`0,368`/`0,516 ms`) và Trung xác nhận khớp tuyệt đối `+150.886`/`+5.006` cửa sổ + điều kiện `span = 55 phút` không nối qua gap/DST. |
 | **Bảng 3.14 & Bảng 3.15** (Kiểm chứng GIS Hàng Xanh & METR-LA — trước là 3.13/3.14) | `04_hcm_dashboard/build_gis_inspection_map.py --strict`, `gis_inspection_notes.md`, `hang_xanh_field_verification.md`, `hang_xanh_edges.csv` | `[OK-MAIN]` | Đã chạy lại `--strict` ngày `08/12`: `14 PASS + 1 WARN (HX_20) + 0 FAIL` (Hàng Xanh) và `5 PASS + 0 FAIL` (METR-LA) = `19/20 PASS`; `9` cung một chiều khớp từng m/làn đường. |
 | **Bảng 3.16** (Thống kê 90 ngày Open-Meteo Hàng Xanh — trước là 3.15) | `01_data_ingestion/open_meteo_hcm_sample.csv` | `[OK-MAIN]` | **Đã sửa ngày `08/12`:** nhiệt độ TB chính xác là **`27,81°C`** (`27,8149°C`), bản cũ ghi `27,82°C`. Các chỉ số khác (`898/2.160` giờ mưa, `88/90` ngày, `696,5 mm`, đỉnh ngày `41,6 mm`, đỉnh giờ `10,4 mm/h`, `111` giờ $\ge 2,0\text{ mm/h}$, ẩm `82,51%`, gió `7,37 km/h`) khớp 100%. |
-| **§3.5.3 — Web Dashboard 4 trang** | `04_hcm_dashboard/app.py`, `dashboard_data.py`, `views/*.py` | `[PENDING]` | Mã nguồn đã gia cố (`48f5357`, `10/12`) và PASS tự động **Streamlit AppTest 4/4 trang** với cả dữ liệu raw & sạch (`11/12`); **chờ Duy** chạy checklist nghiệm thu giao diện và chụp ảnh minh họa (`12–13/12`). |
-| **Bảng 4.1 & Kết luận** | Tổng hợp Ch.1–Ch.3 | `[OK-MAIN]` | Đã cập nhật kết quả Cổng B (PR #15) và xác nhận Cổng A (PR #16, `11/12`); giữ lưu ý chờ nghiệm thu giao diện Dashboard trước khi chốt bản cuối. |
-| **Mục lục, Danh mục Hình/Bảng (.docx), Slide 26 trang & PDF cuối kỳ** | `populate_report_docx.py`, `Khung Báo cáo...docx`, `update_final_slides.py`, `Khung Slide...pptx`, `Kich_Ban_2_Video_Tuan_9.md` | `[OK-MAIN]` *(Word/Slide)* / `[PENDING]` *(PDF/Video)* | Bản `.docx` (**55 trang**) đã đồng bộ Bảng 3.13 & cập nhật TOC (`11/12`); `18/26` slide cuối kỳ + 5 biểu đồ & kịch bản 2 Video đã đồng bộ (`10–11/12`); xuất PDF và quay 2 Video thực hiện Tuần 9 (`16–20/12`). |
+| **§3.5.3 — Web Dashboard 4 trang** | `04_hcm_dashboard/app.py`, `dashboard_data.py`, `views/*.py` | `[PENDING]` | Đã chạy lại Streamlit AppTest trên đủ 4 trang ngày `13/12`, **0 ngoại lệ**; đã mở ứng dụng cục bộ, kiểm tra điều hướng và hiển thị GIS. Chưa có checklist PASS/FAIL và ảnh chụp do thành viên phụ trách nghiệm thu chưa bàn giao; giữ trạng thái pending cho đến khi nhóm chốt. |
+| **Bảng 4.1 & Kết luận** | Tổng hợp Ch.1–Ch.3 | `[OK-MAIN]` | Đã cập nhật kết quả Cổng B (PR #15) và xác nhận Cổng A (PR #16, `11/12`); cần diễn đạt Dashboard là đã triển khai/kiểm thử tự động, nhưng nghiệm thu giao diện còn chờ. |
+| **Mục lục, Danh mục Hình/Bảng (.docx), Slide 26 trang & PDF cuối kỳ** | `populate_report_docx.py`, `Khung Báo cáo...docx`, `update_final_slides.py`, `Khung Slide...pptx`, `Kich_Ban_2_Video_Tuan_9.md` | `[OK-MAIN]` *(Word/Slide)* / `[PENDING]` *(PDF/Video)* | Bản `.docx` (**55 trang theo lần xuất trước**) đã đồng bộ Bảng 3.13 & TOC; `18/26` slide cuối kỳ + 5 biểu đồ và kịch bản 2 Video đã đồng bộ. Chưa xuất PDF cuối do cần chèn ảnh Dashboard/review; máy hiện tại không có Word/LibreOffice để xuất, sẽ xuất từ Word sau khi nhóm duyệt và kiểm tra lại số trang, mục lục, bảng/hình. |
 
 ---
 
@@ -69,9 +69,24 @@
    - **Gia cố mã nguồn & kiểm thử (`27/27 unit test PASS`):** bổ sung `validate_clean_contract()` kiểm chứng đủ 6 cột Data Contract `[K2]` (`hour`, `day_of_week`, `year_month`), chặn `±Inf` không bị đếm nhầm vào `physical_outlier` trong cả `verify_gate_a.py` & `gap_origin_audit.py`, tự thêm `HERE` vào `sys.path`, thêm 2 unit test mới (`9/9` cho `test_verify_gate_a.py`), chừa lề đáy `rect=[0, 0.03, 1, 1]` cho `plot_recall_latency.py`, và lọc expander dữ liệu thô trong `04_hcm_dashboard/views/similarity.py` theo đúng `dataset` đang chọn (`raw_subset`).
    - **Đồng bộ tài liệu bỏ sót:** cập nhật `05_report_slides/Kich_Ban_2_Video_Tuan_9.md` (`27/27` unit test, Cổng A PR #16, khớp mốc thời lượng Slide 22) và `Bản thảo Chương 3 Khung thực nghiệm.md` (gỡ ghi chú chờ tích hợp PR #16, thống nhất mục `§3.5.3` cho Web Dashboard).
 
+8. **Rà soát và kiểm thử lại của trưởng nhóm (`13/12/2026`):**
+   - Chạy lại toàn bộ unit test theo 4 thư mục: `02_pyspark_gigo` **15/15**, `03_benchmarks_similarity` **8/8**, `04_hcm_dashboard` **4/4** (gồm AppTest điều hướng đủ bốn view), `05_report_slides` **1/1** — tổng **28/28 PASS**. Lệnh dùng trong PowerShell từ gốc repo:
+     ```powershell
+     $env:PYTHONUTF8='1'
+     $py='..\.venv\Scripts\python.exe'
+     foreach ($d in @('02_pyspark_gigo','03_benchmarks_similarity','04_hcm_dashboard','05_report_slides')) {
+       & $py -m unittest discover -s $d -p 'test_*.py' -v
+       if ($LASTEXITCODE -ne 0) { throw "Tests failed: $d" }
+     }
+     ```
+     Môi trường đã dùng là Python `3.10.11` tại `.venv` ở thư mục dự án cha.
+   - Chạy `streamlit.testing.v1.AppTest` trực tiếp qua trang Tổng quan, GIS, Benchmark và LSH/ANN — **4/4 trang không có ngoại lệ**. Browser smoke check xác nhận `http://localhost:8501/_stcore/health` trả `200 / ok`, điều hướng đến GIS và các chỉ số `20` nút, `37` cạnh, `9` cung một chiều hiển thị. Đây là kiểm tra kỹ thuật cục bộ, **không thay thế** checklist nghiệm thu trực quan của Duy/nhóm.
+   - Rà văn bản Word/slide: số liệu raw/clean trong §3.4.2(d) và các chỉ tiêu GIS phù hợp bằng chứng đã liệt kê; sửa nguồn tạo Word/Slide để nói rõ Dashboard đã triển khai và AppTest PASS, nhưng nghiệm thu giao diện/ảnh vẫn chờ. Không khóa tài liệu và không xuất PDF khi còn chờ ảnh/review.
+   - Kiểm tra khả năng xuất PDF tại máy hiện tại: không tìm thấy `winword.exe` hoặc `soffice.exe`; vì vậy chưa thể tạo/kiểm chứng PDF tại đây. Sau khi nhóm duyệt, mở bản Word bằng Microsoft Word, cập nhật field/TOC (`Ctrl+A`, `F9`), dùng **File → Export → Create PDF/XPS**, rồi kiểm tra PDF thực tế.
+
 ---
 
-## IV. TIẾN ĐỘ QUYẾT ĐỊNH TUẦN 8 (ISSUE `#14`, CẬP NHẬT `11/12/2026`)
+## IV. TIẾN ĐỘ QUYẾT ĐỊNH TUẦN 8 (ISSUE `#14`, CẬP NHẬT `13/12/2026`)
 
 > Trưởng nhóm (**Trần Hoàng Hôn**) theo dõi 4 đầu việc chốt Tuần 8 tại Issue `#14`:
 
@@ -80,8 +95,8 @@
 2. **Cổng B (`09–11/12`, Khang — ĐÃ XONG qua PR #15):**
    - [x] Khang đã chạy `benchmark_knn_lsh_faiss.py` (`Exact KNN` vs `FAISS HNSW`, `stride=1`, `--skip-lsh`, 3 lần lặp) trên `metr_la_cleaned.parquet` và `pems_bay_cleaned.parquet` (`+75` dòng `status=ok`, `6 run_id` ngày `09/12`), cập nhật §3.4.2(d) và đã được nghiệm thu, hợp nhất lên `main` (`11/12`).
 3. **Nghiệm thu Dashboard & Slide 26 trang (`12–14/12`, Duy + Hôn):**
-   - [x] Hôn đã đồng bộ `18/26` slide cuối kỳ kèm 5 biểu đồ (`update_final_slides.py`) và chạy tự động **AppTest 4/4 trang Dashboard** (0 lỗi trên cả raw & sạch).
-   - [ ] Duy kiểm thử giao diện 4 trang Dashboard sau `48f5357` + PR #15–#16, lập checklist PASS/FAIL và chụp ảnh minh họa sạch chèn vào **Slide 21** và **§3.5.3**.
+   - [x] Hôn đã đồng bộ `18/26` slide cuối kỳ kèm 5 biểu đồ (`update_final_slides.py`); ngày `13/12` chạy lại AppTest đủ 4 trang và kiểm tra điều hướng/trang GIS trên trình duyệt (không ngoại lệ).
+   - [ ] Duy/nhóm hoàn tất kiểm tra trực quan 4 trang Dashboard, lập checklist PASS/FAIL đối chiếu bộ lọc/raw-clean/đơn vị/nguồn và bàn giao ảnh chụp để chèn vào **Slide 21** và **§3.5.3**.
 4. **Khóa Chương 3 & lịch Tuần 9 (`14–15/12`, Hôn + cả nhóm):**
    - [x] Chuẩn bị sẵn kịch bản 2 Video (`05_report_slides/Kich_Ban_2_Video_Tuan_9.md`) và cập nhật Quyển Word (**55 trang**) kèm Bảng 3.13 PR #15 & xác nhận Cổng A PR #16.
    - [ ] Review chéo toàn quyển Word sau khi chèn ảnh Dashboard, chốt lịch xuất PDF đồng nhất và lịch quay 2 Video (Demo 10–15p, Thuyết trình 4 người 20–30p) trước hạn `20/12/2026`.

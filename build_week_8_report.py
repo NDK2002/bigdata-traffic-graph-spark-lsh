@@ -1,6 +1,6 @@
 """Sinh bản nháp Báo cáo Tuần 8 theo mẫu CITD/UIT của Nhóm 11.
 
-Cập nhật Tuần 8 (mốc 11/12/2026 — sau khi hợp nhất PR #15 hoàn thành Cổng B và PR #16 hoàn thành Cổng A);
+Cập nhật Tuần 8 (mốc 13/12/2026 — sau khi hợp nhất PR #15 hoàn thành Cổng B và PR #16 hoàn thành Cổng A);
 sẽ cập nhật bản cuối (15/12) sau khi Duy nghiệm thu Dashboard và cả nhóm review chéo.
 """
 
@@ -84,12 +84,12 @@ def main():
     add_section_header(
         doc,
         "1",
-        "Nội dung công việc trong tuần (Tuần 8: 09/12 – 15/12/2026; cập nhật ngày 12/12 sau PR #15, PR #16 & hậu kiểm)",
+        "Nội dung công việc trong tuần (Tuần 8: 09/12 – 15/12/2026; cập nhật ngày 13/12 sau PR #15, PR #16 & hậu kiểm)",
     )
     add_bullet_point(
         doc,
         "Gia cố mã nguồn, chuẩn hóa lọc biểu đồ và mở rộng kiểm thử tự động (48f5357, hậu PR #15–#16, 10–12/12)",
-        "Đã chuẩn hóa xử lý đường dẫn/URI Parquet Unicode trong csv_to_partitioned_parquet.py, siết chuẩn hóa sensor_id & kiểm soát non-finite trong gap_origin_audit.py, sửa cơ chế gom trung vị & lọc expander theo dataset đang chọn trong Dashboard (dashboard_data.py, views/similarity.py), bổ sung lọc --datasets và bố cục 2×2 có chừa lề cho plot_recall_latency.py (bảo vệ Hình 3.7), tách lọc cấu hình trong build_ch3_figures.py, vá tương thích Python 3.10+/biên DST/kiểm chứng đủ 6 cột Data Contract cho verify_gate_a.py và đạt 27/27 unit test PASS trên cả 4 phân hệ.",
+        "Đã chuẩn hóa xử lý đường dẫn/URI Parquet Unicode trong csv_to_partitioned_parquet.py, siết chuẩn hóa sensor_id & kiểm soát non-finite trong gap_origin_audit.py, sửa cơ chế gom trung vị & lọc expander theo dataset đang chọn trong Dashboard (dashboard_data.py, views/similarity.py), bổ sung lọc --datasets và bố cục 2×2 có chừa lề cho plot_recall_latency.py (bảo vệ Hình 3.7), tách lọc cấu hình trong build_ch3_figures.py, vá tương thích Python 3.10+/biên DST/kiểm chứng đủ 6 cột Data Contract cho verify_gate_a.py; sau bổ sung AppTest đa trang ngày 13/12 đạt 28/28 unit test PASS.",
     )
     add_bullet_point(
         doc,
@@ -116,7 +116,7 @@ def main():
     add_bullet_point(
         doc,
         "Trần Hoàng Hôn (Trưởng nhóm — MSSV: 26410046)",
-        "Hoàn tất bản vá hardening 48f5357; mở Issue #14; review, kiểm chứng độc lập, hợp nhất PR #15 (Cổng B) và PR #16 (Cổng A); vá hậu-merge plot_recall_latency.py (--datasets), verify_gate_a.py (Python 3.10+, biên DST, Data Contract 6 cột, nâng tổng lên 27/27 unit test PASS) và rà soát đồng bộ Slide 16/Bảng 3.13/kịch bản Video (12/12); chạy AppTest 4 trang Dashboard; đồng bộ Quyển Báo cáo Word, Slide 26 trang, kịch bản 2 Video Tuần 9 và cập nhật toàn bộ hồ sơ tiến độ.",
+        "Hoàn tất bản vá hardening 48f5357; mở Issue #14; review, kiểm chứng độc lập, hợp nhất PR #15 (Cổng B) và PR #16 (Cổng A); vá hậu-merge plot_recall_latency.py (--datasets), verify_gate_a.py (Python 3.10+, biên DST, Data Contract 6 cột); bổ sung test AppTest đa trang, nâng tổng lên 28/28 unit test PASS ngày 13/12; rà soát đồng bộ Slide 16/Bảng 3.13/kịch bản Video; đồng bộ Quyển Báo cáo Word, Slide 26 trang, kịch bản 2 Video Tuần 9 và hồ sơ tiến độ.",
     )
     add_bullet_point(
         doc,
@@ -137,8 +137,8 @@ def main():
     add_section_header(doc, "3", "Báo cáo quá trình thực hiện (Kết quả đạt được đến 11/12)")
     add_bullet_point(
         doc,
-        "Hoàn tất đồng thời Cổng A (PR #16) & Cổng B (PR #15) và kiểm chứng tự động 27/27 unit test",
-        "Toàn bộ 27/27 bài kiểm thử đơn vị (15 test ở 02_pyspark_gigo gồm 9 test verify_gate_a.py, 8 test ở 03_benchmarks_similarity, 3 test ở 04_hcm_dashboard, 1 test ở 05_report_slides) đều PASS (cả chế độ chuẩn và python -O). Cả 4 trang Dashboard chạy qua AppTest với cả dữ liệu raw và sạch không phát sinh ngoại lệ; mọi số liệu bảng đối chứng raw→sạch trong Chương 3 §3.4.2(d) đã đối khớp 100% trên toàn bộ 24,03 triệu hàng.",
+        "Hoàn tất đồng thời Cổng A (PR #16) & Cổng B (PR #15), kiểm chứng tự động 28/28 unit test",
+        "Toàn bộ 28/28 bài kiểm thử đơn vị (15 test ở 02_pyspark_gigo gồm 9 test verify_gate_a.py, 8 test ở 03_benchmarks_similarity, 4 test ở 04_hcm_dashboard gồm AppTest chuyển qua đủ 4 view, 1 test ở 05_report_slides) đều PASS trong lượt chạy ngày 13/12. Cả 4 trang Dashboard không phát sinh ngoại lệ; mọi số liệu bảng đối chứng raw→sạch trong Chương 3 §3.4.2(d) đã đối khớp 100% trên toàn bộ 24,03 triệu hàng.",
     )
     add_bullet_point(
         doc,
@@ -182,7 +182,7 @@ def main():
     )
 
     doc.save(str(OUT_PATH))
-    print(f"SUCCESS: Generated Week 8 Draft Report at: {OUT_PATH}")
+    print("SUCCESS: Generated Week 8 Draft Report at: " + str(OUT_PATH).encode("ascii", "backslashreplace").decode("ascii"))
 
 
 if __name__ == "__main__":
