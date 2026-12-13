@@ -1,8 +1,10 @@
+ 
+
 # Đánh giá tình trạng đồ án
 
-**Nhóm:** Nhóm 11 — Phân tích dữ liệu lớn  
-**Ngày đánh giá:** 13/12/2026  
-**Hạn nộp:** 20/12/2026  
+**Nhóm:** Nhóm 11 — Phân tích dữ liệu lớn
+**Ngày đánh giá:** 13/12/2026
+**Hạn nộp:** 20/12/2026
 **Mức hoàn thành tổng thể ước tính:** **khoảng 87%**
 
 ## 1. Kết luận chung
@@ -13,17 +15,17 @@ Nên coi đồ án ở trạng thái **“có thể bảo vệ được nhưng c
 
 ## 2. Tiến độ theo đầu ra
 
-| Hạng mục | Tình trạng | Nhận xét |
-|---|---|---|
-| Đề cương, kế hoạch Tuần 4–8 | Đã hoàn thành | Có tài liệu Markdown/Word/Excel tương ứng. |
-| Thu thập và chuẩn hóa dữ liệu | Đã hoàn thành | METR-LA, PEMS-BAY, Hàng Xanh và Open-Meteo đã có đầu ra. |
-| PySpark GIGO và Parquet | Đã hoàn thành | Cổng A đã xác nhận trên toàn bộ dữ liệu. |
-| Benchmark Pandas vs. PySpark | Đã hoàn thành | Có kết quả 1M–16,94M dòng, hình và báo cáo phân tích. |
-| Exact KNN vs. Spark LSH vs. FAISS | Đã hoàn thành ở mức thực nghiệm chính | Có kết quả raw/clean và giới hạn phạm vi rõ ràng. |
-| Dashboard Streamlit 4 trang | Tự động kiểm thử đạt, chờ nghiệm thu trực quan | AppTest 4/4 trang PASS; đã mở ứng dụng và kiểm tra điều hướng/trang GIS. Checklist PASS/FAIL và ảnh minh họa của nhóm còn chờ. |
-| Báo cáo Word và slide | Khá hoàn chỉnh, chưa khóa bản cuối | Cả báo cáo và bộ 26 slide đã đồng bộ Cổng A/B; cần review chỉnh text và xuất PDF. |
-| Video Tuần 9 | Chưa hoàn thành | Có kịch bản; cần quay và kiểm tra thời lượng/nội dung. |
-| Kiểm thử | PASS | Chạy lại toàn bộ 4 nhóm: **28/28 unit test PASS**; test AppTest chuyển qua đủ 4 view, không ngoại lệ. |
+| Hạng mục                          | Tình trạng                                     | Nhận xét                                                                                                                       |
+| --------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Đề cương, kế hoạch Tuần 4–8       | Đã hoàn thành                                  | Có tài liệu Markdown/Word/Excel tương ứng.                                                                                     |
+| Thu thập và chuẩn hóa dữ liệu     | Đã hoàn thành                                  | METR-LA, PEMS-BAY, Hàng Xanh và Open-Meteo đã có đầu ra.                                                                       |
+| PySpark GIGO và Parquet           | Đã hoàn thành                                  | Cổng A đã xác nhận trên toàn bộ dữ liệu.                                                                                       |
+| Benchmark Pandas vs. PySpark      | Đã hoàn thành                                  | Có kết quả 1M–16,94M dòng, hình và báo cáo phân tích.                                                                          |
+| Exact KNN vs. Spark LSH vs. FAISS | Đã hoàn thành ở mức thực nghiệm chính          | Có kết quả raw/clean và giới hạn phạm vi rõ ràng.                                                                              |
+| Dashboard Streamlit 4 trang       | Tự động kiểm thử đạt, chờ nghiệm thu trực quan | AppTest 4/4 trang PASS; đã mở ứng dụng và kiểm tra điều hướng/trang GIS. Checklist PASS/FAIL và ảnh minh họa của nhóm còn chờ. |
+| Báo cáo Word và slide             | Khá hoàn chỉnh, chưa khóa bản cuối             | Cả báo cáo và bộ 26 slide đã đồng bộ Cổng A/B; cần review chỉnh text và xuất PDF.                                              |
+| Video Tuần 9                      | Chưa hoàn thành                                | Có kịch bản; cần quay và kiểm tra thời lượng/nội dung.                                                                         |
+| Kiểm thử                          | PASS                                           | Chạy lại toàn bộ 4 nhóm: **28/28 unit test PASS**; test AppTest chuyển qua đủ 4 view, không ngoại lệ.                          |
 
 ## 3. Các bằng chứng kỹ thuật đã đạt
 
@@ -65,13 +67,13 @@ Tổng kiểm thử hiện tại: **28/28 unit test PASS**; AppTest chuyển qua
 
 ## 6. Đánh giá rủi ro
 
-| Rủi ro | Mức | Hậu quả | Biện pháp |
-|---|---|---|---|
-| Sai text hoặc số liệu cuối báo cáo | Trung bình | Giảm uy tín và dễ bị trừ điểm | Review bắt buộc, đối chiếu checklist và khóa số liệu. |
-| Test Windows/Unicode thất bại | Thấp | Không tái lập đầy đủ | Đã chạy lại 28/28 PASS với UTF-8; giữ lệnh/môi trường trong hồ sơ. |
-| Dashboard chưa được nghiệm thu đủ | Trung bình | Chưa có minh chứng nghiệm thu trực quan cuối | AppTest 4/4 và browser smoke check đã PASS; nhóm hoàn tất checklist và ảnh minh họa. |
-| Video chưa thống nhất thông điệp | Trung bình | Bị đánh giá thiếu sản phẩm Tuần 9 | Dùng kịch bản hiện có và tập dượt trước quay. |
-| File dư/biến hơn trong thư mục nộp | Thấp | Gây nhầm lẫn | Kiểm kê file theo README và làm bản nộp riêng. |
+| Rủi ro                             | Mức        | Hậu quả                                      | Biện pháp                                                                            |
+| ---------------------------------- | ---------- | -------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Sai text hoặc số liệu cuối báo cáo | Trung bình | Giảm uy tín và dễ bị trừ điểm                | Review bắt buộc, đối chiếu checklist và khóa số liệu.                                |
+| Test Windows/Unicode thất bại      | Thấp       | Không tái lập đầy đủ                         | Đã chạy lại 28/28 PASS với UTF-8; giữ lệnh/môi trường trong hồ sơ.                   |
+| Dashboard chưa được nghiệm thu đủ  | Trung bình | Chưa có minh chứng nghiệm thu trực quan cuối | AppTest 4/4 và browser smoke check đã PASS; nhóm hoàn tất checklist và ảnh minh họa. |
+| Video chưa thống nhất thông điệp   | Trung bình | Bị đánh giá thiếu sản phẩm Tuần 9            | Dùng kịch bản hiện có và tập dượt trước quay.                                        |
+| File dư/biến hơn trong thư mục nộp | Thấp       | Gây nhầm lẫn                                 | Kiểm kê file theo README và làm bản nộp riêng.                                       |
 
 ## 7. Trạng thái hiện tại của Git
 
