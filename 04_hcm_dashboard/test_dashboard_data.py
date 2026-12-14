@@ -100,5 +100,15 @@ class DashboardSimilarityTests(unittest.TestCase):
         self.assertEqual(int(out.iloc[0]["repeats"]), 2)
 
 
+
+class DashboardFormatTests(unittest.TestCase):
+    def test_fmt_float_half_up_matches_chapter3_rounding(self):
+        self.assertEqual(data.fmt_float_half_up(0.5155), "0,516")
+        self.assertEqual(data.fmt_float_half_up(0.3675), "0,368")
+        self.assertEqual(data.fmt_float_half_up(0.0885), "0,089")
+        self.assertEqual(data.fmt_float_half_up(1234.5, 1), "1.234,5")
+        self.assertEqual(data.fmt_float_half_up(float("nan")), "—")
+
+
 if __name__ == "__main__":
     unittest.main()

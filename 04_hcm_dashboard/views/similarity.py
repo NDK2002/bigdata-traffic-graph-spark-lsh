@@ -38,7 +38,7 @@ def make_tooltip(k_label: str) -> list:
         alt.Tooltip("recall_at_k:Q", title=k_label, format=".3f"),
         alt.Tooltip("lat_mean_ms:Q", title="Trễ TB (ms)", format=".3f"),
         alt.Tooltip("lat_p95_ms:Q", title="Trễ p95 (ms)", format=".3f"),
-        alt.Tooltip("candidate_frac:Q", title="Tỷ lệ ứng viên", format=".2%"),
+        alt.Tooltip("candidate_frac:Q", title="Tỷ lệ ứng viên", format=".4~%"),
         alt.Tooltip("build_s:Q", title="Build (s)", format=".2f"),
         alt.Tooltip("index_mb:Q", title="Chỉ mục (MB)", format=",.1f"),
         alt.Tooltip("queries_timed:Q", title="Số truy vấn đo", format=","),
@@ -97,7 +97,7 @@ def scaling_chart(view: pd.DataFrame, field: str, title: str, methods: list[str]
 
 def results_table(view: pd.DataFrame, k_label: str = "Recall@10") -> pd.DataFrame:
     def num(v, digits=3):
-        return data.fmt_float(v, digits) if pd.notna(v) else "—"
+        return data.fmt_float_half_up(v, digits) if pd.notna(v) else "—"
 
     order = {m: i for i, m in enumerate(data.METHOD_ORDER)}
     out = view.assign(_order=view["method"].map(order).fillna(len(order))).sort_values(
@@ -109,7 +109,7 @@ def results_table(view: pd.DataFrame, k_label: str = "Recall@10") -> pd.DataFram
         "Cấu hình": out["config"],
         "Trạng thái": out["status"],
         k_label: out["recall_at_k"].map(num),
-        "Ứng viên (%)": (out["candidate_frac"] * 100).map(lambda v: num(v, 2)),
+        "Ứng viên (%)": (out["candidate_frac"] * 100).map(lambda v: num(v, 2) if pd.isna(v) or v >= 1 else num(v, 4)),
         "Trễ TB (ms)": out["lat_mean_ms"].map(num),
         "Trễ p95 (ms)": out["lat_p95_ms"].map(num),
         "Build (s)": out["build_s"].map(lambda v: num(v, 2)),
@@ -256,7 +256,7 @@ st.dataframe(results_table(subset[(subset["n_base"] == n_base) & subset["method"
 
 with st.expander(f"Dữ liệu thô của lựa chọn hiện tại ({dataset})"):
     st.dataframe(raw_subset, hide_index=True, width="stretch")
-    ds_slug = dataset.lower().replace(" (sạch)", "_cleaned").replace("-", "_")
+    ds_slug = dataset.lower().replace(" (sạch)", "_cleaned").replace(" (thô)", "").replace("-", "_")
     st.download_button(
         "Tải CSV",
         raw_subset.to_csv(index=False),

@@ -81,6 +81,18 @@ def fmt_float(value, digits: int = 3) -> str:
     return text.replace(",", "\u2009").replace(".", ",").replace("\u2009", ".")
 
 
+def fmt_float_half_up(value, digits: int = 3) -> str:
+    """Như fmt_float nhưng làm tròn nửa lên (0,5155 -> 0,516), khớp quy ước bảng §3.4.2 Chương 3."""
+    if isinstance(value, str):
+        return value
+    if pd.isna(value):
+        return "—"
+    from decimal import ROUND_HALF_UP, Decimal
+
+    rounded = Decimal(repr(float(value))).quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP)
+    return fmt_float(float(rounded), digits)
+
+
 def checks_frame(checks) -> pd.DataFrame:
     return pd.DataFrame([{"Kiểm tra": c.name, "Kết quả": c.status, "Chi tiết": c.detail or "—"} for c in checks])
 
@@ -259,7 +271,7 @@ def _similarity_results(path: str, mtime_ns: int) -> pd.DataFrame:
     name = (raw_ds.str.replace(".parquet", "", regex=False)
             .str.replace("_sample", "", regex=False).str.replace("_cleaned", "", regex=False)
             .str.replace("_", "-", regex=False).str.upper())
-    df["dataset_name"] = name.where(~is_cleaned, name + " (sạch)")
+    df["dataset_name"] = name + is_cleaned.map({True: " (sạch)", False: " (thô)"})
     df["method_label"] = df["method"].map(METHOD_LABELS).fillna(df["method"])
     df["config"] = [config_label(m, p) for m, p in zip(df["method"], df["params"])]
     df["representative"] = [is_representative(m, p) for m, p in zip(df["method"], df["params"])]
