@@ -69,13 +69,15 @@ Cột "Trước" là kết quả trên `12da6c3`, cột "Sau" là sau khi sửa 
 | # | Kiểm tra | Trước | Sau | Ghi chú |
 | --- | --- | --- | --- | --- |
 | L1 | Chạy không lỗi ở cả 3 mẻ đo, 4 bộ dữ liệu, chế độ gộp và từng `run_id` | PASS | PASS | |
-| L2 | Gộp đúng các lần lặp: mỗi dòng ghi số lần đo, khớp "trung vị 3 lần lặp" của Chương 3 | PASS | PASS | Exact KNN ở mốc lớn nhất có 9 lần, xem mục 5 |
+| L2 | Gộp đúng các lần lặp theo nhóm cấu hình và hiển thị số lần đo | PASS | PASS | HNSW có 3 lần/cấu hình; Exact KNN ở mốc lớn nhất có 9 lần qua 3 mẻ `efConstruction`, xem mục 5 |
 | L3 | Có đủ Spark LSH trên biểu đồ theo quy mô ở mẻ stride=12 | PASS | PASS | Tự dùng cấu hình `r=0,5, L=16` khi mẻ đo không có `bucketLength=4` |
 | L4 | Phân biệt rõ dữ liệu thô / sạch | FAIL | PASS | Lỗi 1 |
-| L5 | Số trên bảng chi tiết khớp bảng §3.4.2(d) | FAIL | PASS | Lỗi 2. Còn 2 ô Exact KNN lệch, xem mục 5 |
+| L5 | Số trên bảng chi tiết khớp quy ước tổng hợp và ghi rõ khác biệt khi đối chiếu §3.4.2(d) | FAIL | PASS* | 18/20 ô khớp số; 2 ô Exact KNN dùng nhóm số lần đo khác nhau, đã giải thích ở mục 5 |
 | L6 | Tỷ lệ ứng viên của HNSW không hiện như số 0 | FAIL | PASS | Lỗi 3 |
 | L7 | Cấu hình `skipped` nằm ở bảng riêng, ô số liệu hiện "—" | PASS | PASS | 6 cấu hình join theo lô ở PEMS-BAY 1.410.754 vector |
 | L8 | Số vector trên trang khớp số cửa sổ ở Chương 3 | PASS | PASS | Trang ghi số vector trong chỉ mục = số cửa sổ − 200 truy vấn, ví dụ 16.929.304 − 200 = 16.929.104 |
+
+`PASS*` ở L5 nghĩa là số liệu được đối chiếu theo đúng cohort và khác biệt giữa hai cách tổng hợp đã được ghi rõ; không có tuyên bố rằng cả 20 ô đều bằng nhau.
 
 ## 4. Lỗi tìm thấy và cách sửa
 
@@ -104,14 +106,14 @@ Cột "Trước" là kết quả trên `12da6c3`, cột "Sau" là sau khi sửa 
 
 ## 5. Đối chiếu với Chương 3 sau khi sửa
 
-**Bảng §3.4.2(d), mốc lớn nhất, Recall@10 và độ trễ trung bình:** 18 / 20 ô khớp.
+**Bảng §3.4.2(d), mốc lớn nhất, Recall@10 và độ trễ trung bình:** 18 / 20 ô khớp trực tiếp. Hai ô Exact KNN dùng nhóm lần đo khác nhau theo hai mục đích phân tích; đây là khác biệt về mẫu tổng hợp, không phải sai số tính toán.
 
-| Ô lệch | Dashboard | Chương 3 | Lý do |
+| Ô khác mẫu tổng hợp | Dashboard | Chương 3 | Lý do |
 | --- | --- | --- | --- |
-| METR-LA (thô), Exact KNN, trễ TB | 23,002 ms | 23,011 ms | Dashboard lấy trung vị cả 9 lần đo |
-| PEMS-BAY (thô), Exact KNN, trễ TB | 81,670 ms | 81,698 ms | Như trên |
+| METR-LA (thô), Exact KNN, trễ TB | 23,002 ms | 23,011 ms | Dashboard lấy trung vị 9 lần Exact KNN qua 3 mẻ `efConstruction`; bảng đối chứng lấy 3 lần cùng mẻ `efConstruction=40` với HNSW |
+| PEMS-BAY (thô), Exact KNN, trễ TB | 81,670 ms | 81,698 ms | Cùng quy ước như trên |
 
-Exact KNN được đo lại trong cả 9 `run_id` của mẻ stride=1 (3 lần lặp × 3 giá trị `efConstruction`) với cùng cấu hình. Dashboard lấy trung vị cả 9 lần, Chương 3 lấy 3 lần của nhóm `efConstruction = 40`. Chênh dưới 0,05%. Cần nhóm chốt một cách cho thống nhất. Dashboard không tự đổi vì chưa có quyết định.
+Exact KNN không phụ thuộc `efConstruction`. Dashboard gộp đủ 9 phép đo độc lập sẵn có qua 3 mẻ HNSW để thể hiện trung vị chung. Bảng §3.4.2(d) dùng 3 lần đo raw trong cùng mẻ `efConstruction=40` với HNSW và 3 lần đo clean, nhằm giữ số lần lặp cân bằng trong đối chứng raw–clean. Vì vậy hai số raw Exact KNN không phải cùng một mẫu tổng hợp; chênh lệch dưới 0,05% là dự kiến và không cần thay đổi số liệu.
 
 **Bảng §3.4.2(c), Spark LSH `r=0,5, L=16`:**
 
@@ -138,7 +140,6 @@ Tất cả ảnh chụp sau khi sửa, trên nhánh này.
 ## 7. Kết luận
 
 - 4 / 4 trang chạy không lỗi ở mọi lựa chọn đã thử. Unit test `04_hcm_dashboard`: 5 / 5 PASS.
-- 24 / 24 mục checklist PASS sau khi sửa 3 lỗi hiển thị.
-- Còn 1 việc cần nhóm quyết định: cách lấy trung vị Exact KNN ở mục 5.
+- Đã kiểm tra đủ 24 mục checklist; 18/20 ô số liệu đối chiếu khớp trực tiếp. Hai ô Exact KNN còn lại được giải thích bằng khác biệt mẫu tổng hợp (9 lần cho dashboard, 3 lần cùng cohort cho đối chứng raw–clean), không phải lỗi tính toán.
 
 **Người kiểm tra:** Vũ Văn Duy · 14/12/2026

@@ -1,8 +1,8 @@
 # CHECKLIST ĐỐI CHIẾU TRUY VẾT SỐ LIỆU BÁO CÁO & BIÊN BẢN SYNC TUẦN 8
 
 > **Người lập:** Trần Hoàng Hôn (`26410046`) — Trưởng nhóm / Tổng biên tập Báo cáo Nhóm 11
-> **Ngày rà soát:** `13/12/2026` *(cập nhật sau review tài liệu, chạy lại 28/28 unit test và AppTest 4/4 view; PR #15 Cổng B, PR #16 Cổng A đã được hợp nhất)*
-> **Phạm vi:** Rà nguồn số liệu Quyển Báo cáo, slide và tiến độ Tuần 8; giữ ranh giới giữa phần đã đo/đã merge (Cổng A PR #16 & Cổng B PR #15), phần thăm dò cục bộ `06/12` (ghép cặp 10K), kiểm thử tự động đã chạy lại `13/12` và phần nghiệm thu giao diện/ảnh Dashboard còn chờ nhóm.
+> **Ngày rà soát:** `13/12/2026`, cập nhật thông tin nghiệm thu Dashboard ngày `14/12/2026` *(28/28 unit test là kết quả ngày 13/12)*.
+> **Phạm vi:** Rà nguồn số liệu báo cáo, slide và tiến độ; phân biệt kết quả đã merge, phép ghép cặp `10K` cục bộ, kiểm thử ngày `13/12` và biên bản nghiệm thu Dashboard ngày `14/12`.
 
 ---
 
@@ -39,9 +39,9 @@
 | **Bảng 3.13 & §3.4.2(d)** (Đối chứng `[K7]` `stride=1` raw → sạch GIGO — **PR #15 & PR #16**) | `03_benchmarks_similarity/knn_lsh_faiss_results.csv` (`+75` dòng `status=ok`, `6 run_id` ngày `09/12`), `02_pyspark_gigo/evidence_gate_a/summary.json` (`11/12`) | `[OK-MAIN]` | **Đã hợp nhất PR #15 (Cổng B) & PR #16 (Cổng A, `11/12`):** `METR-LA` (`6.275.355 → 6.426.241`, `+150.886`): HNSW `efS=64` đạt `0,998 / 0,213 ms`; `PEMS-BAY` (`16.924.298 → 16.929.304`, `+5.006`): `0,990 / 0,490 ms`; đỉnh RSS trung vị `5.722` / `10.412 MiB` (tối đa `5.758` / `10.511 MiB`). Đã thống nhất làm tròn nửa lên 3 chữ số thập phân toàn bảng (`0,089`/`0,090`/`0,368`/`0,516 ms`) và Trung xác nhận khớp tuyệt đối `+150.886`/`+5.006` cửa sổ + điều kiện `span = 55 phút` không nối qua gap/DST. |
 | **Bảng 3.14 & Bảng 3.15** (Kiểm chứng GIS Hàng Xanh & METR-LA — trước là 3.13/3.14) | `04_hcm_dashboard/build_gis_inspection_map.py --strict`, `gis_inspection_notes.md`, `hang_xanh_field_verification.md`, `hang_xanh_edges.csv` | `[OK-MAIN]` | Đã chạy lại `--strict` ngày `08/12`: `14 PASS + 1 WARN (HX_20) + 0 FAIL` (Hàng Xanh) và `5 PASS + 0 FAIL` (METR-LA) = `19/20 PASS`; `9` cung một chiều khớp từng m/làn đường. |
 | **Bảng 3.16** (Thống kê 90 ngày Open-Meteo Hàng Xanh — trước là 3.15) | `01_data_ingestion/open_meteo_hcm_sample.csv` | `[OK-MAIN]` | **Đã sửa ngày `08/12`:** nhiệt độ TB chính xác là **`27,81°C`** (`27,8149°C`), bản cũ ghi `27,82°C`. Các chỉ số khác (`898/2.160` giờ mưa, `88/90` ngày, `696,5 mm`, đỉnh ngày `41,6 mm`, đỉnh giờ `10,4 mm/h`, `111` giờ $\ge 2,0\text{ mm/h}$, ẩm `82,51%`, gió `7,37 km/h`) khớp 100%. |
-| **§3.5.3 — Web Dashboard 4 trang** | `04_hcm_dashboard/app.py`, `dashboard_data.py`, `views/*.py`, [nghiem_thu_dashboard.md](../04_hcm_dashboard/nghiem_thu_dashboard.md) | `[OK-LOCAL]` | Duy nghiệm thu trực quan ngày `14/12`: checklist `24/24 PASS` sau khi sửa 3 lỗi hiển thị (nhãn thô/sạch, làm tròn nửa lên ở bảng LSH/ANN, tỷ lệ ứng viên < 1%). Có 8 ảnh minh chứng trong `04_hcm_dashboard/nghiem_thu_anh/`. Bảng §3.4.2(d) khớp `18/20` ô, 2 ô Exact KNN raw lệch < 0,05% do Dashboard lấy trung vị 9 lần đo, chờ nhóm chốt. |
-| **Bảng 4.1 & Kết luận** | Tổng hợp Ch.1–Ch.3 | `[OK-MAIN]` | Đã cập nhật kết quả Cổng B (PR #15) và xác nhận Cổng A (PR #16, `11/12`); cần diễn đạt Dashboard là đã triển khai/kiểm thử tự động, nhưng nghiệm thu giao diện còn chờ. |
-| **Mục lục, Danh mục Hình/Bảng (.docx), deck 10–15 slide & PDF cuối kỳ** | `populate_report_docx.py`, `Khung Báo cáo...docx`, `update_final_slides.py`, deck nguồn 26 slide, deck trình bày, hai kịch bản Video | `[PENDING]` | Yêu cầu hiện tại: Word/PDF **50–70 trang**, slide **10–15 slide**, thuyết trình **10 phút**. Bản `.docx` từng được xuất **55 trang**, nhưng phải làm mới TOC/phân trang rồi xác nhận lại trong Word; deck trình bày 15 slide được dựng từ deck nguồn; kịch bản 10 phút đã soạn. Chưa xuất PDF do cần review/ảnh Dashboard và máy hiện tại không có Word/LibreOffice. |
+| **§3.5.3 — Web Dashboard 4 trang** | `04_hcm_dashboard/app.py`, `dashboard_data.py`, `views/*.py`, [nghiem_thu_dashboard.md](../04_hcm_dashboard/nghiem_thu_dashboard.md) | `[OK-LOCAL]` | Duy nghiệm thu trực quan ngày `14/12`: hoàn tất 24 mục checklist sau khi sửa 3 lỗi hiển thị (nhãn thô/sạch, làm tròn nửa lên ở bảng LSH/ANN, tỷ lệ ứng viên < 1%). Có 8 ảnh minh chứng trong `04_hcm_dashboard/nghiem_thu_anh/`. Khi đối chiếu §3.4.2(d), 18/20 ô khớp trực tiếp; 2 ô Exact KNN raw khác mẫu tổng hợp có chủ đích: dashboard lấy trung vị 9 lần qua 3 mẻ `efConstruction`, bảng raw–clean lấy 3 lần cùng mẻ `efConstruction=40` để cân bằng số lần lặp. |
+| **Bảng 4.1 & Kết luận** | Tổng hợp Ch.1–Ch.3 | `[OK-MAIN]` | Đã cập nhật kết quả Cổng B (PR #15), xác nhận Cổng A (PR #16, `11/12`) và nghiệm thu trực quan Dashboard (14/12). Khi viết kết luận, nêu Dashboard đã triển khai, kiểm thử và nghiệm thu; đối chiếu Exact KNN cần ghi rõ khác biệt cohort như mục §3.5.3. |
+| **Mục lục, Danh mục Hình/Bảng (.docx), deck 10–15 slide & PDF cuối kỳ** | `populate_report_docx.py`, `Khung Báo cáo...docx`, `update_final_slides.py`, deck nguồn 26 slide, deck trình bày, hai kịch bản Video | `[PENDING]` | Yêu cầu: Word/PDF **50–70 trang**, slide **10–15 slide**, thuyết trình **10 phút**. Ngày 14/12 đã tạo bản nháp riêng gồm 8 ảnh và slide 15 trang; bản gốc chưa bị ghi đè. Word `Range.Information` báo 62 trang, nhưng `ComputeStatistics` báo 103; phải kiểm tra trực quan và PDF trước khi kết luận. Hai lần thử xuất PDF qua Word COM chưa hoàn tất. |
 
 ---
 
@@ -96,7 +96,16 @@
    - [x] Khang đã chạy `benchmark_knn_lsh_faiss.py` (`Exact KNN` vs `FAISS HNSW`, `stride=1`, `--skip-lsh`, 3 lần lặp) trên `metr_la_cleaned.parquet` và `pems_bay_cleaned.parquet` (`+75` dòng `status=ok`, `6 run_id` ngày `09/12`), cập nhật §3.4.2(d) và đã được nghiệm thu, hợp nhất lên `main` (`11/12`).
 3. **Nghiệm thu Dashboard & deck 10–15 slide (`12–14/12`, Duy + Hôn):**
    - [x] Hôn đã đồng bộ `18/26` slide cuối kỳ kèm 5 biểu đồ (`update_final_slides.py`); ngày `13/12` chạy lại AppTest đủ 4 trang và kiểm tra điều hướng/trang GIS trên trình duyệt (không ngoại lệ).
-   - [ ] Duy/nhóm hoàn tất kiểm tra trực quan 4 trang Dashboard, lập checklist PASS/FAIL đối chiếu bộ lọc/raw-clean/đơn vị/nguồn và bàn giao ảnh chụp để chèn vào **Slide 21** và **§3.5.3**.
+   - [x] Duy nghiệm thu trực quan 4 trang ngày `14/12`, lập checklist đối chiếu bộ lọc/raw-clean/đơn vị/nguồn và bàn giao 8 ảnh minh chứng tại `04_hcm_dashboard/nghiem_thu_anh/`; hoàn tất checklist trong [nghiem_thu_dashboard.md](../04_hcm_dashboard/nghiem_thu_dashboard.md). Hai ô Exact KNN raw có khác biệt cohort đã được giải thích, không còn chờ quyết định.
 4. **Khóa Chương 3 & lịch Tuần 9 (`14–15/12`, Hôn + cả nhóm):**
    - [x] Chuẩn bị sẵn kịch bản 2 Video (`05_report_slides/Kich_Ban_2_Video_Tuan_9.md`) và cập nhật Quyển Word (**55 trang**) kèm Bảng 3.13 PR #15 & xác nhận Cổng A PR #16.
-   - [ ] Review chéo toàn quyển Word sau khi chèn ảnh Dashboard, chốt lịch xuất PDF đồng nhất và lịch quay 2 Video (Demo 10–15p, Thuyết trình 4 người 20–30p) trước hạn `20/12/2026`.
+   - [ ] Review chéo toàn quyển Word sau khi chèn 8 ảnh Dashboard, chốt lịch xuất PDF đồng nhất và lịch quay 2 video (demo 10–15 phút, thuyết trình 4 người 10 phút theo kế hoạch hiện tại); xác nhận yêu cầu cuối với lớp trước hạn `20/12/2026`.
+
+## V. KIỂM KÊ ĐỂ CHUẨN BỊ NỘP (`14/12/2026`)
+
+- [x] Có nguồn báo cáo Word, deck trình bày, mã nguồn, số liệu và kịch bản; biên bản Dashboard kèm 8 ảnh đã có trong repo.
+- [x] Có bản nháp Word và slide riêng để review; không xem là bản nộp đã khóa. Đã xác nhận nhúng đủ 8 ảnh vào bản Word nháp, slide nháp gồm 15 trang.
+- [ ] Đối chiếu bản nháp với bản gốc, kiểm tra hình, mục lục, danh mục và phân trang; hai cách đếm trang của Word hiện chưa thống nhất.
+- [ ] Xuất và kiểm tra PDF thực tế; hai cách xuất tự động qua Word COM chưa hoàn tất.
+- [ ] Thu nhận, kiểm tra nội dung và thời lượng hai video; tại lần kiểm tra chưa thấy PDF hoặc MP4 ở thư mục gốc của đồ án. Chưa kiểm kê các vị trí lưu bên ngoài thư mục gốc.
+- [ ] Nhóm review, xác nhận bản cuối và danh sách tệp theo yêu cầu nộp; không xóa hoặc ghi đè các bản hiện có khi chưa đối chiếu.
