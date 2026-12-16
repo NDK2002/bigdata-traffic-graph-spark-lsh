@@ -1,0 +1,36 @@
+[
+  {
+    "file": "data/raw/METR-LA.csv",
+    "size_bytes": 72802450,
+    "rows": 34272,
+    "sensors": 207,
+    "timestamp_column": "Unnamed: 0",
+    "min_timestamp": "2012-03-01 00:00:00",
+    "max_timestamp": "2012-06-27 23:55:00",
+    "sensor_id_sample": [
+      "773869",
+      "767541",
+      "767542",
+      "717447",
+      "717446"
+    ],
+    "sample_dtype": "float64"
+  },
+  {
+    "file": "data/raw/PEMS-BAY.csv",
+    "size_bytes": 85718439,
+    "rows": 52116,
+    "sensors": 325,
+    "timestamp_column": "Unnamed: 0",
+    "min_timestamp": "2017-01-01 00:00:00",
+    "max_timestamp": "2017-06-30 23:55:00",
+    "sensor_id_sample": [
+      "400001",
+      "400017",
+      "400030",
+      "400040",
+      "400045"
+    ],
+    "sample_dtype": "float64"
+  }
+]

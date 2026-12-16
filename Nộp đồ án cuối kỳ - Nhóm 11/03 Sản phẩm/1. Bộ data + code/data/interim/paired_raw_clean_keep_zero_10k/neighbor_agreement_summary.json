@@ -1,0 +1,11 @@
+{
+  "k": 10,
+  "n_base": 10000,
+  "n_queries": 50,
+  "changed_base_windows": 247,
+  "changed_query_windows": 0,
+  "queries_with_changed_neighbor_set": 10,
+  "mean_neighbor_overlap": 0.9779999999999999,
+  "tie_break": "base position in the seeded permutation",
+  "warning": "Raw zero sentinels are not valid speeds; this is an exploratory sensitivity analysis."
+}

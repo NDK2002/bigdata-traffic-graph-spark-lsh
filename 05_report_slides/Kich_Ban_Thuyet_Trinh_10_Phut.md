@@ -62,7 +62,7 @@ Exact KNN là chuẩn đối chiếu, nhưng chi phí tăng theo số vector. Tr
 
 ### Slide 11 — Dashboard | 07:30–08:00 | Vũ Văn Duy
 
-Dashboard Streamlit có bốn trang: tổng quan, GIS, benchmark và LSH/ANN. Các biểu đồ đọc từ CSV trong repository để có thể truy vết số liệu. AppTest đã đi qua đủ bốn trang không có ngoại lệ. Tuy nhiên, checklist nghiệm thu trực quan và ảnh chụp do nhóm bàn giao vẫn còn chờ, nên nhóm không xem kiểm thử tự động là nghiệm thu giao diện.
+Dashboard Streamlit có bốn trang: tổng quan, GIS, benchmark và LSH/ANN. Các biểu đồ đọc từ CSV trong repository để có thể truy vết số liệu. AppTest đã đi qua đủ bốn trang không có ngoại lệ; ngày 14/12, nhóm đã kiểm tra trực quan 24 mục và lưu tám ảnh minh chứng. Khi so sánh Exact KNN, hai ô độ trễ thô dùng số lần đo tổng hợp khác nhau giữa Dashboard và bảng đối chứng; nhóm ghi rõ phạm vi để tránh hiểu nhầm.
 
 ### Slide 12 — Kết luận | 08:00–08:45 | Vũ Văn Duy
 

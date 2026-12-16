@@ -8,11 +8,12 @@
 - [DONE] Đồng bộ kết quả Cổng A (PR #16) và Cổng B (PR #15) vào tài liệu tiến độ và bản thảo báo cáo.
 - [DONE] Cập nhật checklist truy vết số liệu và rà soát ranh giới `[OK-MAIN] / [OK-LOCAL] / [PENDING]`.
 - [DONE] Chuẩn bị kịch bản video Tuần 9 và cập nhật mốc kiểm thử `28/28 PASS`.
+- [DONE] Tiếp nhận biên bản nghiệm thu trực quan ngày `14/12` và 8 ảnh Dashboard; mục L5 có `PASS*` do hai ô Exact KNN dùng mẫu tổng hợp khác nhau.
 
 ## Công việc cần hoàn thành trong Tuần 9
 
 1. [TODO] Chủ trì review chéo cuối với cả nhóm; khóa danh sách lỗi phải sửa trước nộp.
-2. [TODO] Khóa nội dung Chương 3 sau khi nhận ảnh nghiệm thu Dashboard từ Duy.
+2. [TODO] Đối chiếu biên bản và ảnh đã nhận, cập nhật Chương 3 và đưa bản thảo vào review trước khi khóa.
 3. [TODO] Rà đồng nhất số liệu giữa Word, slide, kịch bản video (đặc biệt phần raw/clean, run_id, đơn vị).
 4. [TODO] Mở Word, cập nhật toàn bộ field/TOC (`Ctrl+A`, `F9`), xuất PDF và kiểm tra lại PDF.
 5. [TODO] Chốt checklist hồ sơ nộp cuối, kiểm kê file trước khi bàn giao.
@@ -25,4 +26,4 @@
 
 ## Phụ thuộc
 
-- [BLOCKED] Chờ checklist nghiệm thu trực quan + ảnh Dashboard từ Vũ Văn Duy.
+- Checklist nghiệm thu và ảnh Dashboard đã có trong `04_hcm_dashboard/nghiem_thu_dashboard.md` và `04_hcm_dashboard/nghiem_thu_anh/`. Bản cuối vẫn cần review chéo, kiểm tra ảnh và xác nhận của nhóm.

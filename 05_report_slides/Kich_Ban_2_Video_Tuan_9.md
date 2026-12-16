@@ -1,6 +1,8 @@
 # KỊCH BẢN QUAY 2 VIDEO CUỐI KỲ — TUẦN 9 (NHÓM 11)
 ## MÔN: PHÂN TÍCH DỮ LIỆU LỚN (`BIG DATA ANALYTICS`) — CITD / UIT
 
+> **Cảnh báo rà soát ngày 15/12:** Sheet `YeuCau` trong [Final_Project.xlsx](../../Final_Project.xlsx) ghi video báo cáo **20–30 phút, 25–30 slide**, tất cả thành viên trình bày; video demo sản phẩm **10–15 phút**. Vì vậy phần video báo cáo 10 phút và các mục 15 slide dưới đây là kế hoạch cũ, chưa phù hợp bảng yêu cầu gốc, trừ khi giảng viên xác nhận có thay đổi. Dùng [kịch bản báo cáo 26 slide](./Kich_ban_bao_cao_26_slide.md) để chuẩn bị; phần demo bên dưới vẫn dùng để tham khảo và phải cập nhật kết quả test khi quay.
+
 > **Trạng thái:** Cập nhật ngày `13/12/2026` (đồng bộ sau PR #15 Cổng B, PR #16 Cổng A, rà soát hậu kiểm `fix/post-merge-review-pr15-16` và kiểm thử lại `28/28` unit test + AppTest đủ 4 view) để nhóm rà tại buổi review chéo `15/12` và quay/dựng trong `16–19/12/2026` (nộp trước hạn `20/12/2026`).
 > **Đồng bộ với:** [Khung Slide Báo cáo Phân tích dữ liệu lớn.pptx](../Khung%20Slide%20Báo%20cáo%20Phân%20tích%20dữ%20liệu%20lớn.pptx) (15 slide) · [Kịch bản thuyết trình 10 phút](./Kich_Ban_Thuyet_Trinh_10_Phut.md) · [Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md](./Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md)
 

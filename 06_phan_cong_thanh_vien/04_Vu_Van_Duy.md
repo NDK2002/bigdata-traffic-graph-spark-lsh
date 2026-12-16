@@ -7,14 +7,12 @@
 
 - [DONE] Hệ thống Dashboard 4 trang đã qua AppTest tự động (`4/4 PASS`) trong đợt kiểm thử tổng `28/28`.
 - [DONE] Kịch bản demo và thuyết trình đã có phân đoạn trình bày chính cho phần Dashboard/video.
+- [DONE] Ghi nhận nghiệm thu trực quan ngày `14/12`, đối chiếu CSV và bàn giao 8 ảnh trong `04_hcm_dashboard/nghiem_thu_anh/`; mục L5 là `PASS*`, có giải thích hai mẫu tổng hợp khác nhau.
 
 ## Công việc cần hoàn thành trong Tuần 9
 
-1. [TODO] Hoàn tất nghiệm thu trực quan Dashboard theo checklist PASS/FAIL cho 4 trang.
-2. [TODO] Chụp ảnh minh chứng các trang Dashboard để chèn vào slide/báo cáo (đặc biệt phần đang chờ ở tài liệu tiến độ).
-3. [TODO] Đối chiếu hiển thị Dashboard với nguồn CSV/log (raw/clean, run_id, đơn vị, trạng thái skipped).
-4. [TODO] Dẫn chính quay Video 1 (demo hệ thống) theo kịch bản đã thống nhất.
-5. [TODO] Phối hợp ghép/chuẩn hóa 2 video trước khi nộp (âm thanh, phụ đề, mốc thời gian).
+1. [TODO] Dẫn chính quay Video 1 (demo hệ thống) theo kịch bản đã thống nhất.
+2. [TODO] Phối hợp ghép/chuẩn hóa 2 video trước khi nộp (âm thanh, phụ đề, mốc thời gian).
 
 ## Đầu ra bắt buộc
 

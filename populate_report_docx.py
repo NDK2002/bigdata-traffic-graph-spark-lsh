@@ -32,6 +32,16 @@ FIG_3_4 = BASE_DIR / "03_benchmarks_similarity" / "figures" / "benchmark_pems_ba
 FIG_3_5 = BASE_DIR / "05_report_slides" / "figures" / "fig_3_5_spark_tuning_scaling.png"
 FIG_3_6 = BASE_DIR / "05_report_slides" / "figures" / "fig_3_6_knn_lsh_faiss_tradeoff.png"
 FIG_3_7 = BASE_DIR / "03_benchmarks_similarity" / "figures" / "knn_lsh_faiss_recall_latency.png"
+DASHBOARD_FIGURES = [
+    ("01_tong_quan.png", "Hình 3.8: Dashboard — tổng quan pipeline"),
+    ("02a_gis_hang_xanh.png", "Hình 3.9: Dashboard — đồ thị Hàng Xanh"),
+    ("02b_gis_metr_la.png", "Hình 3.10: Dashboard — cảm biến METR-LA"),
+    ("02c_gis_thoi_tiet.png", "Hình 3.11: Dashboard — bối cảnh thời tiết Open-Meteo"),
+    ("03_benchmark.png", "Hình 3.12: Dashboard — Benchmark Explorer"),
+    ("04_lsh_ann_stride1_metr_la_tho.png", "Hình 3.13: Dashboard — LSH/ANN, METR-LA thô"),
+    ("05_lsh_ann_stride1_pems_bay_sach.png", "Hình 3.14: Dashboard — LSH/ANN, PEMS-BAY sạch"),
+    ("06_lsh_ann_stride12_pems_bay_tho.png", "Hình 3.15: Dashboard — LSH/ANN, PEMS-BAY thô, stride 12"),
+]
 
 
 def set_cell_borders(cell, color="94A3B8", sz="4"):
@@ -60,6 +70,33 @@ def clear_paragraph_runs(p):
     for child in list(p._p):
         if child.tag != qn("w:pPr"):
             p._p.remove(child)
+
+
+def format_cover_pages(doc):
+    section_count = 0
+    title_counts = {"vi": 0, "en": 0}
+    for paragraph in doc.paragraphs:
+        if section_count == 2:
+            break
+        text = paragraph.text.strip()
+        if not text and not paragraph._p.xpath(".//w:drawing|.//w:pict|.//w:br|.//w:sectPr"):
+            paragraph.paragraph_format.line_spacing = Pt(5)
+            paragraph.paragraph_format.space_before = Pt(0)
+            paragraph.paragraph_format.space_after = Pt(0)
+        if text.startswith("XÂY DỰNG PIPELINE"):
+            title_counts["vi"] += 1
+            for run in paragraph.runs:
+                run.font.size = Pt(15)
+            paragraph.paragraph_format.line_spacing = 1.05
+        elif text.startswith("Building a Distributed"):
+            title_counts["en"] += 1
+            for run in paragraph.runs:
+                run.font.size = Pt(12)
+            paragraph.paragraph_format.line_spacing = 1.05
+        if paragraph._p.xpath("./w:pPr/w:sectPr"):
+            section_count += 1
+    if section_count != 2 or title_counts != {"vi": 2, "en": 2}:
+        raise RuntimeError(f"Không xác định được hai trang bìa: {section_count=}, {title_counts=}")
 
 
 def clear_between(doc, start_idx: int, end_idx: int):
@@ -253,6 +290,9 @@ class SectionBuilder:
                 p.paragraph_format.space_before = Pt(2)
                 p.paragraph_format.space_after = Pt(2)
                 p.paragraph_format.line_spacing = 1.05
+                p.paragraph_format.first_line_indent = Pt(0)
+                p.paragraph_format.left_indent = Pt(0)
+                p.paragraph_format.right_indent = Pt(0)
                 p.alignment = WD_ALIGN_PARAGRAPH.CENTER if (r_idx == 0 or c_idx > 0) else WD_ALIGN_PARAGRAPH.LEFT
                 r = p.add_run(val)
                 r.font.name = "Times New Roman"
@@ -273,6 +313,7 @@ def find_idx(doc, predicate):
 
 def build_report():
     doc = docx.Document(str(DOCX_PATH))
+    format_cover_pages(doc)
 
     # Xác định các mốc cấu trúc chính của file mẫu
     idx_abbr = find_idx(doc, lambda p: p.text.strip() == "DANH MỤC TỪ VIẾT TẮT")
@@ -834,7 +875,7 @@ def build_report():
     # ==========================================================================
     b3 = SectionBuilder(doc, anchor_c3)
     b3.add_p(
-        "Chương 3 trình bày chi tiết quy mô dữ liệu đa nguồn, kiểm định hạ tầng thực thi, quá trình tinh chỉnh Spark Tuning và kết quả đánh giá bốn kịch bản thực nghiệm cốt lõi của đề tài. Toàn bộ số liệu dưới đây được tổng hợp trực tiếp từ các tệp CSV, báo cáo JSON, bản thảo phân tích [D5] và nhật ký đã nghiệm thu trên nhánh main đến Tuần 8 (PR #1–#4, PR #6–#13, bản vá 48f5357, PR #15 Cổng B và PR #16 Cổng A ngày 10–11/12/2026), kết hợp kiểm chứng độc lập lưới thời gian 5 phút & số cửa sổ K7 (verify_gate_a.py), đối chứng ghép cặp 10K cục bộ (06/12) và đối chứng quy mô lớn [K7] trên hai bộ Parquet sạch GIGO (còn chờ nghiệm thu giao diện và ảnh chụp cuối Dashboard)."
+        "Chương 3 trình bày quy mô dữ liệu, hạ tầng, tinh chỉnh Spark và bốn kịch bản thực nghiệm. Số liệu được tổng hợp từ CSV, JSON và các kết quả trên nhánh main đến Tuần 8, gồm PR #15 Cổng B và PR #16 Cổng A; ngoài ra có đối chứng ghép cặp 10K cục bộ ngày 06/12 và nghiệm thu trực quan Dashboard ngày 14/12. Phạm vi và nguồn của từng kết quả được nêu tại các mục tương ứng."
     )
 
     # --- 3.1 ---
@@ -1245,8 +1286,13 @@ def build_report():
 
     b3.add_heading("Triển khai Web Dashboard tương tác (Streamlit + Folium, [D4], [D6])", level=3)
     b3.add_p(
-        "Ứng dụng Web Dashboard đa trang tại 04_hcm_dashboard/app.py (cùng dashboard_data.py và thư mục views/) đọc trực tiếp từ các tệp CSV/HTML trong repo mà không đòi hỏi cài đặt Spark hay Parquet trên máy trình diễn. Bốn trang đã được triển khai và Streamlit AppTest chạy thành công 4/4 trang ngày 13/12; checklist nghiệm thu giao diện và ảnh chụp do nhóm thực hiện vẫn đang chờ, nên chưa xem đây là nghiệm thu trực quan cuối cùng. Các trang gồm: (1) Tổng quan pipeline (views/overview.py) hiển thị chỉ số quy mô dữ liệu, sơ đồ Graphviz nối trực tiếp luồng LSH/ANN và thời tiết Open-Meteo, bảng audit GIGO và quy tắc ghép dữ liệu; (2) GIS Hàng Xanh, METR-LA & thời tiết (views/gis.py) nhúng bản đồ Folium tương tác cho 20 nút/37 cạnh và 207 cảm biến kèm tab Bối cảnh thời tiết Open-Meteo (lượng mưa theo ngày, phân bố giờ mưa ≥ 2,0 mm/h và bản đồ vị trí ô lưới cách tâm Hàng Xanh 1.151 m); (3) Benchmark Explorer (views/benchmark.py) dùng Altair hiển thị dải min–max, điểm dừng mem_limit, tương thích Dark Mode và tự động làm mới cache theo mtime; và (4) LSH/ANN Explorer (views/similarity.py) trực quan hóa đường cong đánh đổi Recall@10 – độ trễ, scaling cấu hình đại diện, bảng cấu hình bị bỏ qua và gom các lần chạy lặp [K7] theo trung vị."
+        "Ứng dụng Streamlit tại 04_hcm_dashboard/app.py đọc các tệp CSV trong repository và gồm bốn trang: Tổng quan pipeline, GIS Hàng Xanh / METR-LA và thời tiết, Benchmark Explorer, LSH/ANN Explorer. AppTest đi qua 4/4 trang ngày 13/12; biên bản ngày 14/12 ghi nhận kiểm tra trực quan 24 mục, trong đó L5 là PASS có điều kiện. Với Exact KNN raw, Dashboard lấy trung vị 9 lần đo qua ba mẻ, còn Bảng 3.13 lấy 3 lần cùng mẻ efConstruction=40; vì vậy hai ô độ trễ khác nhau theo mẫu tổng hợp. Tám ảnh minh chứng ở Hình 3.8–3.15 được chụp trong môi trường không có Internet, nên ảnh bản đồ không có nền OpenStreetMap."
     )
+    for filename, caption in DASHBOARD_FIGURES:
+        image_path = BASE_DIR / "04_hcm_dashboard" / "nghiem_thu_anh" / filename
+        if not image_path.is_file():
+            raise FileNotFoundError(f"Thiếu ảnh nghiệm thu Dashboard: {image_path}")
+        b3.add_figure(image_path, caption, width_in=3.8)
 
     # --- 3.6 ---
     b3.add_heading("Đánh giá ưu nhược điểm và khả năng mở rộng của hệ thống", level=2)
@@ -1269,7 +1315,7 @@ def build_report():
     b_concl = SectionBuilder(doc, anchor_concl)
     b_concl.add_p("1. Kết luận tổng hợp và đối chiếu mức độ đạt mục tiêu đề tài", bold=True, space_before=6)
     b_concl.add_p(
-        "Đồ án của Nhóm 11 đã xây dựng và kiểm chứng thành công pipeline xử lý dữ liệu lớn giao thông đồ thị không–thời gian, kết hợp lưu trữ cột Apache Parquet, Apache Spark (PySpark 3.5), kiểm toán/làm sạch GIGO và tìm kiếm láng giềng gần đúng quy mô lớn (LSH, FAISS HNSW). Đối chiếu 5 mục tiêu đề ra ở Phần Mở đầu (Bảng 4.1) cho thấy các trụ cột hạ tầng, tiền xử lý và xác nhận chéo GIGO Cổng A (PR #12, PR #16), cùng benchmark quy mô triệu dòng Cổng B trên dữ liệu thô/sạch (PR #11, PR #15) đã có kết quả kiểm chứng. Dashboard đã triển khai 4 trang và AppTest 4/4 trang PASS ngày 13/12; checklist nghiệm thu giao diện và ảnh minh họa vẫn chờ nhóm bàn giao. Vì vậy, báo cáo/slide chưa khóa bản nộp cuối và còn cần review chéo, hoàn tất nghiệm thu trực quan, rồi mới xuất PDF."
+        "Đồ án của Nhóm 11 xây dựng pipeline xử lý dữ liệu lớn giao thông đồ thị không–thời gian, kết hợp Apache Parquet, PySpark, kiểm toán/làm sạch GIGO và tìm kiếm láng giềng gần đúng. Các kết quả Cổng A và Cổng B đã có bằng chứng kiểm chứng; Dashboard gồm 4 trang đã qua AppTest ngày 13/12 và được kiểm tra trực quan ngày 14/12. Bản báo cáo và slide vẫn cần review chéo, kiểm tra định dạng và xác nhận của nhóm trước khi nộp."
     )
     b_concl.add_table(
         "Bảng 4.1: Đối chiếu mức độ hoàn thành 5 mục tiêu đề tài với kết quả thực nghiệm đã kiểm chứng",
@@ -1279,7 +1325,7 @@ def build_report():
             ["Mục tiêu 2: Kiểm toán & Tiền xử lý GIGO", "Script gigo_data_audit.py ([T3]), pipeline gigo_cleaning.py (PR #12), gap_origin_audit.py & verify_gate_a.py (Cổng A, PR #16)", "Kiểm toán 24.032.004 ô; GIGO nội suy 24.254 điểm METR-LA và 868 điểm PEMS-BAY (0 null/0/ngoại lai đầu ra); xác nhận Cổng A khớp 100% trên 532 cảm biến (11.016 gap METR-LA, 393 gap / 3.900 DST PEMS-BAY)"],
             ["Mục tiêu 3: Đối chứng Pandas vs. PySpark (1M–17M)", "Module benchmark_profiler.py đo cô lập Wall-clock Time và Peak RSS trên 4 lát cắt PEMS-BAY ([D1], [D3], [D5])", "Xác định điểm đảo chiều quy mô ở 10M dòng (GroupBy 1,40×) và điểm gãy mem_limit của Pandas tại 16,94M dòng (> 3.217 MB), trong khi PySpark xong trong 4,18 s (2.185 MB)"],
             ["Mục tiêu 4: Đối chứng KNN vs. LSH vs. ANN FAISS", "Khắc phục triệt tiêu float32 bằng refine_fp64; đối chứng stride=12 (10K–1,41M) & chính thức stride=1 [K7] raw/clean (PR #11, PR #15)", "HNSW (M=32, ef=64) đạt Recall@10 = 0,9965 / 0,204 ms trên 6,28M METR-LA raw (113×) và 0,9740 / 0,516 ms trên 16,92M PEMS-BAY raw (158×); trên Parquet sạch (PR #15) giữ ổn định 0,998 / 0,213 ms (6,43M) và 0,990 / 0,490 ms (16,93M); giải thích giới hạn BRP-LSH"],
-            ["Mục tiêu 5: Case Study TP.HCM & Web Dashboard", "Đồ thị OSMnx Hàng Xanh, chuỗi khí tượng Open-Meteo 90 ngày, kiểm chứng GIS ([D2]/[H9]) & Dashboard Streamlit 4 trang ([D4], [D6])", "Đạt 19/20 tiêu chí GIS PASS (14/15 Hàng Xanh + 5/5 METR-LA, 0 FAIL), 9 cung một chiều khớp thực địa; Dashboard AppTest 4/4 PASS, nghiệm thu giao diện/ảnh còn chờ"],
+            ["Mục tiêu 5: Case Study TP.HCM & Web Dashboard", "Đồ thị OSMnx Hàng Xanh, chuỗi khí tượng Open-Meteo 90 ngày, kiểm chứng GIS ([D2]/[H9]) & Dashboard Streamlit 4 trang ([D4], [D6])", "19/20 tiêu chí GIS PASS, 1 WARN, 0 FAIL; Dashboard AppTest 4/4, đã kiểm tra trực quan 24 mục và lưu 8 ảnh; L5 có điều kiện"],
         ],
         [1.45, 2.25, 2.60],
         font_pt=8.2,

@@ -1,0 +1,13 @@
+﻿dataset,n_base,n_queries,dim,k,method,params,status,build_s,index_mb,build_peak_rss_mb,queries_timed,recall_at_k,candidate_frac,lat_mean_ms,lat_p50_ms,lat_p95_ms,qps
+raw,10000,50,12,10,exact_knn,faiss.IndexFlatL2+refine_fp64(x4),ok,0.0122,0.458,1884.0,50,1.0,1.0,0.1453,0.1032,0.2731,6883.73
+raw,10000,50,12,10,spark_lsh,bucketLength=4;numHashTables=8,ok,2.3663,7.25,1854.7,10,0.98,0.86191,472.3321,376.1446,856.9695,2.12
+raw,10000,50,12,10,faiss_hnsw,M=32;efConstruction=40;efSearch=16,ok,0.2104,3.05,1868.5,50,0.994,0.03683,0.0466,0.0441,0.0799,21455.54
+raw,10000,50,12,10,faiss_hnsw,M=32;efConstruction=40;efSearch=32,ok,0.2104,3.05,1868.5,50,1.0,0.052994,0.0711,0.0672,0.1027,14059.56
+raw,10000,50,12,10,faiss_hnsw,M=32;efConstruction=40;efSearch=64,ok,0.2104,3.05,1868.5,50,1.0,0.075746,0.1087,0.1043,0.174,9196.92
+raw,10000,50,12,10,faiss_hnsw,M=32;efConstruction=40;efSearch=128,ok,0.2104,3.05,1868.5,50,1.0,0.105698,0.2139,0.1998,0.3087,4674.91
+clean,10000,50,12,10,exact_knn,faiss.IndexFlatL2+refine_fp64(x4),ok,0.0013,0.458,1867.0,50,1.0,1.0,0.5964,0.3179,1.3383,1676.77
+clean,10000,50,12,10,spark_lsh,bucketLength=4;numHashTables=8,ok,0.8337,7.25,1903.1,10,0.98,0.86191,303.4275,249.4078,546.7547,3.3
+clean,10000,50,12,10,faiss_hnsw,M=32;efConstruction=40;efSearch=16,ok,0.5834,3.05,1907.2,50,0.994,0.03683,0.0893,0.063,0.1021,11193.45
+clean,10000,50,12,10,faiss_hnsw,M=32;efConstruction=40;efSearch=32,ok,0.5834,3.05,1907.2,50,1.0,0.052994,0.1663,0.0987,0.3584,6013.95
+clean,10000,50,12,10,faiss_hnsw,M=32;efConstruction=40;efSearch=64,ok,0.5834,3.05,1907.2,50,1.0,0.075746,0.1522,0.139,0.2222,6569.01
+clean,10000,50,12,10,faiss_hnsw,M=32;efConstruction=40;efSearch=128,ok,0.5834,3.05,1907.2,50,1.0,0.105698,0.3033,0.2681,0.3571,3297.54

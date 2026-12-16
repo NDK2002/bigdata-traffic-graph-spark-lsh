@@ -1,4 +1,6 @@
 # ĐỒ ÁN MÔN HỌC: PHÂN TÍCH DỮ LIỆU LỚN (BIG DATA ANALYTICS)
+> **Rà soát yêu cầu nộp 15/12/2026:** Sheet `YeuCau` trong [Final_Project.xlsx](../Final_Project.xlsx) ghi quyển Word/PDF trên 40 trang; slide 25–30 trang, video báo cáo 20–30 phút với tất cả thành viên; dữ liệu, code và video demo 10–15 phút. Các mốc 15 slide/10 phút ở phần kế hoạch cũ bên dưới chưa khớp yêu cầu này; cần xác nhận với giảng viên nếu có hướng dẫn mới. Bản chuẩn bị theo bảng gốc: [slide 26 trang](05_report_slides/Slide_Nhom_11_26_trang_ban_review.pptx) và [kịch bản tương ứng](05_report_slides/Kich_ban_bao_cao_26_slide.md). Cả hai còn chờ nhóm duyệt và tập dượt; hạn người dùng xác nhận là trước thứ Hai 21/12/2026.
+
 ## PIPELINE XỬ LÝ DỮ LIỆU LỚN GIAO THÔNG ĐỒ THỊ KHÔNG–THỜI GIAN BẰNG APACHE SPARK & LSH/ANN (METR-LA/PEMS-BAY VÀ CASE STUDY TP.HCM)
 
 > **Đơn vị đào tạo:** Trường Đại học Công nghệ Thông tin (UIT) – ĐHQG-HCM (CITD)  

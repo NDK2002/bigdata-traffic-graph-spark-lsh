@@ -5,8 +5,9 @@ Chạy lặp lại từ deck nguồn trong `05_report_slides/source/`:
 - Cập nhật nội dung các slide số liệu/thực nghiệm theo commit `48f5357` và
   `05_report_slides/Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md`.
 - Gắn các hình đã kiểm chứng (`N11_FIG_*`) và thống nhất footer (`N11_FOOTER`) cho các slide thực nghiệm.
-- Ghi chú rõ trạng thái đã chốt Cổng A (PR #16) & Cổng B (PR #15) và phần chờ ảnh Dashboard cuối trong Speaker Notes.
-- Chọn 15 slide phù hợp bài trình bày 10 phút và đánh lại số trang.
+- Ghi chú trạng thái Cổng A, Cổng B và nghiệm thu Dashboard trong Speaker Notes.
+- Mặc định chọn 15 slide; có thể gọi main(selected_slides=..., output_path=...)
+  để tạo bản đầy đủ mà không ghi đè deck ngắn.
 """
 from __future__ import annotations
 
@@ -128,7 +129,7 @@ SLIDE_UPDATES: dict[int, dict] = {
     19: {
         "bullets": [
             "Chính thức [K7] (stride=1, k=10, 200 truy vấn, dữ liệu thô, trung vị lặp): METR-LA (6,28M) Exact 23,002 ms vs. HNSW (M=32, efC=40, efS=64) 0,204 ms (113×, Recall@10=0,9965, index 1.915,9 MiB); PEMS-BAY (16,92M) Exact 81,670 ms vs. HNSW 0,516 ms (158×, Recall@10=0,9740, index 5.166,9 MiB).",
-            "Giới hạn Spark BRP-LSH: ở stride=12 (1,41M) chậm hơn Exact 94× (485–493 ms, lọc ứng viên 82–97%), join sập OOM driver 8g khi L=32 → không khả thi ở stride=1 toàn tập.",
+            "Giới hạn Spark BRP-LSH: ở stride=12 (1,41M) chậm hơn Exact 94× (485–493 ms, lọc ứng viên 82–97%); join gặp giới hạn bộ nhớ driver 8g khi L=32. Chưa đo LSH stride=1 toàn tập.",
             "Đối chứng raw→sạch [K7] (PR #15 & Cổng A PR #16, 75 dòng ok): METR-LA (6,43M, +150.886 cửa sổ) HNSW efS=64 đạt 0,998 / 0,213 ms; PEMS-BAY (16,93M, +5.006 cửa sổ) đạt 0,990 / 0,490 ms — làm sạch giữ nguyên đánh đổi HNSW, không nối qua gap/DST.",
         ],
         "figure": FIG_KB3_K7,
@@ -148,17 +149,17 @@ SLIDE_UPDATES: dict[int, dict] = {
             "Ứng dụng Streamlit 4 trang (04_hcm_dashboard/app.py, PR #10 + bản vá 48f5357): (1) Tổng quan pipeline, (2) GIS Hàng Xanh / METR-LA & thời tiết Open-Meteo, (3) Benchmark Explorer, (4) LSH/ANN Explorer.",
             "Số liệu nạp trực tiếp từ các tệp CSV đã commit trong repo (không nhập tay); trang LSH/ANN mặc định gộp trung vị các lần lặp K7 theo (stride, k, cấu hình máy) và có nút tắt gộp để soi từng run_id.",
             "Giữ minh bạch trạng thái thực nghiệm: phân biệt rõ nguồn dữ liệu, hiển thị riêng danh sách cấu hình bị dừng/bỏ qua (mem_limit, skipped, oom) thay vì biến thành số 0 giả.",
-            "Kiểm thử tự động ngày 13/12: Streamlit AppTest 4/4 trang PASS, không ngoại lệ; checklist nghiệm thu giao diện và ảnh chụp minh họa vẫn chờ nhóm bàn giao.",
-            "[Chờ nghiệm thu trực quan]: Chèn ảnh chụp màn hình 4 trang Dashboard sau khi hoàn tất checklist PASS/FAIL tại Issue #14.",
+            "AppTest 4/4 trang ngày 13/12; kiểm tra trực quan 24 mục ngày 14/12, có 8 ảnh minh chứng; mục L5 PASS có điều kiện.",
+            "Hai ô độ trễ Exact KNN raw khác do Dashboard gộp 9 lần đo, còn bảng đối chứng raw–clean dùng 3 lần cùng mẻ.",
         ],
-        "notes": "[Cập nhật 13/12] AppTest tự động 4/4 trang PASS và kiểm tra trình duyệt cục bộ đã xác nhận điều hướng/hiển thị trang GIS. Chưa có nghiệm thu trực quan của nhóm hoặc ảnh bàn giao. Sau khi hoàn tất checklist PASS/FAIL tại Issue #14, thay dòng placeholder cuối bằng ảnh chụp thực tế Dashboard.",
+        "notes": "[Cập nhật 14/12] Biên bản nghiệm thu và tám ảnh tại 04_hcm_dashboard/nghiem_thu_dashboard.md và nghiem_thu_anh/. Đối chiếu 18/20 ô khớp trực tiếp; hai ô Exact KNN raw dùng 9 lần đo trên Dashboard so với 3 lần cùng mẻ efConstruction=40 ở bảng đối chứng. Ảnh GIS được chụp khi không có Internet nên không có nền OSM.",
     },
     22: {
         "bullets": [
             "Phần 1 (00:00–03:30): Kiến trúc repo, Data Contract Parquet (csv_to_partitioned_parquet.py), kết quả GIGO PySpark (gigo_cleaning.py + JSON) và kiểm chứng độc lập Cổng A (verify_gate_a.py).",
             "Phần 2 (03:30–08:30): Trình diễn benchmark Pandas vs. PySpark (benchmark_scaling_pandas_vs_spark.py) và đối chứng Exact KNN / Spark LSH / FAISS HNSW raw/sạch (benchmark_knn_lsh_faiss.py, plot_recall_latency.py).",
             "Phần 3 (08:30–12:00): Kiểm định GIS --strict (build_gis_inspection_map.py) và thao tác trực tiếp trên Web Dashboard Streamlit 4 trang (streamlit run 04_hcm_dashboard/app.py).",
-            "Phần 4 (12:00–13:00): Kiểm chứng khả năng tái lập qua bộ 28/28 unit test tự động (gồm verify_gate_a.py và AppTest 4 view) và đối chiếu Checklist truy vết số liệu Chương 3.",
+            "Phần 4 (12:00–13:00): Kiểm chứng khả năng tái lập qua bộ unit test (34/34 PASS ngày 15/12, gồm verify_gate_a.py và AppTest 4 view) và đối chiếu Checklist truy vết số liệu Chương 3; chạy lại trước khi quay.",
         ],
     },
     23: {
@@ -166,7 +167,7 @@ SLIDE_UPDATES: dict[int, dict] = {
             "Hoàn thiện pipeline Big Data từ thu thập, chuẩn hóa Parquet NTZ (nén 3,22×–7,11×) đến làm sạch GIGO PySpark trên 24,03 triệu bản ghi METR-LA & PEMS-BAY.",
             "Chứng minh định lượng hai ưu thế cốt lõi: PySpark vượt ngưỡng tràn RAM của Pandas tại 16,94M dòng (4,179 s / 2.185 MiB) và FAISS HNSW tăng tốc 113×–158× so với Exact KNN (0,204–0,516 ms, Recall@10 = 0,974–0,997).",
             "Hoàn chỉnh Case Study TP.HCM (Hàng Xanh 20 nút / 37 cung, 19/20 chỉ tiêu GIS PASS) cùng Web Dashboard Streamlit 4 trang nhất quán nguồn CSV.",
-            "Bộ hồ sơ đồ án chuẩn CITD/UIT: Quyển Báo cáo > 40 trang (Word + PDF đồng nhất), Slide 26 trang, mã nguồn tái lập và 2 Video Demo/Thuyết trình (hoàn tất nộp trước 20/12/2026).",
+            "Hồ sơ cuối gồm báo cáo Word/PDF, slide, dữ liệu, mã nguồn và hai video; bản nộp còn cần review và kiểm tra định dạng.",
         ],
     },
     24: {
@@ -234,9 +235,9 @@ def ensure_footer(slide, slide_num: int):
         r.font.color.rgb = RGBColor(0x55, 0x55, 0x55)
 
 
-def keep_presentation_slides(prs):
+def keep_presentation_slides(prs, selected_slides=KEEP_SLIDES):
     for original_num in range(len(prs.slides), 0, -1):
-        if original_num in KEEP_SLIDES:
+        if original_num in selected_slides:
             continue
         slide_id = prs.slides._sldIdLst[original_num - 1]
         relationship_id = slide_id.rId
@@ -288,12 +289,16 @@ def add_centered_figure(slide, fig_path: Path, top_in: float, max_w_in: float, m
     pic.name = tag
 
 
-def main() -> int:
+def main(*, selected_slides=KEEP_SLIDES, output_path=PPTX_PATH) -> int:
     if not SOURCE_PPTX_PATH.is_file():
         raise FileNotFoundError(f"Thiếu deck nguồn 26 slide: {SOURCE_PPTX_PATH}")
     prs = Presentation(str(SOURCE_PPTX_PATH))
     if len(prs.slides) != 26:
         raise RuntimeError(f"Kỳ vọng deck nguồn 26 slide nhưng đọc thấy {len(prs.slides)} slide.")
+    if not selected_slides or tuple(sorted(set(selected_slides))) != tuple(selected_slides):
+        raise ValueError("Danh sách slide phải không rỗng, không trùng và theo thứ tự tăng dần.")
+    if selected_slides[0] < 1 or selected_slides[-1] > len(prs.slides):
+        raise ValueError("Số slide được chọn nằm ngoài deck nguồn.")
 
     updated = 0
     for slide_num, slide in enumerate(prs.slides, 1):
@@ -359,11 +364,11 @@ def main() -> int:
 
         updated += 1
 
-    keep_presentation_slides(prs)
-    if len(prs.slides) != 15:
-        raise RuntimeError(f"Kỳ vọng bản trình bày 15 slide nhưng đọc thấy {len(prs.slides)} slide.")
-    prs.save(str(PPTX_PATH))
-    print(f"UPDATED {updated} source slides and saved {PPTX_PATH.name} (total={len(prs.slides)} slides).")
+    keep_presentation_slides(prs, selected_slides)
+    if len(prs.slides) != len(selected_slides):
+        raise RuntimeError(f"Kỳ vọng {len(selected_slides)} slide nhưng đọc thấy {len(prs.slides)} slide.")
+    prs.save(str(output_path))
+    print(f"UPDATED {updated} source slides and saved {output_path.name} (total={len(prs.slides)} slides).")
     return 0
 
 

@@ -49,3 +49,11 @@ metastore_db/
 !data/interim/pems_bay_cleaned_gigo_report.json
 data/interim/*_cleaned.parquet/**/.*.crc
 data/interim/*_cleaned.parquet/_SUCCESS
+
+# Dữ liệu lớn trong gói nộp cuối kỳ (CSV gốc, Parquet, PKL, lát cắt lớn) không đưa lên Git
+Nộp đồ án cuối kỳ - Nhóm 11/03 Sản phẩm/1. Bộ data + code/data/raw/*
+Nộp đồ án cuối kỳ - Nhóm 11/03 Sản phẩm/1. Bộ data + code/data/interim/*.parquet/
+Nộp đồ án cuối kỳ - Nhóm 11/03 Sản phẩm/1. Bộ data + code/data/interim/bench/
+Nộp đồ án cuối kỳ - Nhóm 11/03 Sản phẩm/1. Bộ data + code/data/interim/*/selected_windows.csv
+Nộp đồ án cuối kỳ - Nhóm 11/03 Sản phẩm/1. Bộ data + code/data/**/*.crc
+Nộp đồ án cuối kỳ - Nhóm 11/03 Sản phẩm/1. Bộ data + code/data/**/_SUCCESS

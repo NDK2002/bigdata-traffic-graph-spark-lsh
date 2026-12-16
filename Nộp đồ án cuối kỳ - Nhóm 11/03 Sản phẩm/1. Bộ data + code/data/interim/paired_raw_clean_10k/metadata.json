@@ -1,0 +1,20 @@
+{
+  "raw": "data/interim/metr_la_sample.parquet",
+  "clean": "data/interim/metr_la_cleaned.parquet",
+  "n_base": 10000,
+  "n_queries": 50,
+  "lsh_queries": 10,
+  "window": 12,
+  "stride": 12,
+  "seed": 11,
+  "master": "local[4]",
+  "raw_keep_zero": false,
+  "driver_memory": "3g",
+  "shuffle_partitions": 16,
+  "selection": "inner join by sensor_id/start_ts/end_ts; order by xxhash64(key, seed), then key",
+  "split": "numpy default_rng(seed).permutation; first n_queries are queries; remainder are base",
+  "changed_selected_windows": 0,
+  "changed_selected_values": 0,
+  "join_tested": false,
+  "elapsed_seconds": 87.37
+}
