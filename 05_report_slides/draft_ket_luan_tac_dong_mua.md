@@ -56,6 +56,6 @@ so tốc độ giờ mưa / không mưa; pipeline PySpark + Parquet hiện có d
 
 ## 6. Việc nhóm cần chốt
 
-- [ ] Trung (KB4) xác nhận các số mục 2 khớp bản Chương 3 cuối.
+- [x] Trung (KB4), 16/12: tính lại từ CSV và đối chiếu phần KB4 hiện có; các số khớp. [Xác nhận và bằng chứng](../06_phan_cong_thanh_vien/03_Trung_Xac_nhan_cuoi_Tuan_9.md). Kiểm tra lại nếu bản Chương 3 đổi sau lượt rà.
 - [ ] Hôn chọn chèn đoạn mục 4 vào Kết luận báo cáo Word và slide kết luận (vị trí: `[ ]`).
 - [ ] Nếu có nguồn tốc độ Hàng Xanh trước 20/12 thì điền mục 3; nếu không, giữ nguyên ô trống và câu giới hạn.
