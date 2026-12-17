@@ -16,7 +16,7 @@ Mỗi dòng là **một lần đo của một cảm biến tại một mốc 5 p
 | `day_of_week` | `INT` | `INT32` | `int32` | **ISO: `1` = Thứ Hai … `7` = Chủ Nhật** | Không |
 | `year_month` | `STRING` (cột partition) | thư mục `year_month=YYYY-MM/` | `category` | Tháng của `timestamp`, dạng `yyyy-MM` | Không |
 
-\* Nguồn METR-LA hiện không có ô trống (`null = 0`); cột vẫn cho phép null để pipeline GIGO đánh dấu giá trị bị loại.
+\* Nguồn METR-LA hiện không có ô trống (`null = 0`). Schema đầu vào cho phép null; trong pipeline GIGO, null là trạng thái trung gian trước nội suy. Bản sạch bàn giao loại hàng chưa khôi phục được và không còn null/NaN, tốc độ ≤ 0 hoặc > 80 mph; vì vậy có thể có gap thời gian.
 
 ## 2. Quy tắc bắt buộc
 

@@ -702,7 +702,7 @@ def build_report():
 
     b2.add_heading("Nội suy tuyến tính có chặn và kiểm soát khoảng thiếu trên lưới 5 phút", level=3)
     b2.add_p(
-        "Trong pipeline GIGO, zero sentinel, null/NaN và tốc độ ngoài (0, 80] mph được chuyển thành giá trị thiếu để xét nội suy theo từng sensor_id. Chỉ nội suy tuyến tính khi có đủ hai mốc neo hợp lệ trên lưới 5 phút và hai mốc neo cách nhau tối đa 20 phút, tương ứng tối đa ba điểm thiếu. Nhãn timestamp nguồn được giữ nguyên; bản sạch có thể còn khoảng hở sau khi loại hàng không khôi phục được. Vì vậy, cửa sổ 12 mốc phải có end_ts − start_ts = 55 phút và đầu vào phải duy nhất, đúng lưới 5 phút:"
+        "Trong pipeline GIGO, zero sentinel, null/NaN và tốc độ ngoài (0, 80] mph được chuyển thành giá trị thiếu để xét nội suy theo từng sensor_id. Chỉ nội suy tuyến tính khi có đủ hai mốc neo hợp lệ trên lưới bước Δ = 5 phút và hai mốc neo cách nhau tối đa 20 phút, tương ứng tối đa M_max = 3 điểm thiếu. Nhãn timestamp nguồn được giữ nguyên; bản sạch có thể còn khoảng hở sau khi loại hàng không khôi phục được. Vì vậy, cửa sổ 12 mốc phải có end_ts − start_ts = 55 phút và đầu vào phải duy nhất, đúng lưới 5 phút:"
     )
     b2.add_equation("ŝᵢ(t) = sᵢ(tₐ) + [(t − tₐ) / (t_b − tₐ)] · (sᵢ(t_b) − sᵢ(tₐ)),    khi  (t_b − tₐ)/Δ − 1 ≤ M_max")
     b2.add_p(

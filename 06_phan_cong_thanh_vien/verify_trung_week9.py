@@ -1,13 +1,17 @@
-"""Đối chiếu hồ sơ GIGO Tuần 9; chạy từ gốc repo bằng Python không có -O.
+"""Đối chiếu hồ sơ GIGO Tuần 9; chạy bằng Python >= 3.10 và không dùng -O.
 
-Cần pandas, pyarrow, python-docx và hai Parquet nguồn T1 trên máy.
-Ghi kết quả kiểm tra vào 03_Trung_doi_chieu_Tuan_9.json.
+Cần pandas, pyarrow, python-docx và hai Parquet nguồn T1 trên máy (hoặc truyền
+--skip-missing-raw nếu máy chỉ có các tệp sạch/bằng chứng đã theo dõi trong repo).
+Ghi kết quả kiểm tra vào 03_Trung_doi_chieu_Tuan_9.json (trừ khi truyền --no-write).
 """
+from datetime import date
 from pathlib import Path
+import argparse
 import ast
 import hashlib
 import json
 import posixpath
+import subprocess
 import sys
 import zipfile
 import xml.etree.ElementTree as ET
@@ -16,13 +20,46 @@ from docx import Document
 
 if not __debug__:
     raise RuntimeError('Không dùng python -O vì sẽ bỏ các kiểm tra assert')
-root = Path.cwd()
+
+
+def sha256_file(path: Path) -> str:
+    """Tính SHA-256 tương thích Python 3.10+ (không phụ thuộc hashlib.file_digest)."""
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def current_commit(root: Path) -> str:
+    try:
+        return subprocess.check_output(
+            ['git', 'rev-parse', '--short', 'HEAD'], cwd=root, text=True
+        ).strip()
+    except Exception:
+        return 'unknown'
+
+
+parser = argparse.ArgumentParser(description='Đối chiếu hồ sơ GIGO Tuần 9.')
+parser.add_argument(
+    '--skip-missing-raw',
+    action='store_true',
+    help='Bỏ qua kiểm tra SHA-256 với tệp Parquet nguồn T1 chưa có trên máy cục bộ.',
+)
+parser.add_argument(
+    '--no-write',
+    action='store_true',
+    help='Chỉ chạy đối chiếu và in kết quả, không ghi đè 03_Trung_doi_chieu_Tuan_9.json.',
+)
+args = parser.parse_args()
+
+root = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(root / '02_pyspark_gigo'))
 from verify_gate_a import validate_clean_contract
 
 summary = json.loads((root/'02_pyspark_gigo/evidence_gate_a/summary.json').read_text(encoding='utf-8'))
-checks = {'_review': {'date':'2026-12-16', 'base_commit':'2baefb1',
-                     'scope':'GIGO, Data Contract, số liệu Cổng A và KB4 trong tài liệu hiện có'}}
+checks = {'_review': {'date': date.today().isoformat(), 'base_commit': current_commit(root),
+                     'scope': 'GIGO, Data Contract, số liệu Cổng A và KB4 trong tài liệu hiện có'}}
 for name, values in summary.items():
     stem = name.lower().replace('-','_')
     report = json.loads((root/f'data/interim/{stem}_cleaned_gigo_report.json').read_text(encoding='utf-8'))
@@ -36,12 +73,22 @@ for name, values in summary.items():
         if key != 'sensor_id':
             assert int(per[key].sum()) == values[key], (name,key)
     assert len(per) == values['sensor_count']
+    skipped_raw = []
     for filename, expected in values['sha256'].items():
-        with (root/filename).open('rb') as stream:
-            assert hashlib.file_digest(stream,'sha256').hexdigest() == expected, filename
+        target = root / filename
+        if not target.exists():
+            if args.skip_missing_raw and filename in (
+                'data/interim/metr-la.parquet',
+                'data/interim/pems-bay.parquet',
+            ):
+                skipped_raw.append(filename)
+                continue
+            raise FileNotFoundError(f'Thiếu tệp nguồn cần đối chiếu SHA-256: {target}')
+        assert sha256_file(target) == expected, filename
     validate_clean_contract(root/f'data/interim/{stem}_cleaned.parquet')
     checks[name] = {'rows_and_imputation': 'PASS', 'per_sensor_totals': 'PASS',
-                    'source_sha256': 'PASS', 'clean_contract': 'PASS',
+                    'source_sha256': 'PASS' if not skipped_raw else f'PARTIAL (thiếu {", ".join(skipped_raw)})',
+                    'clean_contract': 'PASS',
                     'input_rows': before['input_rows'], 'output_rows':after['output_rows'],
                     'imputed':before['imputed_count'], 'unresolved':before['unresolved_count']}
 
@@ -64,7 +111,7 @@ assert stats == dict(hours=2160,rainy_hours=898,days=90,rainy_days=88,total_rain
                      nodes=20,directed_edges=37,unpaired_directed_edges=9), stats
 checks['Hàng Xanh và thời tiết'] = stats
 
-doc_path = next(root.glob('Khung Báo cáo*.docx'))
+doc_path = root / 'Khung Báo cáo Đồ án Phân tích dữ liệu lớn.docx'
 doc = Document(doc_path)
 doc_text = '\n'.join(p.text for p in doc.paragraphs)
 cells = '\n'.join(c.text for table in doc.tables for row in table.rows for c in row.cells)
@@ -79,7 +126,7 @@ for prefix in prefixes:
 assert 'sử dụng forward-fill / backward-fill' not in doc_text
 for value in ('7.094.304','6.543.256','24.254','551.048','16.937.700','16.937.179','868','521'):
     assert value in cells, value
-deck_path = next(root.glob('Khung Slide*.pptx'))
+deck_path = root / 'Khung Slide Báo cáo Phân tích dữ liệu lớn.pptx'
 with zipfile.ZipFile(deck_path) as z:
     rels = {r.attrib['Id']:posixpath.normpath('ppt/'+r.attrib['Target']) for r in ET.fromstring(z.read('ppt/_rels/presentation.xml.rels'))}
     slide_ids = ET.fromstring(z.read('ppt/presentation.xml')).findall('.//{http://schemas.openxmlformats.org/presentationml/2006/main}sldId')
@@ -95,8 +142,8 @@ checks['Office'] = {'word_method_matches_source':'PASS','word_gigo_tables':'PASS
                     'layout_pdf_and_video':'Chờ nghiệm thu khi khóa bản nộp'}
 checks['_review']['document_sha256'] = {}
 for path in (doc_path, deck_path, root/'populate_report_docx.py'):
-    with path.open('rb') as stream:
-        checks['_review']['document_sha256'][path.relative_to(root).as_posix()] = hashlib.file_digest(stream,'sha256').hexdigest()
-out = root/'06_phan_cong_thanh_vien/03_Trung_doi_chieu_Tuan_9.json'
-out.write_text(json.dumps(checks,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    checks['_review']['document_sha256'][path.relative_to(root).as_posix()] = sha256_file(path)
+if not args.no_write:
+    out = root/'06_phan_cong_thanh_vien/03_Trung_doi_chieu_Tuan_9.json'
+    out.write_text(json.dumps(checks,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 print(json.dumps(checks,ensure_ascii=False,indent=2))
