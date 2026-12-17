@@ -98,17 +98,17 @@ Theo nguyên lý **GIGO (*Garbage In, Garbage Out*)**, mọi phân tích thống
 2. **Giá trị khuyết thực (`NaN` / `±Inf`) và lỗi lưới thời gian:** Dù số lượng `NaN` trong các tệp CSV nguồn bằng `0`, việc dịch giờ mùa hè (DST) trên `PEMS-BAY` tạo ra các khoảng hở trên lưới thời gian $\Delta = 5\text{ phút}$ cần được phát hiện rõ khi trích xuất cửa sổ trượt.
 3. **Ngoại lai vật lý (*Physical Outliers*) và ngoại lai phân bố:** Giá trị âm ($s < 0$) hoặc vượt ngưỡng vật lý tối đa của đường cao tốc ($s > 80\text{ mph}$). Trên `PEMS-BAY`, kiểm toán phát hiện **$868$ quan sát vượt ngưỡng vật lý ($0{,}0051\%$)**, trong khi `METR-LA` có $0$ ngoại lai vật lý.
 
-### 2.2.2. Tại sao không xóa dòng `0.0` — Giải pháp Nội suy tuyến tính có chặn
+### 2.2.2. Nội suy tuyến tính có chặn và kiểm soát khoảng thiếu
 
-Một sai lầm phổ biến khi làm sạch dữ liệu bảng là loại bỏ (`drop`) các dòng chứa `0.0` hoặc `NaN`. Đối với chuỗi thời gian đồ thị phục vụ **trượt cửa sổ 12 bước ($60$ phút)**, việc xóa dòng sẽ làm gãy tính đều đặn của lưới thời gian $\Delta = 5\text{ phút}$: hai bản ghi cách nhau $15\text{ phút}$ hoặc nhiều giờ sẽ bị xếp kề nhau thành một cửa sổ $12$ phần tử giả tạo.
+Với chuỗi thời gian trên lưới $\Delta = 5\text{ phút}$, xóa hàng có thể tạo khoảng hở. Bộ sinh cửa sổ phải kiểm tra **12 mốc cùng cảm biến, không trùng/lệch lưới và hai đầu cách nhau 55 phút**; chỉ lấy 12 hàng kề nhau theo chỉ số có thể tạo cửa sổ bắc qua gap.
 
-Do đó, pipeline GIGO giữ nguyên toàn bộ khung lưới thời gian cho từng `sensor_id`, đánh dấu các ô `0.0` và ngoại lai vật lý thành `null` (trạng thái khuyết), rồi áp dụng **nội suy tuyến tính cục bộ theo thời gian kết hợp điền giới hạn** (*Bounded Time-Series Linear Interpolation + Forward/Backward Fill*).
+Pipeline GIGO đánh dấu `0.0`, null/NaN và tốc độ ngoài `(0, 80] mph` thành thiếu, sau đó nội suy tuyến tính theo timestamp riêng cho từng `sensor_id`. Chỉ khôi phục khi có đủ hai mốc neo hợp lệ, khoảng neo là bội số của 5 phút và không quá 20 phút, tương ứng tối đa ba điểm thiếu. Timestamp giữ nguyên nhãn nguồn; không tự tạo thêm hàng.
 
 Giả sử cảm biến $v_i$ có hai giá trị quan sát hợp lệ gần nhất tại hai mốc $t_a < t < t_b$ với độ dài khoảng khuyết $m = \frac{t_b - t_a}{\Delta} - 1$. Khi $m \le M_{\max}$ (giới hạn cửa sổ nội suy nhằm tránh suy diễn đường thẳng qua đoạn mất tín hiệu dài hàng giờ), giá trị nội suy tại mốc $t$ là:
 
 $$\hat{s}_i(t) = s_i(t_a) + \frac{t - t_a}{t_b - t_a}\big(s_i(t_b) - s_i(t_a)\big)$$
 
-Đối với các đoạn mất tín hiệu ở đầu hoặc cuối chuỗi (không có cả hai cận trái và phải) hoặc phần đuôi ngắn nằm trong ngưỡng cho phép $k \le K_{\text{ffill}}$, áp dụng `forward-fill` / `backward-fill` có chặn; nếu đoạn mất dữ liệu kéo dài quá ngưỡng $M_{\max}$ (ví dụ sập mạng toàn vùng nhiều giờ liền), giá trị được điền bằng trung vị lịch sử cùng khung giờ của cảm biến hoặc giữ cờ khuyết có kiểm soát để bước vector hóa không tạo mẫu giả.
+Đặt $M_{\max}=3$. Hàng không khôi phục được ở đầu/cuối hoặc khoảng dài bị loại và được ghi vào `unresolved_count`; không điền tiến/lùi hoặc trung vị. Bước nhảy DST `01:55 → 03:00` của PEMS-BAY dài 65 phút không đủ điều kiện nội suy. Bản sạch vẫn có gap; bước vector hóa kiểm tra thời gian để loại cửa sổ bắc qua gap/DST. [Cổng A](../02_pyspark_gigo/Xac_nhan_Cong_A_2026-12-11.md) xác nhận cách xử lý này trên toàn bộ dữ liệu.
 
 ### 2.2.3. Phát hiện ngoại lai bằng ngưỡng vật lý và Khoảng tứ phân vị (IQR)
 
@@ -119,7 +119,7 @@ $$\hat{s}_i(t) = s_i(t_a) + \frac{t - t_a}{t_b - t_a}\big(s_i(t_b) - s_i(t_a)\bi
 
 $$\text{Fence}_{\text{low}} = Q_1 - 1{,}5 \cdot \text{IQR}, \qquad \text{Fence}_{\text{high}} = Q_3 + 1{,}5 \cdot \text{IQR}$$
 
-Trên `METR-LA`, $Q_1 = 57{,}125\text{ mph}$, $Q_3 = 66{,}500\text{ mph}$, $\text{IQR} = 9{,}375\text{ mph}$, dẫn tới hàng rào dưới là $43{,}0625\text{ mph}$ và hàng rào trên là $80{,}5625\text{ mph}$ (có $781.075$ điểm nằm dưới hàng rào dưới, chiếm $11{,}98\%$ quan sát hợp lệ). Trên `PEMS-BAY`, $Q_1 = 62{,}1\text{ mph}$, $Q_3 = 67{,}5\text{ mph}$, $\text{IQR} = 5{,}4\text{ mph}$, hàng rào là $[54{,}0;\ 75{,}6]\text{ mph}$ ($1.536.246$ điểm ngoài hàng rào, chiếm $9{,}07\%$).
+Kiểm toán mô tả `[T3]` tính IQR **gộp toàn tập**. Trên `METR-LA`, $Q_1 = 57{,}125\text{ mph}$, $Q_3 = 66{,}500\text{ mph}$, $\text{IQR} = 9{,}375\text{ mph}$, hàng rào $[43{,}0625;\ 80{,}5625]\text{ mph}$, có $781.075$ ứng viên ($11{,}98\%$ quan sát hợp lệ). Trên `PEMS-BAY`, $Q_1 = 62{,}1\text{ mph}$, $Q_3 = 67{,}5\text{ mph}$, hàng rào $[54{,}0;\ 75{,}6]\text{ mph}$, có $1.536.246$ ứng viên ($9{,}07\%$). Pipeline GIGO tính IQR **riêng từng cảm biến trước nội suy**, cho $595.110$ và $1.632.911$ ứng viên theo hai báo cáo JSON; không dùng lẫn hai cách thống kê.
 
 **Nguyên tắc bảo toàn tín hiệu ùn tắc:** Trong dữ liệu giao thông, các điểm có $0 < s_i(t) < Q_1 - 1{,}5\cdot\text{IQR}$ (chẳng hạn kẹt xe còn $10\text{–}30\text{ mph}$) **không phải lúc nào cũng là rác** mà phần lớn phản ánh chính trạng thái tắc đường giờ cao điểm — đối tượng trọng tâm cần truy vấn tương đồng. Vì vậy, cờ IQR được dùng như **cảnh báo kiểm toán** để rà soát đột biến bất thường chứ **không xóa tự động** dữ liệu ùn tắc thật.
 
@@ -281,7 +281,7 @@ $$R^2 = 1 - \frac{\sum_{i=1}^n (y_i - \hat{y}_i)^2}{\sum_{i=1}^n (y_i - \bar{y})
 Theo chỉ đạo phương pháp luận của GVHD TS. Hà Minh Tân tại [biên bản góp ý 16/11](../05_report_slides/Biên%20bản%20góp%20ý%20Thầy%20Tân%2016-11.md), một mô hình OLS kiểm định tác động mưa–vận tốc chỉ có giá trị khoa học khi thỏa mãn đồng thời **4 điều kiện đồng bộ**:
 1. **Khớp không gian địa lý:** Chuỗi vận tốc và chuỗi khí tượng phải đo tại cùng khu vực hành lang giao thông.
 2. **Khớp kỳ quan sát:** Cùng khoảng ngày–giờ thực tế.
-3. **Đồng bộ nhãn thời gian & múi giờ:** `Open-Meteo` TP.HCM dùng `Asia/Ho_Chi_Minh (UTC+7)` còn `METR-LA`/`PEMS-BAY` dùng nhãn thời gian địa phương California (`TIMESTAMP_NTZ`).
+3. **Đồng bộ nhãn thời gian & múi giờ:** `Open-Meteo` TP.HCM dùng `Asia/Ho_Chi_Minh (UTC+7)`. `METR-LA`/`PEMS-BAY` giữ nhãn nguồn dưới dạng `TIMESTAMP_NTZ`, không tự gán múi giờ; METR-LA có lưới đều qua giờ DST, còn PEMS-BAY có khoảng hở DST. Cần hiểu quy ước từng nguồn trước khi ghép dữ liệu.
 4. **Khớp tần suất lấy mẫu:** Tần suất giao thông ($5$ phút) phải được tổng hợp đồng bộ sang lưới $1$ giờ của khí tượng (hoặc kiểm tra độ trễ $1\text{–}2$ giờ sau mưa).
 
 Do `METR-LA` (Los Angeles, 03–06/2012) và `PEMS-BAY` (San Francisco Bay Area, 01–06/2017) khác hoàn toàn cả về không gian lẫn thời gian với dữ liệu khí tượng Hàng Xanh (TP.HCM, 08–11/2026), **đề tài tuyệt đối không ghép chéo thời tiết TP.HCM với vận tốc Mỹ để chạy OLS**. Trong trường hợp chưa có chuỗi đo vận tốc thực địa tại Hàng Xanh cùng kỳ quan sát, dữ liệu `Open-Meteo` chỉ đóng vai trò **bối cảnh khí tượng GIS** cho Case Study TP.HCM trên Web Dashboard.

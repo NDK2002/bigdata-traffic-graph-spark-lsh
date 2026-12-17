@@ -38,7 +38,7 @@ Nhóm lưu dữ liệu theo định dạng cột Parquet, nén Snappy và phân 
 
 ### Slide 5 — Nguyên tắc GIGO | 03:00–03:40 | Phạm Thành Trung
 
-Tốc độ bằng 0 là sentinel mất tín hiệu; nhóm cũng kiểm tra null, NaN và giá trị ngoài miền hợp lệ. Chỉ khoảng thiếu ngắn, tối đa ba điểm và có mốc neo phù hợp, mới được nội suy. Khoảng dài bị loại, không nối qua gap hay DST. Ứng viên ngoại lai được giữ để rà soát vì tốc độ thấp có thể là ùn tắc thật.
+Trong hai bộ dữ liệu này, nhóm xem tốc độ bằng 0 là sentinel mất tín hiệu, đồng thời kiểm tra null, NaN và giá trị ngoài khoảng trên 0 đến 80 mph. Chỉ nội suy tối đa ba điểm thiếu khi có đủ hai mốc neo, cách nhau không quá 20 phút. Hàng không khôi phục được bị loại. IQR tính riêng từng cảm biến và mặc định chỉ dùng để rà soát vì tốc độ thấp có thể là ùn tắc thật.
 
 ### Slide 6 — Nguồn dữ liệu | 03:40–04:05 | Phạm Thành Trung
 
@@ -46,7 +46,7 @@ METR-LA có 207 cảm biến, PEMS-BAY có 325. Đồ thị Hàng Xanh gồm 20 
 
 ### Slide 7 — Kiểm toán và làm sạch | 04:05–04:50 | Phạm Thành Trung
 
-METR-LA có 575.302 ô 0, bằng 8,11 phần trăm. Sau làm sạch, còn 6.543.256 dòng; 24.254 điểm được nội suy và 551.048 dòng bị loại. PEMS-BAY còn 16.937.179 dòng, có 868 điểm nội suy và 521 điểm bị loại. Kiểm chứng độc lập đối chiếu 532 cảm biến. Bản sạch vẫn có gap; do đó cửa sổ chỉ hợp lệ khi span 55 phút, không băng qua khoảng thiếu hoặc DST.
+METR-LA có 575.302 ô 0, tương đương 8,11 phần trăm; nội suy 24.254 điểm, loại 551.048 hàng và còn 6.543.256 hàng sạch. PEMS-BAY nội suy 868 điểm, loại 521 hàng và còn 16.937.179 hàng sạch. Kiểm chứng Cổng A đối chiếu đủ 532 cảm biến. Bản sạch vẫn có gap; sau khi xác nhận timestamp duy nhất và đúng lưới 5 phút, cửa sổ 12 mốc phải có hai đầu cách nhau 55 phút để không đi qua gap hoặc DST.
 
 ### Slide 8 — Pandas và PySpark | 04:50–05:35 | Vũ Văn Duy
 

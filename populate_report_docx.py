@@ -424,7 +424,7 @@ def build_report():
 
     b0.add_p("2. Mục tiêu nghiên cứu cụ thể", bold=True, space_before=6)
     b0.add_bullet("Mục tiêu 1 — Pipeline Phân tán & Lưu trữ Cột", "Xây dựng quy trình Apache Spark (PySpark) kết hợp Parquet (Snappy) phân vùng theo year_month, tối ưu dung lượng đĩa 3,2× – 7,1× và hỗ trợ predicate pushdown.")
-    b0.add_bullet("Mục tiêu 2 — Kiểm toán & Tiền xử lý GIGO", "Kiểm toán tỷ lệ 0.0/NaN/ngoại lai vật lý/IQR trên 24 triệu ô dữ liệu và thiết lập nội suy tuyến tính có chặn bảo toàn lưới thời gian 5 phút.")
+    b0.add_bullet("Mục tiêu 2 — Kiểm toán & Tiền xử lý GIGO", "Kiểm toán tỷ lệ 0.0/NaN/ngoại lai vật lý/IQR trên 24 triệu ô dữ liệu và thiết lập nội suy tuyến tính có chặn và kiểm soát khoảng thiếu trên lưới 5 phút.")
     b0.add_bullet("Mục tiêu 3 — Đối chứng Hiệu năng Pandas vs. PySpark (1M → 17M dòng)", "Đo đạc khách quan Wall-clock Time, Peak RAM và Speedup để định lượng điểm gãy OOM của Pandas và điểm đảo chiều quy mô của Spark.")
     b0.add_bullet("Mục tiêu 4 — Đối chứng Tìm kiếm Tương đồng (KNN vs. LSH vs. ANN FAISS)", "Phân tích đánh đổi Recall@10, Query Latency (ms), tỷ lệ ứng viên và dung lượng chỉ mục trên quy mô hàng trăm nghìn đến hàng triệu vector.")
     b0.add_bullet("Mục tiêu 5 — Case Study TP.HCM & Web Dashboard", "Trích xuất đồ thị có hướng G = (V, E, W) cụm Ngã tư Hàng Xanh (20 nút, 37 cạnh), tích hợp chuỗi thời tiết Open-Meteo (2.160 giờ) lên Web Dashboard Streamlit/Folium.")
@@ -493,7 +493,7 @@ def build_report():
     )
     b1.add_bullet(
         "Tầng 2 — Tiền xử lý Phân tán GIGO & Vector hóa trên Apache Spark",
-        "Thực thi hoàn toàn bằng Spark SQL DataFrame API và Window Functions: kiểm toán tỷ lệ zero sentinel/NaN/ngoại lai vật lý/IQR ([T3]), làm sạch GIGO bằng nội suy tuyến tính có chặn bảo toàn lưới 5 phút ([T4]/[T5]), sau đó tạo vector cửa sổ trượt 12 bước (60 phút, R¹²) và xuất qua Parquet trung gian ([K3]/[K4]) tránh quá tải heap JVM.",
+        "Thực thi hoàn toàn bằng Spark SQL DataFrame API và Window Functions: kiểm toán tỷ lệ zero sentinel/NaN/ngoại lai vật lý/IQR ([T3]), làm sạch GIGO bằng nội suy tuyến tính có chặn và kiểm soát khoảng thiếu trên lưới 5 phút ([T4]/[T5]), sau đó tạo vector cửa sổ trượt 12 mốc cách nhau 5 phút (span 55 phút, R¹²) và xuất qua Parquet trung gian ([K3]/[K4]) tránh quá tải heap JVM.",
     )
     b1.add_bullet(
         "Tầng 3 — Hai nhánh Thực nghiệm Đối chứng & Trực quan hóa (3A & 3B)",
@@ -697,19 +697,19 @@ def build_report():
     )
     b2.add_bullet("Giá trị 0.0 giả mạo (Zero Sentinel)", "Khi cảm biến mất nguồn, đứt truyền dẫn hoặc dừng đồng bộ, hệ thống ghi nhận vận tốc 0.0 mph thay vì null. Kiểm toán METR-LA ghi nhận 575.302 ô bằng 0.0 (8,1094%), trong đó có những giờ toàn bộ 207 cảm biến cùng báo 0.0 và các cảm biến lỗi nặng như 718076 lên tới 20,10%.")
     b2.add_bullet("Giá trị khuyết tường minh (NaN / ±Inf) & hở lưới thời gian", "Dù CSV nguồn không chứa NaN tường minh, hiện tượng chuyển đổi giờ mùa hè (DST) trên PEMS-BAY tạo ra khoảng trống 1 giờ trên lưới thời gian chuẩn 5 phút.")
-    b2.add_bullet("Ngoại lai vật lý (Physical Outliers)", "Vận tốc âm (s < 0) hoặc vượt ngưỡng vật lý tối đa đường cao tốc (s > 80 mph). PEMS-BAY ghi nhận 868 điểm vượt ngưỡng vật lý (0,0051%), cần loại bỏ trước mọi phép thống kê.")
+    b2.add_bullet("Ngoại lai vật lý (Physical Outliers)", "Vận tốc âm (s < 0) hoặc vượt ngưỡng vật lý tối đa đường cao tốc (s > 80 mph). PEMS-BAY ghi nhận 868 điểm vượt ngưỡng vật lý (0,0051%), được chuyển thành thiếu trước nội suy; hàng chưa khôi phục được mới bị loại.")
     b2.add_bullet("Giá trị thấp do ùn tắc thực tế", "Vận tốc dương trong khoảng (0; 43 mph) phản ánh tắc đường thực sự và phải được bảo toàn để phục vụ truy vấn mẫu hình kẹt xe.")
 
-    b2.add_heading("Toán học nội suy tuyến tính có chặn bảo toàn lưới 5 phút", level=3)
+    b2.add_heading("Nội suy tuyến tính có chặn và kiểm soát khoảng thiếu trên lưới 5 phút", level=3)
     b2.add_p(
-        "Đối với dữ liệu bảng thông thường, cách đơn giản nhất là xóa (drop) các dòng mang giá trị lỗi. Tuy nhiên, trong pipeline cửa sổ trượt 12 bước (60 phút), việc xóa dòng làm gãy tính đều đặn của lưới thời gian Δ = 5 phút: hai mốc cách nhau nhiều giờ sẽ bị ghép liền thành một vector cửa sổ trượt sai vật lý. Do đó, quy trình GIGO giữ nguyên toàn bộ khung lưới thời gian theo từng sensor_id, chuyển mọi ô 0.0 và ngoại lai vật lý sang null, rồi thực hiện nội suy tuyến tính cục bộ có chặn giới hạn cửa sổ M_max:"
+        "Trong pipeline GIGO, zero sentinel, null/NaN và tốc độ ngoài (0, 80] mph được chuyển thành giá trị thiếu để xét nội suy theo từng sensor_id. Chỉ nội suy tuyến tính khi có đủ hai mốc neo hợp lệ trên lưới 5 phút và hai mốc neo cách nhau tối đa 20 phút, tương ứng tối đa ba điểm thiếu. Nhãn timestamp nguồn được giữ nguyên; bản sạch có thể còn khoảng hở sau khi loại hàng không khôi phục được. Vì vậy, cửa sổ 12 mốc phải có end_ts − start_ts = 55 phút và đầu vào phải duy nhất, đúng lưới 5 phút:"
     )
     b2.add_equation("ŝᵢ(t) = sᵢ(tₐ) + [(t − tₐ) / (t_b − tₐ)] · (sᵢ(t_b) − sᵢ(tₐ)),    khi  (t_b − tₐ)/Δ − 1 ≤ M_max")
     b2.add_p(
-        "Với các đoạn mất tín hiệu ở hai đầu chuỗi hoặc phần dư ngắn giới hạn, sử dụng forward-fill / backward-fill có chặn chiều dài; nếu khoảng mất dữ liệu kéo dài vượt ngưỡng M_max (ví dụ sập toàn mạng nhiều giờ liền), ô dữ liệu giữ cờ khuyết có kiểm soát hoặc dùng trung vị theo cặp (sensor_id, hour) để tránh sinh đường nội suy thẳng giả tạo."
+        "Điểm thiếu ở đầu/cuối chuỗi, khoảng quá dài hoặc đi qua bước nhảy DST 65 phút không đủ điều kiện nội suy sẽ bị loại khỏi bản sạch và được tính vào unresolved_count. Pipeline đã bàn giao không điền tiến/lùi, không điền trung vị và không tự tạo thêm timestamp. Bộ sinh cửa sổ loại các cửa sổ bắc qua gap; bản sạch hết giá trị lỗi không đồng nghĩa mọi timestamp còn liên tục."
     )
     b2.add_p(
-        "Quy trình tiền xử lý GIGO phân tán trên PySpark DataFrame được thiết kế gồm 4 bước tuần tự đảm bảo tính tái lập: (Bước 1) Chuẩn hóa kiểu thời gian TIMESTAMP_NTZ và sắp xếp theo (sensor_id, timestamp); (Bước 2) Đánh dấu cờ is_zero_sentinel = (speed == 0.0) và is_physical_outlier = (speed < 0) OR (speed > 80) rồi chuyển các ô vi phạm sang null; (Bước 3) Sử dụng hàm cửa sổ Window.partitionBy('sensor_id').orderBy('timestamp') với hàm last(..., ignorenulls=True) và first(..., ignorenulls=True) để lấy giá trị hợp lệ liền kề trái sᵢ(tₐ) và phải sᵢ(t_b) cùng độ dài khoảng trống, áp dụng nội suy tuyến tính khi khoảng trống ≤ M_max; và (Bước 4) Kiểm toán lại tỷ lệ 0.0 và tính cờ IQR trên phân bố sau làm sạch. Cách tiếp cận hoàn toàn dựa trên cửa sổ Spark SQL này loại bỏ nhu cầu dùng Python UDF chậm, giữ nguyên khả năng tối ưu hóa Tungsten Whole-Stage Codegen."
+        "Quy trình GIGO dùng PySpark DataFrame và Spark SQL Window: (1) xác nhận TIMESTAMP_NTZ và giữ nhãn thời gian nguồn theo từng cảm biến; (2) chuyển zero sentinel, null/NaN và giá trị ngoài (0, 80] mph thành thiếu, tính ứng viên IQR riêng theo cảm biến trên vận tốc quan sát hợp lệ; (3) tìm hai mốc neo bằng last(..., ignorenulls=True) khi quét xuôi và ngược thời gian, nội suy khi khoảng neo không quá 20 phút; (4) loại hàng chưa khôi phục, thêm các cột thời gian theo Data Contract, kiểm chứng đầu ra và ghi Parquet cùng báo cáo JSON. IQR mặc định chỉ được thống kê, không dùng để xóa hoặc nội suy; đơn vị mph được giữ nguyên."
     )
 
     b2.add_heading("Lọc ngoại lai IQR và Chuẩn hóa thang đo đa biến", level=3)
@@ -718,7 +718,7 @@ def build_report():
     )
     b2.add_equation("Fence_low = Q₁ − 1,5 · IQR,        Fence_high = Q₃ + 1,5 · IQR")
     b2.add_p(
-        "Trên METR-LA, Q₁ = 57,125 mph, Q₃ = 66,500 mph và IQR = 9,375 mph cho hàng rào [43,0625; 80,5625] mph; trên PEMS-BAY, Q₁ = 62,10 mph, Q₃ = 67,50 mph và IQR = 5,40 mph cho hàng rào [54,00; 75,60] mph. Cờ IQR đóng vai trò tín hiệu kiểm toán giúp phát hiện đột biến cảm biến mà không xóa nhầm trạng thái tắc đường giờ cao điểm. Khi cần tổng hợp đa biến có đơn vị khác nhau (vận tốc mph, lượng mưa mm/h, độ ẩm %), áp dụng chuẩn hóa Min-Max và Z-score:"
+        "Kiểm toán mô tả [T3] tính IQR gộp toàn tập: METR-LA có Q₁ = 57,125 mph, Q₃ = 66,500 mph, hàng rào [43,0625; 80,5625] mph; PEMS-BAY có Q₁ = 62,10 mph, Q₃ = 67,50 mph, hàng rào [54,00; 75,60] mph. Pipeline GIGO tính IQR riêng từng cảm biến trước nội suy, nên số ứng viên khác kiểm toán gộp: 595.110 trên METR-LA và 1.632.911 trên PEMS-BAY, theo JSON đã bàn giao. Mặc định giữ các ứng viên này vì tốc độ thấp có thể là ùn tắc thật. Bản Parquet sạch giữ đơn vị mph; các công thức Min-Max/Z-score dưới đây là cơ sở lý thuyết cho hướng mở rộng đa biến, chưa áp dụng cho đầu vào K7:"
     )
     b2.add_equation("x' = (x − x_min) / (x_max − x_min) ∈ [0, 1],        z = (x − μ) / σ")
 
@@ -867,7 +867,7 @@ def build_report():
     )
     b2.add_equation("β̂ = (XᵀX)⁻¹ Xᵀy,        R² = 1 − ∑(yᵢ − ŷᵢ)² / ∑(yᵢ − ȳ)²")
     b2.add_p(
-        "Tuy nhiên, theo quy chuẩn phương pháp luận nghiêm ngặt đã thống nhất với TS. Hà Minh Tân ([Biên bản 16/11]), một phép hồi quy OLS giao thông–thời tiết chỉ hợp lệ khi dữ liệu đầu vào thỏa mãn đồng thời bốn điều kiện: (1) khớp không gian địa lý (cùng khu vực hành lang đường bộ); (2) khớp kỳ quan sát ngày–giờ; (3) đồng bộ múi giờ/nhãn thời gian (Open-Meteo TP.HCM dùng UTC+7 trong khi METR-LA/PEMS-BAY dùng nhãn địa phương California TIMESTAMP_NTZ); và (4) khớp tần suất lấy mẫu (tổng hợp 5 phút sang 1 giờ). Vì METR-LA (Los Angeles 2012) và PEMS-BAY (San Francisco 2017) hoàn toàn tách biệt với khí tượng Hàng Xanh (TP.HCM 2026), đề tài tuyệt đối không ghép chéo dữ liệu thời tiết TP.HCM vào hai tập Mỹ để chạy OLS; khi chưa có chuỗi tốc độ đo thực địa tại Hàng Xanh cùng kỳ, Open-Meteo được trình bày minh bạch như bối cảnh GIS."
+        "Tuy nhiên, theo quy chuẩn phương pháp luận nghiêm ngặt đã thống nhất với TS. Hà Minh Tân ([Biên bản 16/11]), một phép hồi quy OLS giao thông–thời tiết chỉ hợp lệ khi dữ liệu đầu vào thỏa mãn đồng thời bốn điều kiện: (1) khớp không gian địa lý (cùng khu vực hành lang đường bộ); (2) khớp kỳ quan sát ngày–giờ; (3) đồng bộ múi giờ/nhãn thời gian (Open-Meteo TP.HCM dùng UTC+7 trong khi METR-LA/PEMS-BAY giữ nhãn thời gian nguồn dưới dạng TIMESTAMP_NTZ, không tự gán múi giờ; PEMS-BAY có khoảng hở DST); và (4) khớp tần suất lấy mẫu (tổng hợp 5 phút sang 1 giờ). Vì METR-LA (Los Angeles 2012) và PEMS-BAY (San Francisco 2017) hoàn toàn tách biệt với khí tượng Hàng Xanh (TP.HCM 2026), đề tài tuyệt đối không ghép chéo dữ liệu thời tiết TP.HCM vào hai tập Mỹ để chạy OLS; khi chưa có chuỗi tốc độ đo thực địa tại Hàng Xanh cùng kỳ, Open-Meteo được trình bày minh bạch như bối cảnh GIS."
     )
 
     # ==========================================================================

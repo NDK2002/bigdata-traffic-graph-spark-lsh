@@ -11,10 +11,11 @@
 
 ## Công việc cần hoàn thành trong Tuần 9
 
-1. [TODO] Rà lại phần mô tả phương pháp GIGO trong báo cáo/slide để đảm bảo đúng code và đúng số liệu.
-2. [TODO] Xác nhận lại các con số đầu-cuối pipeline (input/output/imputed/unresolved) trước khi khóa bản nộp.
-3. [TODO] Hỗ trợ nhóm trả lời phần phương pháp xử lý gap/DST trong video thuyết trình.
-4. [TODO] Kiểm tra nhất quán giữa bằng chứng Cổng A và phần diễn giải trong Chương 3.
+1. [DONE — 16/12] Rà mô tả GIGO trong Word/slide; sửa Chương 2 trong Word, Markdown và nguồn sinh báo cáo cho đúng code.
+2. [DONE — 16/12] Chốt input/output/imputed/unresolved; kiểm tra SHA-256, tổng theo 532 cảm biến và Data Contract. [Bằng chứng](03_Trung_doi_chieu_Tuan_9.json).
+3. [DONE — chuẩn bị 16/12] Chốt lời trình bày slide 5–7, 10 và câu trả lời về gap/DST; [xác nhận cuối và hỏi đáp](03_Trung_Xac_nhan_cuoi_Tuan_9.md).
+4. [DONE — 16/12] Đối chiếu bằng chứng Cổng A với Chương 3, Word và slide hiện có.
+5. [TODO — khi nhóm có lịch/bản dựng] Tham gia tập dượt/quay; duyệt lời nói và số liệu trong video thực tế.
 
 ## Đầu ra bắt buộc
 
@@ -23,4 +24,5 @@
 
 ## Phụ thuộc
 
-- [BLOCKED] Chờ bản tài liệu gần khóa từ Hôn để duyệt vòng cuối.
+- Đã rà bản hiện có sau khi pull `origin/main` tại `2baefb1`; xem [xác nhận cuối](03_Trung_Xac_nhan_cuoi_Tuan_9.md).
+- Chờ Hôn nghiệm thu thay đổi, khóa Word/PDF; xác nhận lại nếu phần dữ liệu thay đổi sau lượt rà. Video thực tế vẫn chờ quay và duyệt bản dựng.
