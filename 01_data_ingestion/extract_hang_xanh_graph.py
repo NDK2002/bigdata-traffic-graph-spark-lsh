@@ -76,7 +76,6 @@ HIGHWAY_PRIORITY = {
 
 SEED_FALLBACK_PATHS = (
     pathlib.Path(__file__).resolve().parent / "hang_xanh.graphml",
-    pathlib.Path(r"D:\Trí tuệ nhân tạo\HK3\Máy học nâng cao\Đồ án\01_data_sample\hang_xanh.graphml"),
 )
 
 

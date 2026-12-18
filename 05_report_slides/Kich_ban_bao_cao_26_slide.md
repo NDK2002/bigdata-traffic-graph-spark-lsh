@@ -4,7 +4,7 @@
 
 Theo sheet `YeuCau` trong [Final_Project.xlsx](../../Final_Project.xlsx), bộ trình bày gồm 25–30 slide và video báo cáo dài 20–30 phút, tất cả thành viên phải trình bày. Tài liệu của nhóm trước đó dùng 15 slide/10 phút; cần xác nhận với giảng viên nếu có hướng dẫn mới thay thế bảng này. Kịch bản dưới đây nhắm khoảng **23 phút**, nhưng thời lượng phải được đo khi tập dượt, không suy ra từ số lượng chữ.
 
-Deck tương ứng: [Slide 26 trang — bản review](./Slide_Nhom_11_26_trang_ban_review.pptx). Số slide trong tài liệu này không áp dụng cho deck 15 slide. Video demo sản phẩm 10–15 phút quay riêng theo [kịch bản demo](./Kich_Ban_2_Video_Tuan_9.md); mục video báo cáo 10 phút trong kịch bản cũ không theo bảng yêu cầu gốc.
+Deck tương ứng: [Slide Báo cáo Đồ án - Nhóm 11.pptx](<../Nộp đồ án cuối kỳ - Nhóm 11/02 Trình bày/Slide Báo cáo Đồ án - Nhóm 11.pptx>) (deck nguồn 26 slide tại [source/](./source/)). Số slide trong tài liệu này không áp dụng cho deck 15 slide. Video demo sản phẩm 10–15 phút quay riêng theo [kịch bản demo](./Kich_Ban_2_Video_Tuan_9.md); mục video báo cáo 10 phút trong kịch bản cũ không theo bảng yêu cầu gốc.
 
 ## Mốc trình bày
 
