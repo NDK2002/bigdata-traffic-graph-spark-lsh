@@ -4,6 +4,7 @@
 # âm lượng chuẩn -16 LUFS (loudnorm 2 lượt), rồi nối theo thứ tự truyền vào.
 # Chạy được trên macOS (bash 3.2) và Linux. Cần ffmpeg + ffprobe trong PATH.
 set -euo pipefail
+export LC_NUMERIC=C
 
 usage() {
   cat <<'EOF'
@@ -24,8 +25,8 @@ OUT="" SRT="" BURN=0 KEEP=0
 CLIPS=()
 while [ $# -gt 0 ]; do
   case "$1" in
-    -o) OUT="$2"; shift 2 ;;
-    -s) SRT="$2"; shift 2 ;;
+    -o) [ $# -ge 2 ] || { echo "Thiếu giá trị cho -o." >&2; usage >&2; exit 2; }; OUT="$2"; shift 2 ;;
+    -s) [ $# -ge 2 ] || { echo "Thiếu giá trị cho -s." >&2; usage >&2; exit 2; }; SRT="$2"; shift 2 ;;
     --burn) BURN=1; shift ;;
     -k) KEEP=1; shift ;;
     -h|--help) usage; exit 0 ;;
@@ -59,11 +60,16 @@ json_field() {
   awk -v k="\"$1\"" -F'"' '$0 ~ k { print $4; exit }' "$2"
 }
 
+is_finite() {
+  awk -v v="$1" 'BEGIN { exit !(v ~ /^[+-]?([0-9]+(\.[0-9]+)?|\.[0-9]+)$/) }'
+}
+
 hms() {
-  awk -v t="$1" 'BEGIN { t=int(t+0.5); printf "%02d:%02d:%02d", t/3600, (t%3600)/60, t%60 }'
+  awk -v t="$1" 'BEGIN { t=int(t+0.5); printf "%02d:%02d:%02d", int(t/3600), int((t%3600)/60), t%60 }'
 }
 
 i=0
+mkdir -p "$(dirname "$OUT")"
 : > "$TMP/list.txt"
 : > "$OUT.chapters.txt"
 start=0
@@ -82,10 +88,12 @@ for clip in "${CLIPS[@]}"; do
     mlra=$(json_field input_lra "$TMP/ln_$i.json")
     mth=$(json_field input_thresh "$TMP/ln_$i.json")
     off=$(json_field target_offset "$TMP/ln_$i.json")
-    case "$mi" in
-      -inf|inf|"") AF="aresample=48000" ;;
-      *) AF="loudnorm=I=$TARGET_I:TP=$TARGET_TP:LRA=$TARGET_LRA:measured_I=$mi:measured_TP=$mtp:measured_LRA=$mlra:measured_thresh=$mth:offset=$off:linear=true,aresample=48000" ;;
-    esac
+    if is_finite "$mi" && is_finite "$mtp" && is_finite "$mlra" && is_finite "$mth" && is_finite "$off"; then
+      AF="loudnorm=I=$TARGET_I:TP=$TARGET_TP:LRA=$TARGET_LRA:measured_I=$mi:measured_TP=$mtp:measured_LRA=$mlra:measured_thresh=$mth:offset=$off:linear=true,aresample=48000"
+    else
+      echo "    (âm thanh quá nhỏ hoặc im lặng, bỏ qua loudnorm lượt 2)"
+      AF="aresample=48000"
+    fi
     ffmpeg -hide_banner -loglevel error -y -i "$clip" \
       -map 0:v:0 -map 0:a:0 -vf "$VF" -af "$AF" \
       -c:v libx264 -preset veryfast -crf 20 -r 30 \

@@ -3,7 +3,7 @@
 
 > **Cảnh báo rà soát ngày 15/12:** Sheet `YeuCau` trong [Final_Project.xlsx](../../Final_Project.xlsx) ghi video báo cáo **20–30 phút, 25–30 slide**, tất cả thành viên trình bày; video demo sản phẩm **10–15 phút**. Vì vậy phần video báo cáo 10 phút và các mục 15 slide dưới đây là kế hoạch cũ, chưa phù hợp bảng yêu cầu gốc, trừ khi giảng viên xác nhận có thay đổi. Dùng [kịch bản báo cáo 26 slide](./Kich_ban_bao_cao_26_slide.md) để chuẩn bị; phần demo bên dưới vẫn dùng để tham khảo và phải cập nhật kết quả test khi quay.
 
-> **Cập nhật phần demo ngày `18/12/2026`:** số test đổi thành `34/34` sau khi thêm test Dashboard (nghiệm thu 14/12) và 2 test báo cáo/slide (16/12). Thêm mục "Lệnh trên macOS" cho máy quay demo. Mọi lệnh trong mục đó đã chạy thử trên `main` `a81573a`.
+> **Cập nhật phần demo ngày `18/12/2026`:** số test đổi thành `34/34` sau khi thêm `1` test Dashboard (`4 → 5`, nghiệm thu 14/12) và `2` tệp test báo cáo/slide (`+5` test case, `1 → 6`, ngày 16/12). Thêm mục "Lệnh trên macOS" cho máy quay demo. Mọi lệnh trong mục đó đã chạy thử trên `main` `a81573a`.
 
 > **Trạng thái:** Cập nhật ngày `13/12/2026` (đồng bộ sau PR #15 Cổng B, PR #16 Cổng A, rà soát hậu kiểm `fix/post-merge-review-pr15-16` và kiểm thử lại `28/28` unit test + AppTest đủ 4 view) để nhóm rà tại buổi review chéo `15/12` và quay/dựng trong `16–19/12/2026` (nộp trước hạn `20/12/2026`).
 > **Đồng bộ với:** [Khung Slide Báo cáo Phân tích dữ liệu lớn.pptx](../Khung%20Slide%20Báo%20cáo%20Phân%20tích%20dữ%20liệu%20lớn.pptx) (15 slide) · [Kịch bản thuyết trình 10 phút](./Kich_Ban_Thuyet_Trinh_10_Phut.md) · [Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md](./Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md)
@@ -26,7 +26,7 @@
 5. **Không khẳng định vượt quá bằng chứng.** Lệnh nào chạy trên video thì kết quả trên màn hình phải đúng như lời nói (số test hiện tại là `34/34`, chạy lại ngày `18/12`. Không dùng số cũ `16/16`, `18/18`, `25/25`, `27/27` hay `28/28`).
 6. Xuất thêm **phụ đề `.srt`** và **mục lục mốc giờ** đặt trong mô tả lúc nộp, để người chấm nhảy đúng đoạn.
 
-### 0.1. Câu mẫu: đầu vào, đầu ra, mô hình (nói ở Video 1 phân đoạn 1 và Video 2 slide S04)
+### 0.1. Câu mẫu: đầu vào, đầu ra, mô hình (nói ở Video 1 phân đoạn 1 và Video 2 slide 3)
 
 > "Đầu vào là dữ liệu tốc độ xe của METR-LA (7,09 triệu dòng) và PEMS-BAY (16,94 triệu dòng). Mỗi dòng gồm thời điểm, mã cảm biến và tốc độ, theo lưới 5 phút, lưu dạng Parquet. Nhóm gom 12 mốc liên tiếp của một cảm biến thành một vector 60 phút.
 > Đầu ra là 10 cửa sổ trong quá khứ giống cửa sổ hiện tại nhất, cùng các số đo benchmark: độ trễ, Recall@10, bộ nhớ.
@@ -38,8 +38,8 @@
 
 | Tiêu chí | Video 1: Demo Hệ thống & Mã nguồn | Video 2: Thuyết trình Đồ án cuối kỳ |
 | :--- | :--- | :--- |
-| **Thời lượng yêu cầu** | **10 – 15 phút** theo kế hoạch quay demo | **10 phút** theo yêu cầu trình bày hiện tại |
-| **Thành viên tham gia** | Vũ Văn Duy dẫn chính (hoặc phối hợp Hôn/Khang/Trung theo phân hệ) | **Bắt buộc đủ 100% 4 thành viên**, khoảng `2,5 phút/người` |
+| **Thời lượng yêu cầu** | **10 – 15 phút** theo sheet `YeuCau` | **20 – 30 phút** theo sheet `YeuCau` (mục tiêu `~23 phút` theo [kịch bản 26 slide](./Kich_ban_bao_cao_26_slide.md)) |
+| **Thành viên tham gia** | Vũ Văn Duy dẫn chính (hoặc phối hợp Hôn/Khang/Trung theo phân hệ) | **Bắt buộc đủ 100% 4 thành viên**, chia mốc theo 26 slide |
 | **Định dạng khuyến nghị** | MP4 (`1920×1080`, `30 fps`, H.264, âm thanh rõ, không rè) | MP4 (`1920×1080`, `30 fps`, bật webcam góc màn hình khi thuyết trình) |
 | **Tên tệp nộp gợi ý** | `Nhom11_Video1_Demo_HeThong_Code.mp4` | `Nhom11_Video2_ThuyetTrinh_4ThanhVien.mp4` |
 
@@ -95,8 +95,9 @@ pip install -r requirements.txt   # cần đủ python-docx và python-pptx cho 
 
 ---
 
-## III. VIDEO 2 — THUYẾT TRÌNH ĐỦ 4 THÀNH VIÊN (`10 PHÚT`)
+## III. VIDEO 2 — KẾ HOẠCH CŨ 15 SLIDE (`10 PHÚT`, THAM KHẢO)
 
+> **Lưu ý:** Bảng 15 slide / 10 phút dưới đây là phương án cũ; bản nộp chính theo sheet `YeuCau` (`20–30 phút, 25–30 slide`) dùng [kịch bản báo cáo 26 slide](./Kich_ban_bao_cao_26_slide.md). Giữ lại để đối chiếu nếu giảng viên yêu cầu bản rút gọn.
 > Bám sát **15 slide** trong [deck báo cáo](../Khung%20Slide%20Báo%20cáo%20Phân%20tích%20dữ%20liệu%20lớn.pptx). Lời thoại đầy đủ và mốc chuyển người nằm trong [kịch bản 10 phút](./Kich_Ban_Thuyet_Trinh_10_Phut.md).
 
 | Thời gian | Slide | Người trình bày | Nội dung |
@@ -116,7 +117,7 @@ pip install -r requirements.txt   # cần đủ python-docx và python-pptx cho 
 ## IV. QUY TRÌNH QUAY & KIỂM DUYỆT TRƯỚC KHI NỘP (`16–19/12/2026`)
 
 1. **Cách quay ít rủi ro nhất cho Video 2 (4 thành viên online):**
-   - **Phương án A (tự nhiên nhất):** Họp Google Meet/Teams 4 người, Hôn share full-screen deck 15 slide, ghi hình bằng OBS (`1080p`), cả 4 bạn bật mic/cam và nối lời theo kịch bản 10 phút (tập dượt `16/12`, quay chốt `17/12`).
+   - **Phương án A (tự nhiên nhất):** Họp Google Meet/Teams 4 người, Hôn share full-screen deck **26 slide**, ghi hình bằng OBS (`1080p`), cả 4 bạn bật mic/cam và nối lời theo [kịch bản báo cáo 26 slide](./Kich_ban_bao_cao_26_slide.md) (`20–30 phút`).
    - **Phương án B (dự phòng nếu lệch lịch):** Mỗi thành viên quay riêng phần slide của mình ở cùng độ phân giải `1920×1080` + bật cam góc trên-phải, gửi file về Duy ghép bằng script `05_report_slides/video_tools/ghep_video.sh` (mục 3 bên dưới).
 2. **Checklist kiểm duyệt trước khi tải lên Drive lớp (`19/12`):**
    - [ ] Video 1 nằm trong `10–15 phút`, chữ terminal/Dashboard đọc rõ, không bị lỗi `Traceback` chưa giải thích.
@@ -138,7 +139,7 @@ pip install -r requirements.txt   # cần đủ python-docx và python-pptx cho 
 
    - Mỗi đoạn được đưa về `1920×1080`, `30 fps`, H.264 + AAC 48 kHz stereo, âm lượng `-16 LUFS` (đo 2 lượt bằng `loudnorm`). Đoạn quay 720p hoặc khác tỉ lệ được giữ tỉ lệ và thêm viền đen. Đoạn không có tiếng được chèn track im lặng để ghép không lỗi.
    - Các đoạn nối theo đúng thứ tự truyền vào. Đặt tên file có số thứ tự để không nhầm.
-   - `-s` gắn phụ đề dạng bật/tắt được. Thêm `--burn` nếu muốn in cứng phụ đề lên hình (chắc chắn hiện khi xem trên Drive).
+   - `-s` gắn **1 tệp phụ đề chung** cho toàn bộ video đã ghép (dạng bật/tắt được); thêm `--burn` nếu muốn in cứng phụ đề lên hình (chắc chắn hiện khi xem trên Drive). Nếu quay rời từng đoạn (Phương án B), nên ghép ra bản MP4 trước rồi mới tạo `.srt` trên bản ghép để khớp mốc giờ; sau đó có thể gắn nhanh soft-sub mà không cần encode lại bằng `ffmpeg -i joined.mp4 -sub_charenc UTF-8 -i sub.srt -map 0 -map 1 -c copy -c:s mov_text -metadata:s:s:0 language=vie -movflags +faststart out.mp4`.
    - Script ghi thêm file `<tên output>.chapters.txt` chứa mốc bắt đầu từng đoạn, dùng làm mục lục mốc giờ khi nộp.
    - Video 1 quay một mạch thì vẫn chạy script với 1 clip để chuẩn hoá âm lượng và định dạng.
    - Đã chạy thử ngày `18/12` với 3 clip mẫu (720p 25 fps tiếng nhỏ `-47,8 LUFS`, 1080p 30 fps mono `-22,8 LUFS`, 1440×900 60 fps không tiếng): kết quả 1080p30, từng đoạn đo lại `-16,0 LUFS`, phụ đề tiếng Việt hiển thị đúng dấu.
