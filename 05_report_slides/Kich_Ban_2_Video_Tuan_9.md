@@ -117,15 +117,28 @@ pip install -r requirements.txt   # cần đủ python-docx và python-pptx cho 
 
 1. **Cách quay ít rủi ro nhất cho Video 2 (4 thành viên online):**
    - **Phương án A (tự nhiên nhất):** Họp Google Meet/Teams 4 người, Hôn share full-screen deck 15 slide, ghi hình bằng OBS (`1080p`), cả 4 bạn bật mic/cam và nối lời theo kịch bản 10 phút (tập dượt `16/12`, quay chốt `17/12`).
-   - **Phương án B (dự phòng nếu lệch lịch):** Mỗi thành viên quay riêng phần slide của mình ở cùng độ phân giải `1920×1080` + bật cam góc trên-phải, gửi file về Duy ghép nối bằng CapCut/FFmpeg và cân bằng âm lượng đồng nhất (`-16 LUFS`).
+   - **Phương án B (dự phòng nếu lệch lịch):** Mỗi thành viên quay riêng phần slide của mình ở cùng độ phân giải `1920×1080` + bật cam góc trên-phải, gửi file về Duy ghép bằng script `05_report_slides/video_tools/ghep_video.sh` (mục 3 bên dưới).
 2. **Checklist kiểm duyệt trước khi tải lên Drive lớp (`19/12`):**
    - [ ] Video 1 nằm trong `10–15 phút`, chữ terminal/Dashboard đọc rõ, không bị lỗi `Traceback` chưa giải thích.
-   - [ ] Video 2 trình bày trong `10 phút`, có đủ mặt/giọng của cả 4 thành viên (`Hôn`, `Khang`, `Trung`, `Duy`).
-   - [ ] Báo cáo Word/PDF cuối cùng đạt `50–70 trang`; slide báo cáo có `10–15 slide`.
-   - [ ] Mọi con số đọc trong 2 video khớp 100% với **Báo cáo Word + PDF cuối kỳ** và deck báo cáo **15 slide**.
+   - [ ] Video 2 trình bày trong `20–30 phút` theo [kịch bản báo cáo 26 slide](./Kich_ban_bao_cao_26_slide.md), có đủ mặt/giọng của cả 4 thành viên (`Hôn`, `Khang`, `Trung`, `Duy`).
+   - [ ] Báo cáo Word/PDF cuối cùng đạt `50–70 trang`; slide báo cáo có `25–30 slide` (sheet `YeuCau`).
+   - [ ] Mọi con số đọc trong 2 video khớp 100% với **Báo cáo Word + PDF cuối kỳ** và deck báo cáo **26 slide**.
    - [ ] Mỗi con số đọc to **đều đang hiện trên màn hình** và có nhãn lượt đo (dataset, số vector, stride, thô/sạch) — mục 0, quy tắc 1–2.
    - [ ] Cả 2 video có đoạn trả lời **đầu vào / đầu ra / mô hình** (mục 0.1) trong 2 phút đầu.
    - [ ] Các giới hạn được nói bằng lời: LSH chỉ stride 12, `local[*]`, chưa định lượng tác động của mưa.
    - [ ] Lệnh chạy trên video cho đúng kết quả đã nói (`34/34` test, GIS `19 PASS / 1 WARN / 0 FAIL`).
    - [ ] Có phụ đề `.srt` và mục lục mốc giờ đi kèm khi nộp.
    - [ ] Thử phát lại 2 tệp MP4 trên máy khác / Google Drive trước khi chốt nộp ngày `20/12/2026`.
+3. **Ghép và chuẩn hoá video** bằng `05_report_slides/video_tools/ghep_video.sh` (cần `ffmpeg`, macOS cài bằng `brew install ffmpeg`):
+
+   ```bash
+   bash 05_report_slides/video_tools/ghep_video.sh -o Nhom11_Video2_BaoCao.mp4 -s Nhom11_Video2.srt \
+     01_Hon.mp4 02_Khang.mp4 03_Trung.mp4 04_Duy.mp4
+   ```
+
+   - Mỗi đoạn được đưa về `1920×1080`, `30 fps`, H.264 + AAC 48 kHz stereo, âm lượng `-16 LUFS` (đo 2 lượt bằng `loudnorm`). Đoạn quay 720p hoặc khác tỉ lệ được giữ tỉ lệ và thêm viền đen. Đoạn không có tiếng được chèn track im lặng để ghép không lỗi.
+   - Các đoạn nối theo đúng thứ tự truyền vào. Đặt tên file có số thứ tự để không nhầm.
+   - `-s` gắn phụ đề dạng bật/tắt được. Thêm `--burn` nếu muốn in cứng phụ đề lên hình (chắc chắn hiện khi xem trên Drive).
+   - Script ghi thêm file `<tên output>.chapters.txt` chứa mốc bắt đầu từng đoạn, dùng làm mục lục mốc giờ khi nộp.
+   - Video 1 quay một mạch thì vẫn chạy script với 1 clip để chuẩn hoá âm lượng và định dạng.
+   - Đã chạy thử ngày `18/12` với 3 clip mẫu (720p 25 fps tiếng nhỏ `-47,8 LUFS`, 1080p 30 fps mono `-22,8 LUFS`, 1440×900 60 fps không tiếng): kết quả 1080p30, từng đoạn đo lại `-16,0 LUFS`, phụ đề tiếng Việt hiển thị đúng dấu.
