@@ -1,4 +1,4 @@
-"""[D1] Khung đo tài nguyên dùng chung cho benchmark Pandas vs PySpark (Nhóm 11).
+"""Khung đo tài nguyên dùng chung cho benchmark Pandas vs PySpark (Nhóm 11).
 
 Đo trong một khối lệnh:
     wall_s            thời gian thực (time.perf_counter)
@@ -131,7 +131,7 @@ def _package_version(name: str) -> str:
     try:
         from importlib.metadata import version
         return version(name)
-    except Exception:  # noqa: BLE001 — gói không cài thì để trống
+    except Exception:  # gói không cài thì để trống
         return ""
 
 

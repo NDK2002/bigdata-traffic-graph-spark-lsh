@@ -1,4 +1,4 @@
-"""[D4] Web Dashboard Streamlit — Nhóm 11, Phân tích dữ liệu lớn.
+"""Web Dashboard Streamlit - Nhóm 11, Phân tích dữ liệu lớn.
 
 Chạy từ thư mục gốc repo:
     streamlit run 04_hcm_dashboard/app.py

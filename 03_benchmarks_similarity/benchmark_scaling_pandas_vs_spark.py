@@ -1,18 +1,18 @@
-"""[D3] Benchmark Pandas vs PySpark theo quy mô 1M → 17M dòng (Nhóm 11, Tuần 6).
+"""Benchmark Pandas vs PySpark theo quy mô 1M → 17M dòng (Nhóm 11).
 
-Dùng lại tác vụ và tiến trình con của smoke_test_pandas_vs_spark.py ([D1]):
+Dùng lại tác vụ và tiến trình con của smoke_test_pandas_vs_spark.py:
     read_scan, groupby_sensor_hour, rolling_mean_60min; mỗi cặp (engine, mốc) chạy trong tiến trình riêng,
     1 lần khởi động + --repeats lần đo, đối chiếu checksum Pandas/Spark.
 
 Script này bổ sung phần cần cho quy mô lớn:
-    - Nguồn mặc định PEMS-BAY từ [K2] (data/interim/pems_bay_sample.parquet/, 16.937.700 dòng).
+    - Nguồn mặc định PEMS-BAY (data/interim/pems_bay_sample.parquet/, 16.937.700 dòng).
       Mốc mặc định 1M, 5M, 10M và "all" (toàn bộ bộ dữ liệu, ~17M).
     - Giám sát RSS cả cây tiến trình con. Vượt --mem-limit-mb thì dừng và ghi status=mem_limit,
       dùng để mô phỏng máy có ngân sách RAM cố định khi tìm điểm gãy của Pandas.
     - --timeout-s cho mỗi cặp (engine, mốc). Tiến trình bị hệ điều hành kill (OOM killer) ghi status=killed,
       MemoryError/OutOfMemoryError ghi status=oom, lỗi khác ghi status=error.
     - Engine đã lỗi ở một mốc thì các mốc lớn hơn ghi status=skipped, không chạy.
-    - Biểu đồ PNG và bảng Markdown cho Chương 3. --plot-only vẽ lại từ CSV mà không chạy đo.
+    - Biểu đồ PNG và bảng Markdown tổng hợp. --plot-only vẽ lại từ CSV mà không chạy đo.
 
 Chạy:
     python 03_benchmarks_similarity/benchmark_scaling_pandas_vs_spark.py
@@ -47,7 +47,7 @@ import smoke_test_pandas_vs_spark as smoke  # noqa: E402
 from benchmark_profiler import append_csv, environment_info  # noqa: E402
 
 MB = 1024 * 1024
-DEFAULT_SOURCE = PROJECT / "data/interim/pems_bay_sample.parquet"
+DEFAULT_SOURCE = smoke.default_data_dir() / "interim/pems_bay_sample.parquet"
 DEFAULT_SIZES = ("1000000", "5000000", "10000000", "all")
 FIELDS = smoke.FIELDS + ["dataset", "status", "error"]
 FAIL_STATUSES = ("mem_limit", "timeout", "killed", "oom", "error")
@@ -122,7 +122,7 @@ def classify_failure(returncode: int, watchdog_reason: str, stderr_tail: str) ->
         return watchdog_reason
     if "MemoryError" in stderr_tail or "OutOfMemoryError" in stderr_tail or "Java heap space" in stderr_tail:
         return "oom"
-    if returncode < 0:
+    if returncode < 0 or returncode in (137, 143):
         return "killed"
     return "error"
 
@@ -132,7 +132,9 @@ def run_worker(args: argparse.Namespace, engine: str, slice_path: Path, log_path
            "--worker-engine", engine, "--worker-slice", str(slice_path),
            "--tasks", *args.tasks, "--repeats", str(args.repeats),
            "--master", args.master, "--driver-memory", args.driver_memory,
-           "--shuffle-partitions", str(args.shuffle_partitions)]
+           "--spark-profile", args.spark_profile, "--rolling-mode", args.rolling_mode]
+    if args.shuffle_partitions is not None:
+        cmd += ["--shuffle-partitions", str(args.shuffle_partitions)]
     records: list[dict] = []
     current_task = ""
     log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -170,9 +172,14 @@ def run_worker(args: argparse.Namespace, engine: str, slice_path: Path, log_path
 def resolve_sizes(raw: list[str], source: Path) -> list[int]:
     import pyarrow.dataset as ds
 
-    total = ds.dataset(source, format="parquet").count_rows() if source.is_file() else sum(
-        ds.dataset(sorted(p.glob("*.parquet")), format="parquet").count_rows()
-        for p in source.iterdir() if p.is_dir() and p.name.startswith("year_month="))
+    if source.is_file():
+        files = [source]
+    else:
+        parts = sorted(p for p in source.iterdir() if p.is_dir() and p.name.startswith("year_month="))
+        files = [f for p in parts for f in sorted(p.glob("*.parquet"))] if parts else sorted(source.rglob("*.parquet"))
+    if not files:
+        raise ValueError(f"Không tìm thấy tệp Parquet nào trong {source}")
+    total = ds.dataset(files, format="parquet").count_rows()
     sizes = set()
     for item in raw:
         n = total if item == "all" else int(item)
@@ -200,12 +207,16 @@ def run_benchmark(args: argparse.Namespace) -> tuple[str, int]:
     for size in sizes:
         slice_path = smoke.prepare_slice(args.source, size, args.slice_dir)
         for engine in args.engines:
+            eff_shuffle = (
+                args.shuffle_partitions if args.shuffle_partitions is not None
+                else (8 * (os.cpu_count() or 1) if args.spark_profile == "tuned" else 8)
+            )
             base = {
                 "run_id": run_id, "run_started_utc": started, "engine": engine, "rows": size,
                 "slice_file": slice_path.name, "slice_bytes": slice_path.stat().st_size,
                 "spark_master": args.master if engine == "spark" else "",
                 "spark_driver_memory": args.driver_memory if engine == "spark" else "",
-                "spark_shuffle_partitions": args.shuffle_partitions if engine == "spark" else "",
+                "spark_shuffle_partitions": eff_shuffle if engine == "spark" else "",
                 "dataset": dataset, **env,
             }
             if engine in failed_engines:
@@ -309,7 +320,7 @@ def write_summary_md(df, summary, run_id: str, path: Path, figures: list[Path]) 
     startup = df[(df["task"] == "spark_startup") & (df["status"] == "ok")]["wall_s"]
     sp = speedups(summary)
     lines = [
-        f"# [D3] Kết quả benchmark Pandas vs PySpark ({env['dataset']})",
+        f"# Kết quả benchmark Pandas vs PySpark ({env['dataset']})",
         "",
         f"Sinh tự động bởi `03_benchmarks_similarity/benchmark_scaling_pandas_vs_spark.py`, run `{run_id}` "
         f"({env['run_started_utc']}).",
@@ -318,7 +329,8 @@ def write_summary_md(df, summary, run_id: str, path: Path, figures: list[Path]) 
         f"Python {env['python']}, pandas {env['pandas']}, pyarrow {env['pyarrow']}, PySpark {env['pyspark']}.",
         f"- Spark: `{next((m for m in df['spark_master'].dropna() if m), '-')}`, driver "
         f"`{next((m for m in df['spark_driver_memory'].dropna() if m), '-')}`, "
-        f"khởi động SparkSession median {startup.median():.2f} s (không tính vào thời gian tác vụ).",
+        f"khởi động SparkSession median "
+        f"{f'{startup.median():.2f} s' if not startup.empty else '—'} (không tính vào thời gian tác vụ).",
         f"- Mỗi ô là median của {int(summary['n'].max()) if 'n' in summary and summary['n'].notna().any() else '-'} "
         "lần đo sau 1 lần khởi động. RAM là đỉnh RSS cả cây tiến trình (Python + JVM với Spark).",
         "",
@@ -413,7 +425,7 @@ def plot_metric(summary, metric: str, ylabel: str, title: str, path: Path, mem_l
                         ha="right", va="center", fontsize=8, color=INK)
         if mem_limit_mb and metric == "rss_med":
             ax.axhline(mem_limit_mb, color=MUTED, linewidth=1, linestyle="--", zorder=1)
-            ax.annotate(f"giới hạn {mem_limit_mb:.0f} MB", (0, mem_limit_mb), xycoords=("axes fraction", "data"),
+            ax.annotate(f"giới hạn {mem_limit_mb:.0f} MiB", (0, mem_limit_mb), xycoords=("axes fraction", "data"),
                         xytext=(4, 4), textcoords="offset points", ha="left", fontsize=8, color=MUTED)
         ax.set_title(TASK_LABELS[task], fontsize=10, color=INK, loc="left", pad=10)
         ax.set_xlabel("Số dòng (triệu)", fontsize=9, color=INK_2)
@@ -472,7 +484,7 @@ def report(args: argparse.Namespace, run_id: str | None) -> list[str]:
     figures = [fig_dir / f"benchmark_{dataset}_wall_time.png", fig_dir / f"benchmark_{dataset}_peak_ram.png"]
     limit = args.mem_limit_mb
     plot_metric(summary, "wall_med", "Thời gian (s), median", "Thời gian thực thi theo số dòng", figures[0])
-    plot_metric(summary, "rss_med", "Đỉnh RAM (MB), median", "Đỉnh RAM cây tiến trình theo số dòng",
+    plot_metric(summary, "rss_med", "Đỉnh RAM (MiB), median", "Đỉnh RAM cây tiến trình theo số dòng",
                 figures[1], limit)
     sp_path = fig_dir / f"benchmark_{dataset}_speedup.png"
     if plot_speedup(summary, sp_path):
@@ -487,8 +499,8 @@ def report(args: argparse.Namespace, run_id: str | None) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE,
-                        help="File hoặc thư mục Parquet long-format (mặc định: PEMS-BAY của [K2])")
-    parser.add_argument("--slice-dir", type=Path, default=PROJECT / "data/interim/bench")
+                        help="File hoặc thư mục Parquet long-format (mặc định: PEMS-BAY)")
+    parser.add_argument("--slice-dir", type=Path, default=smoke.default_data_dir() / "interim/bench")
     parser.add_argument("--output", type=Path, default=HERE / "benchmark_results.csv")
     parser.add_argument("--sizes", nargs="+", default=list(DEFAULT_SIZES), help='Số dòng hoặc "all"')
     parser.add_argument("--engines", nargs="+", choices=smoke.ENGINES, default=list(smoke.ENGINES))
@@ -496,7 +508,12 @@ def main() -> int:
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--master", default=os.environ.get("SPARK_MASTER", "local[*]"))
     parser.add_argument("--driver-memory", default=os.environ.get("SPARK_DRIVER_MEMORY", "2g"))
-    parser.add_argument("--shuffle-partitions", type=int, default=8)
+    parser.add_argument("--spark-profile", choices=smoke.SPARK_PROFILES, default="tuned",
+                        help="Hồ sơ Spark: tuned (AQE + Kryo + 8×cores, mặc định) hoặc k1_baseline")
+    parser.add_argument("--rolling-mode", choices=smoke.ROLLING_MODES, default="time",
+                        help="Cửa sổ rolling 60 phút: time (3300s thực, mặc định) hoặc steps (12 dòng)")
+    parser.add_argument("--shuffle-partitions", type=int, default=None,
+                        help="Ghi đè spark.sql.shuffle.partitions (mặc định 8×cores cho tuned, 8 cho k1_baseline)")
     parser.add_argument("--mem-limit-mb", type=float, default=None,
                         help="Ngân sách RAM cho cả cây tiến trình mỗi lần chạy; vượt thì dừng, ghi mem_limit")
     parser.add_argument("--timeout-s", type=float, default=1800, help="Giới hạn thời gian mỗi cặp (engine, mốc)")
@@ -505,6 +522,8 @@ def main() -> int:
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("--repeats phải dương")
+    if args.shuffle_partitions is not None and args.shuffle_partitions < 1:
+        parser.error("--shuffle-partitions phải dương")
 
     unexpected = 0
     run_id = args.run_id

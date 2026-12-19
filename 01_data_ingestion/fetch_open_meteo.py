@@ -1,4 +1,4 @@
-"""Fetch hourly historical Hàng Xanh weather from Open-Meteo (Week 4, T2)."""
+"""Fetch hourly historical Hàng Xanh weather from Open-Meteo."""
 from __future__ import annotations
 
 import argparse

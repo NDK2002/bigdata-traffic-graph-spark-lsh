@@ -1,4 +1,4 @@
-"""[K2] PySpark: METR-LA wide CSV ([T1]) -> long-format Parquet, partitioned by year_month.
+"""PySpark: METR-LA / PEMS-BAY wide CSV -> long-format Parquet, partitioned by year_month.
 
 Schema follows 02_pyspark_gigo/parquet_schema_contract.md:
     timestamp TIMESTAMP_NTZ | sensor_id STRING | speed DOUBLE | hour INT | day_of_week INT | year_month STRING (partition)
@@ -18,12 +18,13 @@ import os
 import sys
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import unquote, urlsplit
 
-from pyspark.sql import DataFrame, SparkSession
-from pyspark.sql import functions as F
+if TYPE_CHECKING:
+    from pyspark.sql import DataFrame, SparkSession
 
-from spark_env_check import build_spark  # same folder; shared Spark config from [K1]
+from spark_env_check import build_spark  # same folder; shared Spark config
 
 PROJECT = Path(__file__).resolve().parents[1]
 TS_FORMAT = "yyyy-MM-dd HH:mm:ss"
@@ -47,8 +48,24 @@ def to_uri(path: str | Path) -> str:
     value = str(path)
     if "://" in value:
         return value
-    absolute = Path(os.path.abspath(value)).as_posix()
-    return "file://" + ("/" if os.name == "nt" else "") + absolute
+    resolved = Path(value).resolve()
+    if not os.environ.get("HADOOP_CONF_DIR"):
+        return str(resolved)
+    if os.name == "nt":
+        import ctypes
+
+        missing: list[str] = []
+        existing = resolved
+        while not existing.exists() and existing.parent != existing:
+            missing.append(existing.name)
+            existing = existing.parent
+        short = ctypes.create_unicode_buffer(32768)
+        length = ctypes.windll.kernel32.GetShortPathNameW(str(existing), short, len(short))
+        if 0 < length < len(short):
+            resolved = Path(short.value)
+            for part in reversed(missing):
+                resolved /= part
+    return resolved.as_uri()
 
 
 def local_size_bytes(path: str | Path) -> int | None:
@@ -63,6 +80,8 @@ def local_size_bytes(path: str | Path) -> int | None:
 
 def wide_to_long(spark: SparkSession, csv_uri: str) -> tuple[DataFrame, int, int]:
     """Read the wide CSV (first column = timestamp, others = sensor ids) and unpivot it."""
+    from pyspark.sql import functions as F
+
     wide = spark.read.option("header", "true").option("inferSchema", "false").csv(csv_uri)
     ts_col, *sensor_cols = wide.columns  # header of column 0 is empty -> Spark names it _c0
     n_times = wide.count()
@@ -76,6 +95,8 @@ def wide_to_long(spark: SparkSession, csv_uri: str) -> tuple[DataFrame, int, int
 
 
 def add_contract_columns(df: DataFrame) -> DataFrame:
+    from pyspark.sql import functions as F
+
     return df.select(
         "timestamp",
         "sensor_id",
@@ -87,6 +108,8 @@ def add_contract_columns(df: DataFrame) -> DataFrame:
 
 
 def validate(spark: SparkSession, out_uri: str, expected_rows: int, out_local: Path | None) -> dict:
+    from pyspark.sql import functions as F
+
     back = spark.read.parquet(out_uri)
     if back.columns != CONTRACT_COLUMNS:
         raise AssertionError(f"columns {back.columns} != contract {CONTRACT_COLUMNS}")
@@ -125,10 +148,18 @@ def validate(spark: SparkSession, out_uri: str, expected_rows: int, out_local: P
     return stats
 
 
+def default_data_dir() -> Path:
+    for candidate in (PROJECT / "data", PROJECT.parent / "data"):
+        if candidate.exists():
+            return candidate
+    return PROJECT / "data"
+
+
 def parse_args() -> argparse.Namespace:
+    data_dir = default_data_dir()
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--input", default=str(PROJECT / "data/raw/METR-LA.csv"), help="Wide CSV from [T1]")
-    p.add_argument("--output", default=str(PROJECT / "data/interim/metr_la_sample.parquet"))
+    p.add_argument("--input", default=str(data_dir / "raw/METR-LA.csv"), help="Input wide CSV path")
+    p.add_argument("--output", default=str(data_dir / "interim/metr_la_sample.parquet"))
     p.add_argument("--master", default="local[*]")
     p.add_argument("--driver-memory", default=os.environ.get("SPARK_DRIVER_MEMORY", "2g"))
     return p.parse_args()
@@ -137,8 +168,7 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     in_uri, out_uri = to_uri(args.input), to_uri(args.output)
-    spark = build_spark(args.master, args.driver_memory)
-    spark.conf.set("spark.app.name", "Nhom11-K2-csv_to_partitioned_parquet")
+    spark = build_spark(args.master, args.driver_memory, app_name="Nhom11-csv_to_partitioned_parquet")
     try:
         start = time.perf_counter()
         long, n_times, n_sensors = wide_to_long(spark, in_uri)
@@ -162,7 +192,7 @@ def main() -> int:
 
     csv_bytes, pq_bytes = local_size_bytes(in_uri), local_size_bytes(out_uri)
     print("=" * 72)
-    print(f"[K2] {in_uri}\n  -> {out_uri}")
+    print(f"[Parquet] {in_uri}\n  -> {out_uri}")
     print(f"  wide shape          : {n_times:,} timestamps x {n_sensors} sensors")
     print(f"  long rows           : {stats['rows']:,} (= {n_times:,} x {n_sensors})")
     print(f"  sensors / partitions: {stats['sensors']} / {stats['partitions']}")

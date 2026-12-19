@@ -1,4 +1,4 @@
-"""[K1] Kiểm tra môi trường PySpark + PyArrow/Parquet + FAISS (+ HDFS tùy chọn).
+"""Kiểm tra môi trường PySpark + PyArrow/Parquet + FAISS (+ HDFS tùy chọn).
 
 Chạy:
     python 02_pyspark_gigo/spark_env_check.py                       # local
@@ -29,7 +29,7 @@ import traceback
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# Schema long-format chuẩn (khớp Data Contract dự kiến ở [K2]).
+# Schema long-format chuẩn (khớp Data Contract).
 SAMPLE_ROWS = 200_000
 N_SENSORS = 207
 YEAR_MONTHS = ("2012-03", "2012-04")
@@ -54,7 +54,7 @@ class Report:
             detail = fn(*args, **kwargs) or ""
             self.results.append(CheckResult(name, True, time.perf_counter() - start, detail))
             print(f"[PASS] {name} ({time.perf_counter() - start:.2f}s) {detail}")
-        except Exception as exc:  # noqa: BLE001 — muốn ghi nhận mọi lỗi môi trường
+        except Exception as exc:  # ghi nhận mọi lỗi môi trường
             err = f"{type(exc).__name__}: {str(exc).splitlines()[0][:300]}"
             self.results.append(CheckResult(name, False, time.perf_counter() - start, error=err))
             print(f"[FAIL] {name}: {err}")
@@ -129,8 +129,8 @@ K1_CONF = {
 
 
 def build_spark(master: str, driver_memory: str, conf: dict[str, str] | None = None,
-                app_name: str = "Nhom11-K1-spark_env_check"):
-    """SparkSession với cấu hình chuẩn K1_CONF; `conf` ghi đè/bổ sung (xem spark_tuning.py, [K4])."""
+                app_name: str = "Nhom11-spark_env_check"):
+    """SparkSession với cấu hình chuẩn K1_CONF; `conf` ghi đè/bổ sung (xem spark_tuning.py)."""
     from pyspark.sql import SparkSession
 
     builder = SparkSession.builder.master(master).appName(app_name).config("spark.driver.memory", driver_memory)

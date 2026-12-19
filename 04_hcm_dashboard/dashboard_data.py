@@ -1,7 +1,7 @@
-"""Nạp dữ liệu dùng chung cho Web Dashboard [D4].
+"""Nạp dữ liệu dùng chung cho Web Dashboard.
 
-Không tính lại số liệu riêng: dùng thẳng các hàm kiểm tra và vẽ bản đồ của build_gis_inspection_map.py ([D2])
-và hàm tổng hợp của benchmark_scaling_pandas_vs_spark.py ([D3]), nên dashboard luôn khớp với file trong repo.
+Không tính lại số liệu riêng: dùng thẳng các hàm kiểm tra và vẽ bản đồ của build_gis_inspection_map.py
+và hàm tổng hợp của benchmark_scaling_pandas_vs_spark.py, nên dashboard luôn khớp với dữ liệu thực nghiệm.
 """
 from __future__ import annotations
 
@@ -39,21 +39,39 @@ DATASET_COLUMNS = ["Bộ dữ liệu", "Cảm biến", "Mốc thời gian (5 ph�
 SIMILARITY_CSV = BENCH / "knn_lsh_faiss_results.csv"
 WEATHER_CSV = INGESTION / "open_meteo_hcm_sample.csv"
 HANG_XANH_CENTER = gis.HANG_XANH_CENTER
-METHOD_ORDER = ["exact_knn", "spark_lsh", "faiss_hnsw", "spark_lsh_join"]
+METHOD_ORDER = ["exact_knn", "spark_lsh", "faiss_hnsw", "faiss_ivf_flat", "faiss_ivf_pq", "spark_lsh_join"]
 METHOD_LABELS = {
     "exact_knn": "Exact KNN",
     "spark_lsh": "Spark LSH (từng truy vấn)",
     "faiss_hnsw": "FAISS HNSW",
+    "faiss_ivf_flat": "FAISS IVF-Flat",
+    "faiss_ivf_pq": "FAISS IVF-PQ",
     "spark_lsh_join": "Spark LSH (join theo lô)",
 }
-METHOD_COLORS = {"exact_knn": "#2a78d6", "spark_lsh": "#eb6834", "faiss_hnsw": "#1baf7a", "spark_lsh_join": "#eda100"}
-METHOD_SHAPES = {"exact_knn": "circle", "spark_lsh": "square", "faiss_hnsw": "diamond", "spark_lsh_join": "triangle-up"}
-# Cấu hình đại diện theo knn_lsh_faiss_prelim_log.md của [K6]: LSH bucketLength=4, HNSW M=32 / efSearch=64.
+METHOD_COLORS = {
+    "exact_knn": "#2a78d6",
+    "spark_lsh": "#eb6834",
+    "faiss_hnsw": "#1baf7a",
+    "faiss_ivf_flat": "#8b5cf6",
+    "faiss_ivf_pq": "#ec4899",
+    "spark_lsh_join": "#eda100",
+}
+METHOD_SHAPES = {
+    "exact_knn": "circle",
+    "spark_lsh": "square",
+    "faiss_hnsw": "diamond",
+    "faiss_ivf_flat": "cross",
+    "faiss_ivf_pq": "triangle-down",
+    "spark_lsh_join": "triangle-up",
+}
+# Cấu hình đại diện: Spark LSH bucketLength=4, FAISS HNSW M=32 / efSearch=64.
 REPRESENTATIVE = {
     "exact_knn": {},
     "spark_lsh": {"bucketLength": "4"},
     "spark_lsh_join": {"bucketLength": "4"},
     "faiss_hnsw": {"M": "32", "efSearch": "64"},
+    "faiss_ivf_flat": {"nprobe": "16"},
+    "faiss_ivf_pq": {"nprobe": "16"},
 }
 HEAVY_RAIN_MM = 2.0
 
@@ -127,7 +145,7 @@ def metr_la() -> tuple[pd.DataFrame, pd.DataFrame | None, pd.DataFrame]:
 
 @st.cache_data(show_spinner="Đang dựng bản đồ…")
 def _map_html(kind: str, mtimes: tuple[int, int]) -> str:
-    """Dựng lại bản đồ Folium từ CSV hiện tại (cùng code với [D2]) và trả về HTML."""
+    """Dựng lại bản đồ Folium từ CSV hiện tại và trả về HTML."""
     del mtimes
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / f"{kind}.html"
@@ -154,7 +172,7 @@ def map_html(kind: str) -> str:
 
 @st.cache_data(show_spinner=False)
 def _dataset_sizes(mtimes: tuple[int, int]) -> pd.DataFrame:
-    """Số mốc thời gian, cảm biến và tổng ô của METR-LA / PEMS-BAY, tính từ bảng audit GIGO của [T3]."""
+    """Số mốc thời gian, cảm biến và tổng ô của METR-LA / PEMS-BAY, tính từ bảng audit GIGO."""
     del mtimes
     rows = []
     for name, file in (("METR-LA", "metr-la_sensor_audit.csv"), ("PEMS-BAY", "pems-bay_sensor_audit.csv")):
@@ -181,7 +199,7 @@ def dataset_sizes() -> pd.DataFrame:
 def _benchmark_results(path: str, mtime_ns: int) -> pd.DataFrame:
     del mtime_ns
     df = pd.read_csv(path, dtype={"run_id": str})
-    if "status" not in df:  # smoke CSV ([D1]) không có cột trạng thái: mọi dòng đều chạy xong
+    if "status" not in df:  # smoke CSV không có cột trạng thái: mọi dòng đều chạy xong
         df["status"] = "ok"
         df["error"] = ""
     if "dataset" not in df:
@@ -226,7 +244,7 @@ def parse_params(params: str) -> dict[str, str]:
 
 
 def config_label(method: str, params: str) -> str:
-    """Rút gọn chuỗi tham số; vẫn giữ L hoặc efConstruction nếu khác mặc định [K6] (8 và 40)."""
+    """Rút gọn chuỗi tham số; vẫn giữ L hoặc efConstruction nếu khác mặc định (8 và 40)."""
     if not isinstance(params, str):
         return "—"
     parts = parse_params(params)
@@ -243,6 +261,11 @@ def config_label(method: str, params: str) -> str:
             items.append(f"efC={ef_c}")
         items.append(f"efSearch={parts.get('efSearch', '?')}")
         return ", ".join(items)
+    if method == "faiss_ivf_flat":
+        return f"nlist={parts.get('nlist', '?')}, nprobe={parts.get('nprobe', '?')}"
+    if method == "faiss_ivf_pq":
+        return (f"nlist={parts.get('nlist', '?')}, M={parts.get('M', '?')}, "
+                f"nbits={parts.get('nbits', '?')}, nprobe={parts.get('nprobe', '?')}")
     if "refine_fp64" in params:
         return "vét cạn + refine fp64"
     return params
@@ -268,10 +291,12 @@ def _similarity_results(path: str, mtime_ns: int) -> pd.DataFrame:
         return df
     raw_ds = df["dataset"].astype(str)
     is_cleaned = raw_ds.str.contains("_cleaned", regex=False)
-    name = (raw_ds.str.replace(".parquet", "", regex=False)
+    is_graph = raw_ds.str.contains("+graph", regex=False)
+    name = (raw_ds.str.replace("+graph", "", regex=False).str.replace(".parquet", "", regex=False)
             .str.replace("_sample", "", regex=False).str.replace("_cleaned", "", regex=False)
             .str.replace("_", "-", regex=False).str.upper())
-    df["dataset_name"] = name + is_cleaned.map({True: " (sạch)", False: " (thô)"})
+    suffix = is_cleaned.map({True: "sạch", False: "thô"}) + is_graph.map({True: " · đồ thị 24D", False: ""})
+    df["dataset_name"] = name + " (" + suffix + ")"
     df["method_label"] = df["method"].map(METHOD_LABELS).fillna(df["method"])
     df["config"] = [config_label(m, p) for m, p in zip(df["method"], df["params"])]
     df["representative"] = [is_representative(m, p) for m, p in zip(df["method"], df["params"])]
@@ -301,7 +326,7 @@ def _summarise_non_ok(non_ok_raw: pd.DataFrame, dedup_cols: list[str]) -> pd.Dat
 
 
 def summarise_similarity(subset: pd.DataFrame) -> tuple[pd.DataFrame, int]:
-    """Gom trung vị nếu một cấu hình có nhiều lần đo (trong cùng run_id hoặc một mẻ gộp [K7])."""
+    """Gom trung vị nếu một cấu hình có nhiều lần đo (trong cùng run_id hoặc một mẻ gộp)."""
     if subset.empty:
         return subset, 0
     ok = subset[subset["status"] == "ok"].copy()
@@ -360,7 +385,14 @@ def representative_subset(ok: pd.DataFrame) -> tuple[pd.DataFrame, str]:
                 break
         else:
             lsh_note = ""
-    parts = [p for p in (lsh_note if has_lsh else "", "FAISS HNSW M=32 / efSearch=64") if p]
+    has_ivf_flat = (ok["method"] == "faiss_ivf_flat").any()
+    has_ivf_pq = (ok["method"] == "faiss_ivf_pq").any()
+    parts = [p for p in (
+        lsh_note if has_lsh else "",
+        "FAISS HNSW M=32 / efSearch=64",
+        "FAISS IVF-Flat nprobe=16" if has_ivf_flat else "",
+        "FAISS IVF-PQ nprobe=16" if has_ivf_pq else "",
+    ) if p]
     return ok[rep_mask], ", ".join(parts)
 
 

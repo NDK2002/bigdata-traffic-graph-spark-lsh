@@ -1,5 +1,7 @@
 import sys
+import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 from docx import Document
@@ -10,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from populate_report_docx import SectionBuilder, format_cover_pages
+from populate_report_docx import DOCX_PATH, SectionBuilder, format_cover_pages, verify_docx_toc_integrity
 
 
 class ReportLayoutTests(unittest.TestCase):
@@ -43,6 +45,38 @@ class ReportLayoutTests(unittest.TestCase):
     def test_missing_cover_layout_fails_explicitly(self):
         with self.assertRaisesRegex(RuntimeError, "hai trang bìa"):
             format_cover_pages(Document())
+
+    def test_verify_docx_toc_integrity_detects_bookmark_errors(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "bad.docx"
+            with zipfile.ZipFile(bad, "w") as zf:
+                zf.writestr(
+                    "word/document.xml",
+                    "<w:document><w:body><w:p><w:instrText>PAGEREF _Toc123</w:instrText>"
+                    "<w:t>Error! Bookmark not defined.</w:t></w:p></w:body></w:document>",
+                )
+            with self.assertRaisesRegex(RuntimeError, "lỗi Mục lục/Bookmark"):
+                verify_docx_toc_integrity(bad)
+
+            good = Path(tmp) / "good.docx"
+            with zipfile.ZipFile(good, "w") as zf:
+                zf.writestr(
+                    "word/document.xml",
+                    '<w:document><w:body><w:p><w:bookmarkStart w:name="_Toc123"/>'
+                    "<w:instrText>PAGEREF _Toc123</w:instrText><w:t>12</w:t></w:p></w:body></w:document>",
+                )
+            stats = verify_docx_toc_integrity(good)
+            self.assertEqual(stats["bookmark_errors"], 0)
+            self.assertEqual(stats["missing_toc_bookmarks"], 0)
+            self.assertEqual(stats["defined_toc_bookmarks"], 1)
+
+    def test_generated_report_has_zero_toc_bookmark_errors(self):
+        if DOCX_PATH.exists():
+            stats = verify_docx_toc_integrity(DOCX_PATH)
+            self.assertEqual(stats["bookmark_errors"], 0)
+            self.assertEqual(stats["ref_errors"], 0)
+            self.assertEqual(stats["missing_toc_bookmarks"], 0)
+            self.assertGreaterEqual(stats["defined_toc_bookmarks"], 40)
 
 
 if __name__ == "__main__":

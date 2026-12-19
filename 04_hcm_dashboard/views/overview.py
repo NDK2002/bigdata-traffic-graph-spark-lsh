@@ -40,13 +40,13 @@ digraph pipeline {
   src_la  [label="METR-LA / PEMS-BAY\\nCSV wide (Zenodo)"];
   src_osm [label="OSMnx\\nđồ thị Hàng Xanh"];
   src_met [label="Open-Meteo\\nthời tiết Hàng Xanh"];
-  parquet [label="Parquet long-format\\npartition year_month [K2]"];
-  gigo    [label="GIGO: zero sentinel,\\nIQR, nội suy [T3–T5]"];
-  bench   [label="Benchmark Pandas vs PySpark\\n1M → 17M dòng [D1, D3]"];
-  vec     [label="Vector cửa sổ trượt\\n12 bước = 60 phút [K3, K6]"];
-  knn     [label="Exact KNN · Spark LSH\\nFAISS HNSW [K6]"];
-  gis     [label="GIS kiểm chứng\\nFolium [D2]"];
-  dash    [label="Dashboard\\nStreamlit [D4, D6]", fillcolor="#e7effa", color="#2a78d6"];
+  parquet [label="Parquet long-format\\npartition year_month"];
+  gigo    [label="GIGO: zero sentinel,\\nIQR, nội suy"];
+  bench   [label="Benchmark Pandas vs PySpark\\n1M → 17M dòng"];
+  vec     [label="Vector cửa sổ trượt\\n12 bước = 60 phút"];
+  knn     [label="Exact KNN · Spark LSH\\nFAISS HNSW"];
+  gis     [label="GIS kiểm chứng\\nFolium"];
+  dash    [label="Dashboard\\nStreamlit", fillcolor="#e7effa", color="#2a78d6"];
   src_la -> parquet -> gigo -> vec -> knn;
   knn -> dash;
   parquet -> bench -> dash;
@@ -67,7 +67,7 @@ else:
                      **{"Tỷ lệ giá trị 0 (%)": sizes["Tỷ lệ giá trị 0 (%)"].map(data.fmt_float)}),
         hide_index=True, width="stretch",
     )
-    st.caption("Số bản ghi và tỷ lệ giá trị 0 tính từ bảng kiểm toán GIGO theo cảm biến "
+    st.caption("Số bản ghi và tỷ lệ giá trị 0 tính từ bảng thống kê GIGO theo cảm biến "
                "(`01_data_ingestion/*_sensor_audit.csv`). Giá trị 0 là tín hiệu mất kết nối của cảm biến.")
 
 st.subheader("Nguyên tắc ghép dữ liệu")
@@ -77,14 +77,13 @@ st.markdown(
     "- `timestamp` giữ nguyên nhãn thời gian nguồn, không gắn múi giờ (`TIMESTAMP_NTZ`, độ phân giải micro giây)."
 )
 
-st.subheader("Phân module trong repo")
+st.subheader("Cấu trúc các module mã nguồn")
 st.dataframe(
     [
         {"Thư mục": "01_data_ingestion", "Nội dung": "Tải dữ liệu, chuyển Parquet, đồ thị Hàng Xanh, audit GIGO"},
-        {"Thư mục": "02_pyspark_gigo", "Nội dung": "Môi trường Spark, data contract, pipeline làm sạch"},
+        {"Thư mục": "02_pyspark_gigo", "Nội dung": "Môi trường Spark, chuẩn hóa lược đồ Parquet, pipeline làm sạch"},
         {"Thư mục": "03_benchmarks_similarity", "Nội dung": "Benchmark Pandas vs PySpark, KNN / LSH / FAISS"},
         {"Thư mục": "04_hcm_dashboard", "Nội dung": "Bản đồ GIS kiểm chứng và dashboard này"},
-        {"Thư mục": "05_report_slides", "Nội dung": "Bản thảo báo cáo và slide"},
     ],
     hide_index=True, width="stretch",
 )

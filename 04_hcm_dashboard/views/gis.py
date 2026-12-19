@@ -10,7 +10,7 @@ import streamlit as st  # noqa: E402
 
 import dashboard_data as data  # noqa: E402
 
-STATUS_ICON = {"PASS": "✅ PASS", "WARN": "⚠️ WARN", "FAIL": "❌ FAIL"}
+STATUS_ICON = {"PASS": "PASS", "WARN": "WARN", "FAIL": "FAIL"}
 
 
 def embed_map(html: str, height: int = 620) -> None:

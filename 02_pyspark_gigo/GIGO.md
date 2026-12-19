@@ -1,6 +1,6 @@
 # Pipeline làm sạch GIGO bằng PySpark
 
-Script `gigo_cleaning.py` nhận Parquet long-format có `timestamp` kiểu `TIMESTAMP_NTZ` (bản 6 cột theo [Data Contract K2](parquet_schema_contract.md) hoặc bản 3 cột của `[T1]`), làm sạch trên Spark và ghi Parquet phân vùng theo tháng. Mặc định đầu vào là `data/interim/metr_la_sample.parquet`; đầu ra là `data/interim/metr_la_cleaned.parquet` để vectorizer K3/K7 tự ưu tiên sử dụng. Nguồn có `timestamp` kiểu khác bị từ chối *trước* khi ghi, nên không ghi đè `--output`.
+Script `gigo_cleaning.py` nhận Parquet long-format có `timestamp` kiểu `TIMESTAMP_NTZ` (bản 6 cột theo [Data Contract](parquet_schema_contract.md) hoặc bản 3 cột cục bộ), làm sạch trên Spark và ghi Parquet phân vùng theo tháng. Mặc định đầu vào là `data/interim/metr_la_sample.parquet`; đầu ra là `data/interim/metr_la_cleaned.parquet` để pipeline vector hóa cửa sổ trượt tự ưu tiên sử dụng. Nguồn có `timestamp` kiểu khác bị từ chối *trước* khi ghi, nên không ghi đè `--output`.
 
 ## Quy tắc làm sạch
 
@@ -14,7 +14,7 @@ Script `gigo_cleaning.py` nhận Parquet long-format có `timestamp` kiểu `TIM
 
 Quy tắc giới hạn nội suy ngăn việc nối hai điểm qua giờ bị thiếu 65 phút của PEMS-BAY khi chuyển DST. Timestamp giữ nguyên nhãn thời gian nguồn, kiểu `TIMESTAMP_NTZ`; script không gắn múi giờ hoặc dịch giờ.
 
-> **Lưu ý: bản sạch không còn lưới 5 phút liên tục.** Các hàng không nội suy được bị *loại* (không giữ `speed = null`), nên mỗi cảm biến có thể có chỗ hở. Bước sau không được giả định "N hàng liên tiếp = N × 5 phút": vectorizer `[K3]` đã kiểm tra `end_ts − start_ts = (window − 1) × 5 phút` nên vẫn đúng; phép đếm hoặc nối theo bước chỉ số cần tự kiểm tra khoảng cách timestamp.
+> **Lưu ý: bản sạch không còn lưới 5 phút liên tục.** Các hàng không nội suy được bị *loại* (không giữ `speed = null`), nên mỗi cảm biến có thể có chỗ hở. Bước sau không được giả định "N hàng liên tiếp = N × 5 phút": hàm tạo cửa sổ trượt đã kiểm tra `end_ts − start_ts = (window − 1) × 5 phút` nên vẫn đúng; phép đếm hoặc nối theo bước chỉ số cần tự kiểm tra khoảng cách timestamp.
 
 ## Chạy
 
@@ -47,27 +47,25 @@ Các kiểm tra an toàn trước khi ghi (`write.mode("overwrite")` xóa thư m
 - `--report` không được nằm trong `--input` hay `--output`;
 - `--output` là URI từ xa (`hdfs://`, `s3a://`) thì phải truyền `--report` là đường dẫn JSON cục bộ.
 
-Mặc định dùng số đo `speed` theo mph, không chuẩn hóa Min-Max/Z-score trong bản Parquet chuẩn này để giữ đơn vị vật lý và khoảng cách của benchmark K7 có thể diễn giải trực tiếp. Nếu cần scale cho mô hình khác, tạo đặc trưng riêng sau khi chốt cách so sánh giữa cảm biến.
+Mặc định dùng số đo `speed` theo mph, không chuẩn hóa Min-Max/Z-score trong bản Parquet chuẩn này để giữ đơn vị vật lý và khoảng cách của thực nghiệm tìm kiếm tương đồng có thể diễn giải trực tiếp. Nếu cần scale cho mô hình khác, tạo đặc trưng riêng sau khi chốt cách so sánh giữa cảm biến.
 
-## Dữ liệu sạch bàn giao trên Git
+## Dữ liệu sạch sau xử lý GIGO
 
-Hai bộ Parquet sạch `data/interim/metr_la_cleaned.parquet/` và `data/interim/pems_bay_cleaned.parquet/` được lưu trực tiếp trên Git cùng báo cáo `*_cleaned_gigo_report.json`. Đây là **ngoại lệ có chủ đích** của quy tắc 6 trong Data Contract (không commit Parquet), để K7 dùng ngay mà không phải cài Spark/Hadoop. Tổng dung lượng Parquet `37,55 MB` (`35,81 MiB`: METR-LA 4 file, PEMS-BAY 6 file); các file CRC và `_SUCCESS` của Spark không đưa lên Git. Chạy lại pipeline sẽ sinh tên part-file mới; khi cập nhật bản bàn giao cần xóa part-file cũ khỏi Git (`git rm -r --cached data/interim/*_cleaned.parquet`) rồi thêm lại.
+Hai bộ Parquet sạch `data/interim/metr_la_cleaned.parquet/` và `data/interim/pems_bay_cleaned.parquet/` đi kèm báo cáo `*_cleaned_gigo_report.json` (tổng dung lượng Parquet `37,55 MB`: METR-LA 4 file, PEMS-BAY 6 file).
 
-Hai bản bàn giao hiện tại được tạo từ Parquet 3 cột của `[T1]` (`data/interim/metr-la.parquet`, `data/interim/pems-bay.parquet`, sinh bằng [convert_traffic_to_parquet.py](../01_data_ingestion/convert_traffic_to_parquet.py)), cùng giá trị `speed` và nhãn thời gian với Parquet `[K2]`; đầu ra vẫn đủ 6 cột Data Contract.
+Hai bản dữ liệu sạch hiện tại được tạo từ Parquet 3 cột (`data/interim/metr-la.parquet`, `data/interim/pems-bay.parquet`, sinh bằng [convert_traffic_to_parquet.py](../01_data_ingestion/convert_traffic_to_parquet.py)), cùng giá trị `speed` và nhãn thời gian với Parquet 6 cột; đầu ra vẫn đủ 6 cột Data Contract.
 
 | Bộ dữ liệu | Hàng nguồn | Sentinel `0` | Ngoại lai vật lý | Bất thường | Nội suy được | Bị loại | Hàng đầu ra |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | METR-LA | `7.094.304` | `575.302` | `0` | `575.302` | `24.254` | `551.048` | `6.543.256` |
 | PEMS-BAY | `16.937.700` | `521` | `868` | `1.389` | `868` | `521` | `16.937.179` |
 
-Với PEMS-BAY, số điểm nội suy được (`868`) và bị loại (`521`) cộng lại đúng bằng `1.389` điểm bất thường. [Kiểm chứng Cổng A ngày 11/12](Xac_nhan_Cong_A_2026-12-11.md) đối chiếu trực tiếp nguồn/sạch xác nhận: nội suy toàn bộ `521` sentinel và `347` điểm `>80 mph`; loại `521` điểm `>80 mph` còn lại. JSON GIGO ban đầu chỉ ghi tổng, bảng theo cảm biến và mã SHA-256 nằm trong báo cáo Cổng A.
+Với PEMS-BAY, số điểm nội suy được (`868`) và bị loại (`521`) cộng lại đúng bằng `1.389` điểm bất thường (nội suy toàn bộ `521` sentinel và `347` điểm `>80 mph`; loại `521` điểm `>80 mph` còn lại). Bảng thống kê theo cảm biến và mã SHA-256 kiểm chứng lưu trong `evidence_gate_a/` khi chạy `verify_gate_a.py`.
 
-Để tái tạo từ nguồn, chạy K2 rồi pipeline GIGO; ví dụ METR-LA:
+Để tái tạo từ nguồn, chạy chuyển đổi Parquet phân vùng rồi pipeline GIGO; ví dụ METR-LA:
 
 ```powershell
 python 01_data_ingestion/download_traffic_datasets.py
 python 02_pyspark_gigo/csv_to_partitioned_parquet.py
 python 02_pyspark_gigo/gigo_cleaning.py
 ```
-
-Dữ liệu CSV thô, Parquet trung gian và các lần xuất thử khác vẫn nằm trong `.gitignore`; chỉ hai bản sạch bàn giao ở trên được cho phép lưu trong Git.

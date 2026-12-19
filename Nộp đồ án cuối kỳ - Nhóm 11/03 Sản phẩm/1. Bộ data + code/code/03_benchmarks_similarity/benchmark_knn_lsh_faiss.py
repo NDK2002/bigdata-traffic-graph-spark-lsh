@@ -148,10 +148,12 @@ def run_dataset(spark, source: Path, args, save) -> list[dict]:
                                      batch_search=batch_mode)
         if getattr(args, "include_ivf", False):
             size_rows += k3.run_ivf_flat(base_c, queries_c, true_kth, args.k, args.ivf_nlist, args.ivf_nprobe,
-                                         search_threads=s_threads, build_threads=b_threads, batch_search=batch_mode)
+                                         search_threads=s_threads, build_threads=b_threads, batch_search=batch_mode,
+                                         seed=args.seed)
             size_rows += k3.run_ivf_pq(base_c, queries_c, true_kth, args.k, args.ivf_nlist,
                                        args.ivf_pq_m, args.ivf_pq_nbits, args.ivf_nprobe,
-                                       search_threads=s_threads, build_threads=b_threads, batch_search=batch_mode)
+                                       search_threads=s_threads, build_threads=b_threads, batch_search=batch_mode,
+                                       raw_base=base, raw_queries=queries, seed=args.seed)
         meta = {"n_windows": len(x), "stride": args.stride or args.window, "vectorize_s": vectorize_s,
                 "n_base": n, "n_queries": len(queries), "dim": x.shape[1], "k": args.k}
         size_rows = k3.with_status([{**meta, **row, "dataset": ds_name} for row in size_rows])

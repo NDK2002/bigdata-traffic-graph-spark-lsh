@@ -1,9 +1,9 @@
-"""[D2] Bản đồ GIS kiểm chứng đồ thị Hàng Xanh và lớp cảm biến METR-LA (Nhóm 11).
+"""Bản đồ GIS kiểm chứng đồ thị Hàng Xanh và lớp cảm biến METR-LA (Nhóm 11).
 
 Đầu vào (01_data_ingestion/):
-    hang_xanh_nodes.csv, hang_xanh_edges.csv      ([H3])
-    graph_sensor_locations.csv                    ([T1])
-    metr-la_sensor_audit.csv                      ([T3], tùy chọn: tô màu theo tỷ lệ zero)
+    hang_xanh_nodes.csv, hang_xanh_edges.csv
+    graph_sensor_locations.csv
+    metr-la_sensor_audit.csv                      (tùy chọn: tô màu theo tỷ lệ zero)
 
 Đầu ra (04_hcm_dashboard/):
     hang_xanh_gis_check.html     nút giao, cạnh có hướng, vòng bán kính trích xuất
@@ -290,9 +290,9 @@ def write_notes(path: Path, hx_checks: list[Check], la_checks: list[Check], edge
 
     oneway = edges[~edges["has_reverse"]]
     lines = [
-        "# [D2] Kết quả kiểm chứng GIS",
+        "# Kết quả kiểm chứng GIS",
         "",
-        "Sinh tự động bởi `04_hcm_dashboard/build_gis_inspection_map.py`. Chạy lại script sau khi [H3] hoặc [T1] cập nhật dữ liệu.",
+        "Sinh tự động bởi `04_hcm_dashboard/build_gis_inspection_map.py`. Chạy lại script sau khi cập nhật dữ liệu đồ thị hoặc cảm biến.",
         "",
         "## Đồ thị Hàng Xanh (`hang_xanh_gis_check.html`)",
         "",
@@ -314,7 +314,7 @@ def write_notes(path: Path, hx_checks: list[Check], la_checks: list[Check], edge
         "",
         *table(la_checks),
         "",
-        "Màu điểm theo tỷ lệ zero sentinel của từng cảm biến lấy từ `metr-la_sensor_audit.csv` ([T3]).",
+        "Màu điểm theo tỷ lệ zero sentinel của từng cảm biến lấy từ `metr-la_sensor_audit.csv`.",
         "Mọi cảm biến đều có tối thiểu khoảng 6,3% giá trị 0. Phần nền này đến từ các mốc thời gian mà toàn bộ 207 cảm biến cùng báo 0 (mất tín hiệu toàn mạng), nên chỉ những điểm cam/đỏ mới là cảm biến lỗi riêng lẻ.",
         "",
     ]

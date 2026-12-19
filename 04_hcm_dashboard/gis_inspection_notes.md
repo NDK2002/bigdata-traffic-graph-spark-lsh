@@ -1,6 +1,6 @@
-# [D2] Kết quả kiểm chứng GIS
+# Kết quả kiểm chứng GIS
 
-Sinh tự động bởi `04_hcm_dashboard/build_gis_inspection_map.py`. Chạy lại script sau khi [H3] hoặc [T1] cập nhật dữ liệu.
+Sinh tự động bởi `04_hcm_dashboard/build_gis_inspection_map.py`. Chạy lại script sau khi cập nhật dữ liệu đồ thị hoặc cảm biến.
 
 ## Đồ thị Hàng Xanh (`hang_xanh_gis_check.html`)
 
@@ -52,5 +52,5 @@ Lưu ý:
 | Tọa độ nằm trong vùng Los Angeles (33.6, 34.5, -118.8, -117.7) | PASS | lat 34.0430–34.2216, lon -118.5368–-118.1829 |
 | sensor_id khớp metr-la_sensor_audit.csv | PASS | 207/207 |
 
-Màu điểm theo tỷ lệ zero sentinel của từng cảm biến lấy từ `metr-la_sensor_audit.csv` ([T3]).
+Màu điểm theo tỷ lệ zero sentinel của từng cảm biến lấy từ `metr-la_sensor_audit.csv`.
 Mọi cảm biến đều có tối thiểu khoảng 6,3% giá trị 0. Phần nền này đến từ các mốc thời gian mà toàn bộ 207 cảm biến cùng báo 0 (mất tín hiệu toàn mạng), nên chỉ những điểm cam/đỏ mới là cảm biến lỗi riêng lẻ.

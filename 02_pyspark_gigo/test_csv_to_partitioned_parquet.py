@@ -1,6 +1,8 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import csv_to_partitioned_parquet as k2
 
@@ -13,12 +15,18 @@ class CsvToParquetPathTests(unittest.TestCase):
             part = target / "part-000.parquet"
             part.write_bytes(b"12345")
 
-            uri = k2.to_uri(target)
-            self.assertTrue(uri.startswith("file:///"))
-            self.assertIn("thư mục có dấu/metr_la_sample.parquet", uri)
-            self.assertNotIn("%20", uri)
-            self.assertEqual(k2.local_path(uri), target.resolve())
-            self.assertEqual(k2.local_size_bytes(uri), 5)
+            with mock.patch.dict(os.environ, {}, clear=False):
+                os.environ.pop("HADOOP_CONF_DIR", None)
+                local_uri = k2.to_uri(target)
+                self.assertEqual(Path(local_uri), target.resolve())
+                self.assertEqual(k2.local_path(local_uri), target.resolve())
+                self.assertEqual(k2.local_size_bytes(local_uri), 5)
+
+            with mock.patch.dict(os.environ, {"HADOOP_CONF_DIR": tmp}, clear=False):
+                hdfs_mode_uri = k2.to_uri(target)
+                self.assertTrue(hdfs_mode_uri.startswith("file:///"))
+                self.assertEqual(k2.local_path(hdfs_mode_uri).resolve(), target.resolve())
+                self.assertEqual(k2.local_size_bytes(hdfs_mode_uri), 5)
 
     def test_remote_uri_returns_none_for_local_size(self):
         self.assertEqual(k2.to_uri("hdfs://namenode:9000/data/out"), "hdfs://namenode:9000/data/out")

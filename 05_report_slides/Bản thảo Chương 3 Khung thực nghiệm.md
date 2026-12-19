@@ -15,8 +15,8 @@
 
 | Nguồn dữ liệu | Số lượng & Mốc thời gian | Dung lượng CSV → Parquet | Đặc tả kỹ thuật & Vai trò thực nghiệm |
 | :--- | :--- | :--- | :--- |
-| **`METR-LA`** (Los Angeles) | `207` cảm biến × `34.272` mốc (`03–06/2012`) = **`7.094.304`** dòng | `69,4 MB` → **`9,8 MB`** (giảm `7,1×`, `4` partitions) | Lưới 5 phút liên tục; `TIMESTAMP_NTZ`; `575.302` ô `0.0` (`8,11%`) phục vụ KB1 & KB3 (`6,28M` vector `stride=1`) |
-| **`PEMS-BAY`** (Vịnh San Francisco) | `325` cảm biến × `52.116` mốc (`01–06/2017`) = **`16.937.700`** dòng | `81,7 MB` → **`25,4 MB`** (giảm `3,2×`, `6` partitions) | Lưới 5 phút (khuyết 1 giờ DST `12/03/2017`); phục vụ KB1, KB2 (`1M–17M` dòng) & KB3 (`16,92M` vector `stride=1`) |
+| **`METR-LA`** (Los Angeles) | `207` cảm biến × `34.272` mốc (`03–06/2012`) = **`7.094.304`** dòng | `69,4 MiB` → **`9,8 MiB`** (giảm `7,1×`, `4` partitions) | Lưới 5 phút liên tục; `TIMESTAMP_NTZ`; `575.302` ô `0.0` (`8,11%`) phục vụ KB1 & KB3 (`6,28M` vector `stride=1`) |
+| **`PEMS-BAY`** (Vịnh San Francisco) | `325` cảm biến × `52.116` mốc (`01–06/2017`) = **`16.937.700`** dòng | `81,8 MiB` → **`25,4 MiB`** (giảm `3,2×`, `6` partitions) | Lưới 5 phút (khuyết 1 giờ DST `12/03/2017`); phục vụ KB1, KB2 (`1M–17M` dòng) & KB3 (`16,92M` vector `stride=1`) |
 | **Đồ thị Hàng Xanh** (`OSMnx`) | `20` nút (`HX_01`–`HX_20`), `37` cung đường (`12,707 km` có hướng) | CSV/GraphML (`400` ô ma trận $W$) | Hệ chiếu UTM 48N (`EPSG:32648`); 14 cặp 2 chiều + 9 cung 1 chiều; $\sigma = 626{,}83\text{ m}$; phục vụ KB4 & Dashboard |
 | **Khí tượng `Open-Meteo`** (TP.HCM) | `90` ngày (`16/08–13/11/2026`) × 24h = **`2.160`** bản ghi | CSV `2.160` dòng (`4` biến khí tượng) | Múi giờ `Asia/Ho_Chi_Minh`; `898` giờ mưa; làm lớp bối cảnh GIS KB4 (**không ghép chéo OLS**) |
 
@@ -90,7 +90,7 @@ Kịch bản sử dụng [benchmark_scaling_pandas_vs_spark.py](../03_benchmarks
 **Ba pha quy luật & Phân tích kỹ thuật (`[D5]` — chi tiết tại [draft_c3_benchmark_analysis.md](./draft_c3_benchmark_analysis.md)):**
 1. **Pha 1 (`1M–5M` dòng):** Pandas nhanh hơn `1,8×–8,5×` ở mốc `1M` vì Spark chịu chi phí cố định DAG/JVM (`~527 MB` nền, `~120 ms`).
 2. **Pha 2 (`10M` dòng — Điểm đảo chiều quy mô):** PySpark vượt lên ở cả `GroupBy` (`1,40×`) và `Rolling` (`1,03×`) cùng đỉnh RAM thấp hơn rõ rệt.
-3. **Pha 3 (`16,94M` dòng — Điểm gãy bộ nhớ Pandas):** Ở *Rolling mean 60 phút*, RAM Pandas tăng đều `~200 MiB/1M dòng` (`386 → 1.123 → 2.154`) và chạm ngưỡng **`mem_limit` (`> 3.217 MiB`)** (khớp lần chạy `53585bbd` bị hệ điều hành kill ở `~3,1 GiB`), trong khi PySpark hoàn tất trong **`4,179 giây / 2.185 MiB`**. Ở tác vụ *Đọc + quét*, Parquet cắt tỉa cột giúp Spark chỉ đọc cột `speed` (`566 MiB`, `2,37×` ít hơn Pandas do script Pandas đọc cả 3 cột).
+3. **Pha 3 (`16,94M` dòng — Điểm gãy bộ nhớ Pandas):** Ở *Rolling mean 60 phút*, RAM Pandas tăng đều `~200 MiB/1M dòng` (`386 → 1.123 → 2.154`) và chạm ngưỡng **`mem_limit` (`> 3.217 MiB`)** (khớp lần chạy `53585bbd` bị hệ điều hành kill ở `~3,1 GiB`), trong khi PySpark hoàn tất trong **`4,179 giây / 2.185 MiB`**. Lưu ý rằng điểm gãy bộ nhớ tuyệt đối phụ thuộc dung lượng RAM vật lý máy đơn và phần cứng (trên máy nhiều RAM hơn, điểm gãy sẽ dịch lên mốc lớn hơn, nhưng xu hướng tăng RAM tuyến tính của Pandas vẫn không đổi). Ở tác vụ *Đọc + quét*, Parquet cắt tỉa cột giúp Spark chỉ đọc cột `speed` (`566 MiB`, `2,37×` ít hơn Pandas do script Pandas lượt `2befd6f5` đọc cả 3 cột; bản `smoke_test_pandas_vs_spark.py` đã bổ sung tùy chọn đọc riêng `columns=['speed']`).
 4. **Kiểm chứng tính đúng, độ dao động & tinh chỉnh Spark:** Checksum hai engine khớp tới chữ số thứ `13` (sai lệch tương đối `≤ 1,3×10⁻¹³`). Độ dao động giữa 5 lần lặp ở tác vụ nhỏ (`< 0,5 s`) đạt tới `57%` với PySpark nhưng giảm còn `~15%` (PySpark) và `~5%` (Pandas) từ `10M` dòng; theo `[K4]`, cấu hình `tuned` chỉ làm `GroupBy`/`Rolling` đổi `0,92–1,18×` nên kết luận quy mô không đổi.
 
 ---
@@ -98,7 +98,7 @@ Kịch bản sử dụng [benchmark_scaling_pandas_vs_spark.py](../03_benchmarks
 ## 3.4. KỊCH BẢN 3: THỰC NGHIỆM TÌM KIẾM LÁNG GIỀNG (EXACT KNN VS. SPARK LSH VS. FAISS HNSW)
 
 ### 3.4.1. Kết quả đo sơ bộ (`10.000 → 1.410.754` vector) & Khắc phục `float32` (`[K3]`, `[K6]`)
-Sử dụng [benchmark_knn_lsh_faiss.py](../03_benchmarks_similarity/benchmark_knn_lsh_faiss.py) (Run `20261125T174133Z`, $w=12$, $\text{stride}=12$, $k=10$, `200` truy vấn `seed=11`, dung sai $\varepsilon = 10^{-3}$; Spark LSH đo `30` truy vấn đơn đầu). Số liệu 90 dòng tại [knn_lsh_faiss_results.csv](../03_benchmarks_similarity/knn_lsh_faiss_results.csv), tóm tắt trong [knn_lsh_faiss_prelim_log.md](../03_benchmarks_similarity/knn_lsh_faiss_prelim_log.md) và [Hình 3.6](./figures/fig_3_6_knn_lsh_faiss_tradeoff.png):
+Sử dụng [benchmark_knn_lsh_faiss.py](../03_benchmarks_similarity/benchmark_knn_lsh_faiss.py) (Run `20261125T174133Z`, $w=12$, $\text{stride}=12$, $k=10$, `200` truy vấn `seed=11`, dung sai $\varepsilon = 10^{-3}$; Spark LSH đo `30` truy vấn đơn đầu). Số liệu 90 dòng sơ bộ (trong tổng số `810` dòng thực nghiệm thuộc `36` lượt chạy tại [knn_lsh_faiss_results.csv](../03_benchmarks_similarity/knn_lsh_faiss_results.csv)), tóm tắt trong [knn_lsh_faiss_prelim_log.md](../03_benchmarks_similarity/knn_lsh_faiss_prelim_log.md) và [Hình 3.6](./figures/fig_3_6_knn_lsh_faiss_tradeoff.png):
 
 | Tập dữ liệu | $N$ vector | Phương pháp | Recall@10 | Ứng viên | Trễ TB / p95 (ms) | Build (s) | Index (MiB) |
 | :--- | ---: | :--- | ---: | ---: | :---: | ---: | ---: |
@@ -226,6 +226,11 @@ Trung vị 3 lần lặp ở mốc `all` (Recall@10 của `ann` đo trên `30` t
   2. Hai mẻ đo chạy cách nhau 6 ngày (`03/12` và `09/12`) trên cùng VM, nên chênh lệch độ trễ vài phần trăm không được diễn giải.
   3. Spark LSH không được chạy ở `stride = 1` (`--skip-lsh`), giống mẻ raw.
 
+### 3.4.3. Thí nghiệm đối chứng mở rộng: FAISS IVF-Flat, IVF-PQ, đồ thị `+graph 24D` và `calib=True` (`stride = 12`)
+Ba lượt thí nghiệm mở rộng (`20261219T045737Z`, `20261219T051549Z`, `20261219T052335Z` trong `knn_lsh_faiss_results.csv`, máy `x86_64/AMD64`, 16 CPU, `15,69 GB` RAM) chạy trên dữ liệu sạch GIGO ở `stride = 12` với `split_mode = temporal`, `--calib-queries 50` (không rò rỉ ngưỡng oracle) và tính `Recall@10` của `FAISS IVF-PQ` trên khoảng cách Euclid thật `float64` (tách bạch với bảng chính `stride = 1`):
+* **12D (`METR-LA 473.368` / `PEMS-BAY 1.241.754`):** `FAISS IVF-Flat (nprobe=16)` đạt `Recall@10 = 0,9935 / 0,9970` (`0,121 / 0,268 ms`) với chỉ mục chỉ **`25,32 / 66,38 MiB`** (gọn hơn HNSW `M=32` `5,7×`). `FAISS IVF-PQ (M=4, nbits=8)` nén chỉ mục cực gọn còn **`5,47 / 14,28 MiB`** (`26,5×` nhỏ hơn HNSW), nhưng sai số lượng tử hóa chặn `Recall@10` quanh `0,6135 / 0,5950`. `spark_lsh_join (calib=True)` đạt `Recall@10 = 0,9230` (`758,3 ms`) trên METR-LA 473K và bỏ qua có kiểm soát (`n_base > 600K`) trên PEMS-BAY.
+* **`+graph 24D` (ghép 12 chiều trung bình trọng số lân cận từ `adj_mx.pkl` / `adj_mx_bay.pkl`):** `FAISS HNSW (M=32, efS=64)` đạt `Recall@10 = 0,9925 / 0,9950` (`0,110 / 0,130 ms`, chỉ tăng ~15% RAM lên `166,18 / 435,98 MiB`); `IVF-Flat (nprobe=16)` đạt `0,9925 / 0,9970` (`47,02 / 123,27 MiB`); `IVF-PQ (M=4)` nén còn `5,51 / 14,35 MiB` với `Recall@10 = 0,3815 / 0,3750`; `spark_lsh_join (calib=True)` đạt `0,8820` (`1.357,2 ms`) trên METR-LA 24D.
+
 ---
 
 ## 3.5. KỊCH BẢN 4: CASE STUDY TP.HCM (HÀNG XANH + OPEN-METEO) VÀ WEB DASHBOARD
@@ -239,7 +244,7 @@ Trung vị 3 lần lặp ở mốc `all` (Recall@10 của `ann` đo trên `30` t
 ### 3.5.3. Ứng dụng Web Dashboard Streamlit (`[D4]`, `[D6]` — `PR #8`, `PR #10`)
 Ứng dụng đa trang [04_hcm_dashboard/app.py](../04_hcm_dashboard/app.py) đã hoàn thiện **4 trang tương tác** đọc trực tiếp CSV/HTML đã nghiệm thu: (1) *Tổng quan pipeline* (`views/overview.py`, sơ đồ Graphviz nối trực tiếp LSH/ANN và bối cảnh thời tiết); (2) *GIS Hàng Xanh, METR-LA & thời tiết* (`views/gis.py`), tích hợp bản đồ Folium kèm tab **Bối cảnh thời tiết Open-Meteo** (`[D6]`: lượng mưa theo ngày, số giờ mưa `≥ 2,0 mm/h` theo giờ trong ngày và bản đồ đối chiếu vị trí ô lưới cách tâm Hàng Xanh `1.151 m`); (3) *Benchmark Explorer* (`views/benchmark.py`, hỗ trợ Dark Mode, hiển thị `mem_limit`, tự làm mới cache theo `mtime`); và (4) *LSH/ANN Explorer* (`views/similarity.py`, `[D6]`: vẽ đường cong đánh đổi `Recall@10` – độ trễ, scaling cấu hình đại diện, xử lý lặp trung vị và tự động nhận lần chạy chính thức `[K7]` khi cập nhật `knn_lsh_faiss_results.csv`).
 
-Theo [biên bản ngày 14/12](../04_hcm_dashboard/nghiem_thu_dashboard.md), 24 mục đã được kiểm tra và 8 ảnh đã được lưu. Mục L5 là `PASS*`: khi đối chiếu Bảng 3.13, 18/20 ô khớp trực tiếp; hai ô Exact KNN raw khác do Dashboard lấy trung vị 9 lần đo, còn bảng đối chứng lấy 3 lần cùng mẻ `efConstruction=40`. Ảnh GIS được chụp khi không có Internet nên không có nền OpenStreetMap.
+Theo [biên bản ngày 14/12](../04_hcm_dashboard/nghiem_thu_dashboard.md) và đợt cập nhật ảnh chụp ngày 19/12/2026 trong môi trường có Internet, 24 mục đã được kiểm tra và 9 ảnh chụp giao diện (bao gồm đầy đủ lớp nền bản đồ OpenStreetMap cho Hàng Xanh, METR-LA và bối cảnh thời tiết cùng màn hình mở rộng 6 phương pháp `+graph 24D`) đã được lưu tại `04_hcm_dashboard/nghiem_thu_anh/`. Mục L5 là `PASS*`: khi đối chiếu Bảng 3.13, 18/20 ô khớp trực tiếp; hai ô Exact KNN raw khác do Dashboard lấy trung vị 9 lần đo, còn bảng đối chứng lấy 3 lần cùng mẻ `efConstruction=40`.
 
 ---
 

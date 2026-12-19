@@ -1,7 +1,7 @@
-# [K2] Data Contract — Parquet long-format giao thông (METR-LA / PEMS-BAY)
+# Quy ước lược đồ Parquet (Data Contract) - Dữ liệu giao thông METR-LA / PEMS-BAY
 
-> Người phụ trách: Nguyễn Duy Khang (`26410055`) · Script: `02_pyspark_gigo/csv_to_partitioned_parquet.py` · Nguồn: CSV wide của `[T1]` (`data/raw/METR-LA.csv`)
-> Áp dụng cho mọi bước đọc/ghi Parquet giao thông từ Tuần 5 (GIGO, benchmark `[D1]`, vectorizer `[K3]`).
+> Script: `02_pyspark_gigo/csv_to_partitioned_parquet.py` · Nguồn: CSV wide (`data/raw/METR-LA.csv`)
+> Áp dụng cho mọi bước đọc/ghi Parquet giao thông (GIGO, benchmark Pandas vs. PySpark, vector hóa cửa sổ trượt).
 
 ## 1. Schema
 
@@ -16,18 +16,18 @@ Mỗi dòng là **một lần đo của một cảm biến tại một mốc 5 p
 | `day_of_week` | `INT` | `INT32` | `int32` | **ISO: `1` = Thứ Hai … `7` = Chủ Nhật** | Không |
 | `year_month` | `STRING` (cột partition) | thư mục `year_month=YYYY-MM/` | `category` | Tháng của `timestamp`, dạng `yyyy-MM` | Không |
 
-\* Nguồn METR-LA hiện không có ô trống (`null = 0`). K2 cho phép null ở đầu vào; trong GIGO, null là trạng thái trung gian trước nội suy. Bản sạch bàn giao loại hàng chưa khôi phục được và không còn null/NaN, tốc độ ≤ 0 hoặc > 80 mph; vì vậy có thể có gap thời gian. Xem [xác nhận cuối Tuần 9](../06_phan_cong_thanh_vien/03_Trung_Xac_nhan_cuoi_Tuan_9.md).
+\* Nguồn METR-LA hiện không có ô trống (`null = 0`). Schema đầu vào cho phép null; trong pipeline GIGO, null là trạng thái trung gian trước nội suy. Bản sạch bàn giao loại hàng chưa khôi phục được và không còn null/NaN, tốc độ ≤ 0 hoặc > 80 mph; vì vậy có thể có gap thời gian.
 
 ## 2. Quy tắc bắt buộc
 
 1. **`timestamp` giữ nguyên nhãn thời gian của nguồn, không gắn múi giờ và không quy đổi.** Spark dùng `TIMESTAMP_NTZ`; pandas giữ `datetime64` naive; **không** `tz_localize`/`tz_convert`. Hai bộ dữ liệu ghi thời gian khác nhau:
    - **METR-LA:** lưới đều 5 phút liên tục (`34.272` mốc, không trùng, không hở), kể cả `2012-03-11 02:00–02:55`, khung giờ không tồn tại ở Los Angeles do chuyển DST. Gán múi giờ sẽ lỗi hoặc làm lệch giờ.
-   - **PEMS-BAY:** giờ địa phương thật, **thiếu đúng 1 giờ** `2017-03-12 02:00–02:55` do chuyển DST (bước nhảy `01:55 → 03:00`). Cửa sổ trượt (`[K3]`) hoặc nội suy (GIGO) đi qua mốc này thực chất dài 65 phút.
+   - **PEMS-BAY:** giờ địa phương thật, **thiếu đúng 1 giờ** `2017-03-12 02:00–02:55` do chuyển DST (bước nhảy `01:55 → 03:00`). Cửa sổ trượt hoặc nội suy GIGO đi qua mốc này thực chất dài 65 phút.
 2. **Không dùng timestamp `NANOS` hoặc `INT96`.** Spark 3.5 không đọc được `TIMESTAMP(NANOS)`, mặc định của `pyarrow`/`pandas.to_parquet` (lỗi `Illegal Parquet type: INT64 (TIMESTAMP(NANOS,false))`). Ghi bằng pyarrow thì dùng `pq.write_table(..., coerce_timestamps="us")`.
-3. **`speed` giữ nguyên giá trị thô.** `0.0` là tín hiệu mất kết nối của cảm biến (METR-LA: `575.302` ô = `8,11%`). Bước này chưa làm sạch; việc thay thế/loại thuộc pipeline GIGO Tuần 5. Đọc CSV phải parse số chính xác (Spark mặc định chính xác; pandas cần `float_precision="round_trip"`).
+3. **`speed` giữ nguyên giá trị thô.** `0.0` là tín hiệu mất kết nối của cảm biến (METR-LA: `575.302` ô = `8,11%`). Bước này chưa làm sạch; việc thay thế/loại thuộc pipeline GIGO. Đọc CSV phải parse số chính xác (Spark mặc định chính xác; pandas cần `float_precision="round_trip"`).
 4. **Partition theo `year_month`**, nén **snappy**, mỗi tháng **1 file**, sắp xếp trong file theo `(timestamp, sensor_id)`. Không partition theo `sensor_id`/`hour` vì sẽ tạo quá nhiều file nhỏ.
-5. **Đường dẫn cục bộ dùng URI `file://` tuyệt đối** khi máy có `HADOOP_CONF_DIR`. Nếu không, Spark hiểu đường dẫn tương đối là đường dẫn HDFS. Script `[K2]` tự chuyển đổi.
-6. **Tên file đầu ra:** `data/interim/<dataset>_sample.parquet/` (vd `metr_la_sample.parquet`). Không commit (`.gitignore` đã chặn `*.parquet`, `data/interim/*`). Ngoại lệ duy nhất: hai bản sạch bàn giao `data/interim/{metr_la,pems_bay}_cleaned.parquet/` của GIGO `[T5]` (xem [GIGO.md](GIGO.md#dữ-liệu-sạch-bàn-giao-trên-git)).
+5. **Đường dẫn cục bộ dùng URI `file://` tuyệt đối** khi máy có `HADOOP_CONF_DIR`. Nếu không, Spark hiểu đường dẫn tương đối là đường dẫn HDFS. Script `csv_to_partitioned_parquet.py` tự chuyển đổi.
+6. **Tên file đầu ra:** `data/interim/<dataset>_sample.parquet/` (vd `metr_la_sample.parquet`). Hai bản sạch sau làm sạch GIGO lưu tại `data/interim/{metr_la,pems_bay}_cleaned.parquet/` (xem [GIGO.md](GIGO.md)).
 
 ## 3. Đọc dữ liệu
 
@@ -55,4 +55,4 @@ Môi trường: Spark 3.5.9 `local[*]`, 6 vCPU, `driver.memory=4g`.
 
 PEMS-BAY dùng cùng script (`--input data/raw/PEMS-BAY.csv --output data/interim/pems_bay_sample.parquet`): `52.116 × 325` → `16.937.700` dòng, 6 partition (`2017-01` → `2017-06`), `27,2 s`, CSV `81,7 MB` → Parquet `25,4 MB` (3,2×), contract check PASS.
 
-Lựa chọn thứ tự sắp xếp: sắp theo `(sensor_id, timestamp)` làm file tăng lên `20,9 MB` (gấp 2,1×). Spark Window và pandas `groupby` đều tự sắp xếp lại theo cảm biến, nên thứ tự đó không mang lại lợi ích cho `[K3]`/`[D1]`.
+Lựa chọn thứ tự sắp xếp: sắp theo `(sensor_id, timestamp)` làm file tăng lên `20,9 MB` (gấp 2,1×). Spark Window và pandas `groupby` đều tự sắp xếp lại theo cảm biến, nên thứ tự đó không mang lại lợi ích cho các bước truy vấn và tổng hợp sau này.

@@ -1,4 +1,4 @@
-"""Kiểm chứng độc lập Cổng A bằng Parquet thực tế, không cần Spark.
+"""Kiểm chứng độc lập tính toàn vẹn dữ liệu Parquet trước và sau làm sạch GIGO, không cần Spark.
 
 Chạy từ gốc repo (hoặc bất kỳ thư mục nào):
     python 02_pyspark_gigo/verify_gate_a.py --output-dir data/interim/gate_a_recheck
@@ -44,12 +44,28 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def display_rel_path(path: Path) -> str:
+def default_data_dir() -> Path:
+    """Ưu tiên <code_root>/data; nếu chạy trong gói nộp (data/ nằm ngang hàng code/) thì dùng ../data."""
+    for candidate in (PROJECT / "data", PROJECT.parent / "data"):
+        if candidate.exists():
+            return candidate
+    return PROJECT / "data"
+
+
+def default_raw_path(data_dir: Path, single_name: str, sample_name: str) -> Path:
+    single = data_dir / "interim" / single_name
+    return single if single.exists() else data_dir / "interim" / sample_name
+
+
+def display_rel_path(path: Path, base_dir: Path | None = None) -> str:
     resolved = path.resolve()
-    try:
-        return resolved.relative_to(PROJECT.resolve()).as_posix()
-    except ValueError:
-        return resolved.as_posix()
+    roots = [r.resolve() for r in (base_dir, PROJECT, PROJECT.parent) if r is not None]
+    for root in roots:
+        try:
+            return resolved.relative_to(root).as_posix()
+        except ValueError:
+            continue
+    return resolved.as_posix()
 
 
 def parquet_files(path: Path) -> list[Path]:
@@ -79,7 +95,7 @@ def read_frame(path: Path) -> pd.DataFrame:
 
 
 def validate_clean_contract(path: Path) -> None:
-    """Kiểm chứng đủ 6 cột Data Contract [K2] và khớp cột phái sinh theo timestamp."""
+    """Kiểm chứng đủ 6 cột Data Contract và khớp cột phái sinh theo timestamp."""
     source = ds.dataset(path, format="parquet", partitioning="hive")
     missing = [col for col in CONTRACT_COLUMNS if col not in source.schema.names]
     require(not missing, f"Thiếu cột Data Contract trong {path}: {missing}")
@@ -111,13 +127,20 @@ def validate_clean_contract(path: Path) -> None:
             )
 
 
-def window_ends(ts, speeds):
-    """So sánh kiểm tra 55 phút với kiểm tra TỪNG bước và giá trị."""
+def window_ends(ts, speeds, enforce_physical_bounds: bool = False):
+    """So sánh kiểm tra 55 phút với kiểm tra TỪNG bước và giá trị.
+
+    Mặc định (`enforce_physical_bounds=False`) khớp hành vi lịch sử chỉ loại NaN và 0.0;
+    khi bật `enforce_physical_bounds=True` sẽ loại thêm ngoại lai vật lý (< 0 hoặc > 80 mph).
+    """
     if len(ts) < 12:
         return ts[:0]
     good_step = np.diff(ts) == 300
     bad_steps = np.r_[0, np.cumsum(~good_step)]
-    invalid = ~np.isfinite(speeds) | (speeds == 0)
+    if enforce_physical_bounds:
+        invalid = ~np.isfinite(speeds) | (speeds <= 0) | (speeds > 80)
+    else:
+        invalid = ~np.isfinite(speeds) | (speeds == 0)
     bad_values = np.r_[0, np.cumsum(invalid)]
     all_steps = bad_steps[11:] == bad_steps[:-11]
     endpoints = ts[11:] - ts[:-11] == 3300
@@ -171,6 +194,7 @@ def audit_sensor(sensor, raw, clean):
     expected[candidates] = rv[left] + (rv[right] - rv[left]) * (rt[candidates] - rt[left]) / span
     require(bool(np.allclose(expected[positions], cv, rtol=0, atol=1e-9)), f"{sensor}: tốc độ sau nội suy lệch quá 1e-9")
     raw_ends, clean_ends = window_ends(rt, rv), window_ends(ct, cv)
+    raw_valid_ends = window_ends(rt, rv, enforce_physical_bounds=True)
     raw_grid_windows = len(window_ends(rt, np.ones(len(rt))))
     removed = ~kept
     internal = (rt >= ct[0]) & (rt <= ct[-1])
@@ -218,43 +242,51 @@ def audit_sensor(sensor, raw, clean):
                 imputed_outlier=imputed_outlier,
                 imputed_invalid=int(len(candidates)),
                 raw_windows=len(raw_ends), clean_windows=len(clean_ends),
+                raw_valid_windows=len(raw_valid_ends),
+                raw_outlier_rejected_windows=len(raw_ends) - len(raw_valid_ends),
                 raw_grid_windows=raw_grid_windows,
                 raw_zero_rejected_windows=raw_grid_windows - len(raw_ends),
                 clean_grid_lost_windows=raw_grid_windows - len(clean_ends),
                 restored_windows=int(np.count_nonzero(~np.isin(clean_ends, raw_ends))),
-                lost_windows=int(np.count_nonzero(~np.isin(raw_ends, clean_ends))))
+                lost_windows=int(np.count_nonzero(~np.isin(raw_ends, clean_ends))),
+                restored_valid_windows=int(np.count_nonzero(~np.isin(clean_ends, raw_valid_ends))),
+                lost_valid_windows=int(np.count_nonzero(~np.isin(raw_valid_ends, clean_ends))))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", default=str(HERE / "evidence_gate_a"))
-    parser.add_argument("--metr-raw", default=str(PROJECT / "data/interim/metr-la.parquet"),
-                        help="Parquet thô METR-LA (mặc định bản [T1], có thể truyền bản [K2] metr_la_sample.parquet)")
-    parser.add_argument("--pems-raw", default=str(PROJECT / "data/interim/pems-bay.parquet"),
-                        help="Parquet thô PEMS-BAY (mặc định bản [T1], có thể truyền bản [K2] pems_bay_sample.parquet)")
+    parser.add_argument("--data-dir", default=None,
+                        help="Thư mục gốc data/ (mặc định tự dò <code_root>/data hoặc ../data)")
+    parser.add_argument("--metr-raw", default=None,
+                        help="Parquet thô METR-LA (mặc định metr-la.parquet nếu có, không thì metr_la_sample.parquet)")
+    parser.add_argument("--pems-raw", default=None,
+                        help="Parquet thô PEMS-BAY (mặc định pems-bay.parquet nếu có, không thì pems_bay_sample.parquet)")
+    parser.add_argument("--metr-clean", default=None, help="Parquet sạch METR-LA (mặc định <data-dir>/interim/metr_la_cleaned.parquet)")
+    parser.add_argument("--pems-clean", default=None, help="Parquet sạch PEMS-BAY (mặc định <data-dir>/interim/pems_bay_cleaned.parquet)")
     args = parser.parse_args()
     output = Path(args.output_dir)
     if output.exists():
         parser.error(f"Thư mục đầu ra đã tồn tại: {output}")
 
+    data_dir = Path(args.data_dir) if args.data_dir else default_data_dir()
+    metr_raw = Path(args.metr_raw) if args.metr_raw else default_raw_path(data_dir, "metr-la.parquet", "metr_la_sample.parquet")
+    pems_raw = Path(args.pems_raw) if args.pems_raw else default_raw_path(data_dir, "pems-bay.parquet", "pems_bay_sample.parquet")
+    metr_clean = Path(args.metr_clean) if args.metr_clean else data_dir / "interim/metr_la_cleaned.parquet"
+    pems_clean = Path(args.pems_clean) if args.pems_clean else data_dir / "interim/pems_bay_cleaned.parquet"
+
     specs = (
-        ("METR-LA", "metr_la", Path(args.metr_raw)),
-        ("PEMS-BAY", "pems_bay", Path(args.pems_raw)),
+        ("METR-LA", "metr_la", metr_raw, metr_clean, metr_clean.parent / f"{metr_clean.stem}_gigo_report.json"),
+        ("PEMS-BAY", "pems_bay", pems_raw, pems_clean, pems_clean.parent / f"{pems_clean.stem}_gigo_report.json"),
     )
-    for _, stem, raw_path in specs:
-        for required_path in (
-            raw_path,
-            PROJECT / f"data/interim/{stem}_cleaned.parquet",
-            PROJECT / f"data/interim/{stem}_cleaned_gigo_report.json",
-        ):
+    for _, _, raw_path, clean_path, report_path in specs:
+        for required_path in (raw_path, clean_path, report_path):
             if not required_path.exists():
                 parser.error(f"Không tìm thấy đầu vào: {required_path}")
 
     results = {}
     tables = {}
-    for name, stem, raw_path in specs:
-        clean_path = PROJECT / f"data/interim/{stem}_cleaned.parquet"
-        report_path = PROJECT / f"data/interim/{stem}_cleaned_gigo_report.json"
+    for name, stem, raw_path, clean_path, report_path in specs:
         print(f"Đọc {name}...", flush=True)
         validate_clean_contract(clean_path)
         raw, clean = read_frame(raw_path), read_frame(clean_path)
@@ -289,7 +321,7 @@ def main():
         require(totals["clean_windows"] - totals["raw_windows"] == totals["restored_windows"] - totals["lost_windows"],
                 f"{name}: lệch cân bằng cửa sổ")
         sources = [*parquet_files(raw_path), *parquet_files(clean_path), report_path]
-        totals["sha256"] = {display_rel_path(p): sha256(p) for p in sources}
+        totals["sha256"] = {display_rel_path(p, data_dir.parent): sha256(p) for p in sources}
         totals["status"] = "PASS"
         tables[stem] = table
         results[name] = totals

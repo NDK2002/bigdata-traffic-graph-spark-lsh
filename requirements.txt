@@ -1,53 +1,44 @@
-# ==============================================================================
-# PHÂN TÍCH DỮ LIỆU LỚN (BIG DATA ANALYTICS) — NHÓM 11 (CITD / UIT)
-# Đề tài: Xây dựng pipeline xử lý dữ liệu lớn mạng lưới giao thông trên cấu trúc
-# đồ thị không–thời gian bằng Apache Spark và kỹ thuật tìm kiếm láng giềng gần
-# đúng (LSH/ANN): Thực nghiệm đối chứng trên METR-LA/PEMS-BAY và ứng dụng phân
-# tích tại TP.HCM kết hợp thời tiết
-# Giảng viên hướng dẫn: TS. Hà Minh Tân
-# Yêu cầu: Python 3.10+ (tương thích máy trạm cá nhân CPU đa lõi và Google Colab)
+# Phân tích dữ liệu lớn - Nhóm 11 (CITD / UIT)
+# Yêu cầu: Python 3.10+
 # Cài đặt: pip install -r requirements.txt
-# ==============================================================================
 
-# --- Tính toán phân tán & Định dạng lưu trữ cột (Tuần 4–7) ---
-# PySpark 3.5.x: khớp Colab, chạy được JDK 11/17 và tương thích HDFS Hadoop 3.3.x ([K1]).
+# Tính toán phân tán và lưu trữ cột
+# PySpark 3.5.x tương thích JDK 11/17 và HDFS Hadoop 3.3.x
 pyspark>=3.5.0,<4.0
 pyarrow>=15.0.0
 fastparquet>=2024.2.0
-# Python 3.12 đã bỏ distutils; PySpark 3.5 vẫn import nó khi chuyển đổi pandas <-> Spark qua Arrow.
+# Python 3.12 bỏ distutils; PySpark 3.5 cần setuptools khi chuyển đổi Arrow
 setuptools>=70.0.0
 
-# --- Nạp dữ liệu thô, Xử lý số học & Kết nối API (Tuần 4–5) ---
+# Nạp dữ liệu, tính toán số học và gọi API
 numpy>=1.26.0,<2.3.0
-# PySpark 3.5 chưa hỗ trợ pandas 3.x (kiểm chứng tại [K1]).
+# PySpark 3.5 chưa hỗ trợ pandas 3.x
 pandas>=2.2.0,<3.0
 scipy>=1.12.0
 h5py>=3.10.0
 requests>=2.31.0
 python-dotenv>=1.0.0
 
-# --- Đồ thị mạng lưới đường & Bản đồ GIS không gian (Tuần 4–8) ---
+# Đồ thị mạng lưới đường và bản đồ GIS
 osmnx>=2.0.0
 networkx>=3.2.0
 geopandas>=1.0.0
 shapely>=2.0.0
 folium>=0.17.0
 
-# --- Thuật toán Tìm kiếm Tương đồng Quy mô lớn & Tiền xử lý (Tuần 4–7) ---
+# Tìm kiếm tương đồng quy mô lớn và tiền xử lý
 faiss-cpu>=1.8.0
 scikit-learn>=1.5.0
 
-# --- Đo kiểm hiệu năng hệ thống & Benchmark tài nguyên (Tuần 4–7) ---
+# Đo kiểm hiệu năng và tài nguyên
 psutil>=5.9.0
 
-# --- Trực quan hóa & Web Dashboard tương tác (Tuần 4–8) ---
+# Trực quan hóa và Web Dashboard
 matplotlib>=3.8.0
 seaborn>=0.13.0
-# [D4] Dashboard dùng tham số width="stretch" của st.altair_chart (có từ Streamlit 1.51).
+# Dashboard dùng tham số width="stretch" của st.altair_chart (có từ Streamlit 1.51)
 streamlit>=1.51.0
-python-docx>=1.1.0
-python-pptx>=1.0.0
 
-# --- Môi trường Notebook Jupyter ---
+# Môi trường Jupyter Notebook
 ipykernel>=6.29.0
 jupyter>=1.0.0

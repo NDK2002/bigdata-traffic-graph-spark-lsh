@@ -50,10 +50,17 @@ def download(url: str, destination: Path, expected_size: int | None = None,
     print(f"Downloaded and verified {destination}")
 
 
-def main() -> None:
+def default_data_dir() -> Path:
     project = Path(__file__).resolve().parents[1]
+    for candidate in (project / "data", project.parent / "data"):
+        if candidate.exists():
+            return candidate
+    return project / "data"
+
+
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--raw-dir", type=Path, default=project / "data/raw")
+    parser.add_argument("--raw-dir", type=Path, default=default_data_dir() / "raw")
     parser.add_argument("--ingestion-dir", type=Path, default=Path(__file__).resolve().parent)
     parser.add_argument("--force", action="store_true", help="Download again and replace existing files")
     args = parser.parse_args()

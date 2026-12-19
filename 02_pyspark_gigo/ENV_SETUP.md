@@ -1,6 +1,6 @@
-# [K1] Ghi chú cấu hình môi trường PySpark + Parquet + FAISS
+# Ghi chú cấu hình môi trường PySpark + Parquet + FAISS
 
-> Người phụ trách: Nguyễn Duy Khang (`26410055`) · Kiểm thử: `02_pyspark_gigo/spark_env_check.py` → **6/6 PASS** (18/11/2026)
+> Kiểm thử môi trường: `02_pyspark_gigo/spark_env_check.py` → **6/6 PASS**
 
 ## 1. Phiên bản đã chốt
 
@@ -14,7 +14,7 @@
 | setuptools | bắt buộc | Python 3.12 bỏ `distutils`; PySpark 3.5 vẫn import nó |
 | faiss-cpu | 1.16.0 | |
 
-Cấu hình Spark chuẩn dùng chung (xem `K1_CONF` và `build_spark()` trong `spark_env_check.py`; cấu hình tinh chỉnh
+Cấu hình Spark chuẩn dùng chung (xem `build_spark()` trong `spark_env_check.py`; cấu hình tinh chỉnh
 cho lát cắt triệu dòng ở `spark_tuning.py`, xem [Hướng dẫn tối ưu Spark và lát cắt.md](Hướng%20dẫn%20tối%20ưu%20Spark%20và%20lát%20cắt.md)):
 
 ```python

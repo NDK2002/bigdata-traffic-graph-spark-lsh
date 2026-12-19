@@ -16,6 +16,7 @@ import os
 import posixpath
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -155,6 +156,21 @@ def read_source(spark: SparkSession, source: str) -> DataFrame:
     )
 
 
+def validate_split_ts(split_ts: str) -> str:
+    """Kiểm định chuỗi ISO timestamp không múi giờ trước khi đưa vào biểu thức SQL `timestamp_ntz`."""
+    if not isinstance(split_ts, str) or not split_ts.strip():
+        raise ValueError(f"split_ts không hợp lệ: {split_ts!r}")
+    try:
+        parsed = datetime.fromisoformat(split_ts.strip())
+    except ValueError as exc:
+        raise ValueError(
+            f"split_ts sai định dạng ISO ('YYYY-MM-DD HH:MM:SS' hoặc 'YYYY-MM-DDTHH:MM:SS'): {split_ts!r}"
+        ) from exc
+    if parsed.tzinfo is not None:
+        raise ValueError(f"split_ts không được chứa múi giờ (Data Contract dùng timestamp_ntz): {split_ts!r}")
+    return parsed.isoformat(sep=" ")
+
+
 def clean_frame(
     df: DataFrame,
     max_gap_steps: int,
@@ -174,6 +190,7 @@ def clean_frame(
         raise ValueError("max_gap_steps phải lớn hơn hoặc bằng 0")
     if iqr_accuracy < 100:
         raise ValueError("iqr_accuracy phải từ 100 trở lên")
+    normalized_split_ts = validate_split_ts(split_ts) if split_ts is not None else None
 
     # Gộp kiểm tra khóa null và trùng khóa trên cùng một nguồn đã persist nhẹ để tránh đọc Parquet 3 lần.
     base_df = df.persist(StorageLevel.MEMORY_AND_DISK)
@@ -211,8 +228,8 @@ def clean_frame(
 
         # IQR tính riêng theo cảm biến trên vận tốc quan sát hợp lệ. Nếu truyền split_ts, chỉ dùng
         # phần lịch sử (< split_ts) để tránh rò rỉ phân bố tương lai vào ngưỡng IQR.
-        if split_ts:
-            split_expr = F.expr(f"timestamp_ntz '{split_ts}'")
+        if normalized_split_ts is not None:
+            split_expr = F.expr(f"timestamp_ntz '{normalized_split_ts}'")
             staged = staged.withColumn("_split_part", F.when(F.col("timestamp") < split_expr, F.lit(0)).otherwise(F.lit(1)))
             iqr_source = staged.where(F.col("_split_part") == 0)
             part_cols = ["sensor_id", "_split_part"]
@@ -332,7 +349,7 @@ def clean_frame(
         "max_gap_steps": max_gap_steps,
         "max_gap_minutes": max_gap_steps * 5,
         "causal_only": causal_only,
-        "split_ts": split_ts,
+        "split_ts": normalized_split_ts,
     }, cleaned
 
 
@@ -430,6 +447,11 @@ def main() -> int:
     args = parse_args()
     if args.max_gap_steps < 0:
         raise SystemExit("--max-gap-steps phải lớn hơn hoặc bằng 0")
+    if args.split_ts is not None:
+        try:
+            args.split_ts = validate_split_ts(args.split_ts)
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from exc
     if args.report and is_remote(args.report):
         raise SystemExit("--report phải là đường dẫn cục bộ")
     report_path = local_path(args.report) if args.report else default_report_path(args.output)

@@ -358,14 +358,19 @@ def split_windows(
     split_mode: str = "random",
     timestamps: np.ndarray | None = None,
     buffer_seconds: int = 0,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
+    temporal_holdout_frac: float = 0.12,
+    return_indices: bool = False,
+):
     """Tách tập dữ liệu thành (base, queries, calib) không giao nhau theo chế độ `random` hoặc `temporal`.
 
-    Chế độ `temporal` lấy `queries` + `calib` từ phần đuôi thời gian và chỉ lấy `base` trước ranh giới
-    `min(eval_ts) - buffer_seconds` để chặn tuyệt đối rò rỉ cửa sổ chồng lấn (đặc biệt khi `stride < window`).
+    Chế độ `temporal` chọn vùng holdout gồm 10–15% (mặc định 12%) mốc thời gian duy nhất cuối cùng
+    (bao phủ nhiều chu kỳ ngày–đêm và cuối tuần), lấy mẫu ngẫu nhiên `queries` + `calib` trong vùng holdout
+    và chỉ lấy `base` nghiêm ngặt với `ts <= holdout_start_ts - buffer_seconds` để chặn rò rỉ chồng lấn.
     """
     if split_mode not in ("random", "temporal"):
         raise ValueError(f"split_mode không hợp lệ: {split_mode}")
+    if not (0.0 < temporal_holdout_frac < 1.0):
+        raise ValueError(f"temporal_holdout_frac phải thuộc (0, 1), nhận {temporal_holdout_frac}")
     eval_total = n_queries + calib_queries
     if eval_total >= len(x):
         raise ValueError(f"Cần > {eval_total} cửa sổ nhưng chỉ có {len(x)}")
@@ -373,44 +378,56 @@ def split_windows(
     rng = np.random.default_rng(seed)
     if split_mode == "random":
         order = rng.permutation(len(x))
-        queries = x[order[:n_queries]]
-        calib = x[order[n_queries:eval_total]] if calib_queries > 0 else None
-        pool = x[order[eval_total:]]
-        use_base = len(pool) if n_base is None else n_base
-        if use_base > len(pool):
+        query_idx = order[:n_queries]
+        calib_idx = order[n_queries:eval_total] if calib_queries > 0 else np.empty(0, dtype=np.int64)
+        pool_idx = order[eval_total:]
+        use_base = len(pool_idx) if n_base is None else n_base
+        if use_base > len(pool_idx):
             raise ValueError(f"Cần {eval_total + use_base} cửa sổ nhưng chỉ có {len(x)}")
-        return pool[:use_base], queries, calib
-
-    # Chế độ temporal: sắp xếp ổn định theo timestamps (hoặc giữ nguyên thứ tự thời gian của x).
-    if timestamps is not None:
-        if len(timestamps) != len(x):
-            raise ValueError(f"Độ dài timestamps ({len(timestamps)}) != len(x) ({len(x)})")
-        chron = np.argsort(timestamps, kind="stable")
-        x_ord = x[chron]
-        ts_ord = timestamps[chron]
-        eval_idx = np.arange(len(x_ord) - eval_total, len(x_ord))
-        cutoff_ts = int(ts_ord[eval_idx[0]]) - max(0, int(buffer_seconds))
-        pool_idx = np.flatnonzero(ts_ord <= cutoff_ts)
+        base_idx = pool_idx[:use_base]
     else:
-        x_ord = x
-        eval_idx = np.arange(len(x_ord) - eval_total, len(x_ord))
-        gap_rows = max(0, int(buffer_seconds // STEP_SECONDS)) if buffer_seconds > 0 else 0
-        pool_end = max(0, len(x_ord) - eval_total - gap_rows)
-        pool_idx = np.arange(pool_end)
+        # Chế độ temporal: tách vùng holdout theo mốc thời gian duy nhất và vùng đệm nghiêm ngặt.
+        if timestamps is not None:
+            if len(timestamps) != len(x):
+                raise ValueError(f"Độ dài timestamps ({len(timestamps)}) != len(x) ({len(x)})")
+            chron = np.argsort(timestamps, kind="stable")
+            ts_ord = timestamps[chron]
+            unique_ts = np.unique(ts_ord)
+            n_holdout_ts = max(1, int(math.ceil(len(unique_ts) * temporal_holdout_frac)))
+            holdout_start_ts = int(unique_ts[-n_holdout_ts])
+            holdout_ord_idx = np.flatnonzero(ts_ord >= holdout_start_ts)
+            if len(holdout_ord_idx) < eval_total:
+                holdout_start_ts = int(ts_ord[len(ts_ord) - eval_total])
+                holdout_ord_idx = np.flatnonzero(ts_ord >= holdout_start_ts)
+            cutoff_ts = holdout_start_ts - max(0, int(buffer_seconds))
+            pool_ord_idx = np.flatnonzero(ts_ord <= cutoff_ts)
+            holdout_idx = chron[holdout_ord_idx]
+            pool_idx = chron[pool_ord_idx]
+        else:
+            holdout_idx = np.arange(len(x) - eval_total, len(x), dtype=np.int64)
+            gap_rows = max(0, int(buffer_seconds // STEP_SECONDS)) if buffer_seconds > 0 else 0
+            pool_end = max(0, len(x) - eval_total - gap_rows)
+            pool_idx = np.arange(pool_end, dtype=np.int64)
 
-    if len(pool_idx) == 0:
-        raise ValueError("Không còn cửa sổ lịch sử nào cho tập chỉ mục sau khi áp dụng vùng đệm temporal")
-    use_base = len(pool_idx) if n_base is None else n_base
-    if use_base > len(pool_idx):
-        raise ValueError(
-            f"Chỉ có {len(pool_idx):,} cửa sổ lịch sử trước vùng đệm temporal, không đủ n_base={use_base:,}"
-        )
+        if len(pool_idx) == 0:
+            raise ValueError("Không còn cửa sổ lịch sử nào cho tập chỉ mục sau khi áp dụng vùng đệm temporal")
+        use_base = len(pool_idx) if n_base is None else n_base
+        if use_base > len(pool_idx):
+            raise ValueError(
+                f"Chỉ có {len(pool_idx):,} cửa sổ lịch sử trước vùng đệm temporal, không đủ n_base={use_base:,}"
+            )
 
-    eval_perm = rng.permutation(eval_idx)
-    queries = x_ord[eval_perm[:n_queries]]
-    calib = x_ord[eval_perm[n_queries:eval_total]] if calib_queries > 0 else None
-    pool_perm = rng.permutation(pool_idx)
-    base = x_ord[pool_perm[:use_base]]
+        eval_perm = rng.permutation(holdout_idx)
+        query_idx = eval_perm[:n_queries]
+        calib_idx = eval_perm[n_queries:eval_total] if calib_queries > 0 else np.empty(0, dtype=np.int64)
+        pool_perm = rng.permutation(pool_idx)
+        base_idx = pool_perm[:use_base]
+
+    base = x[base_idx]
+    queries = x[query_idx]
+    calib = x[calib_idx] if calib_queries > 0 else None
+    if return_indices:
+        return base, queries, calib, base_idx, query_idx, calib_idx
     return base, queries, calib
 
 
@@ -462,23 +479,47 @@ def faiss_index_mb(index) -> float:
     return round(counter.total / 1024 ** 2, 3)
 
 
-def search_one_by_one(index, queries: np.ndarray, k: int) -> tuple[list[np.ndarray], list[float]]:
-    dists, times = [], []
+def search_one_by_one(index, queries: np.ndarray, k: int) -> tuple[list[np.ndarray], list[np.ndarray], list[float]]:
+    dists, ids_list, times = [], [], []
     for q in queries:
         start = time.perf_counter()
-        d, _ = index.search(q[None, :], k)
+        d, idx = index.search(q[None, :], k)
         times.append(time.perf_counter() - start)
         dists.append(np.sqrt(np.maximum(d[0], 0)))  # faiss trả về bình phương L2
-    return dists, times
+        ids_list.append(idx[0])
+    return dists, ids_list, times
 
 
-def search_batch(index, queries: np.ndarray, k: int) -> tuple[list[np.ndarray], float]:
+def search_batch(index, queries: np.ndarray, k: int) -> tuple[list[np.ndarray], np.ndarray, float]:
     """Đo tìm kiếm theo lô (batch throughput) với toàn bộ `queries` trong một lời gọi FAISS."""
     start = time.perf_counter()
-    d, _ = index.search(queries, k)
+    d, ids = index.search(queries, k)
     elapsed = time.perf_counter() - start
     dists = [np.sqrt(np.maximum(row, 0)) for row in d]
-    return dists, elapsed
+    return dists, ids, elapsed
+
+
+def _exact_dists_from_ids(ref_base: np.ndarray, ref_queries: np.ndarray, ids_list) -> list[np.ndarray]:
+    """Tính lại khoảng cách Euclid chính xác bằng float64 giữa queries và base[ids] (dùng đánh giá Recall@k)."""
+    exact_dists: list[np.ndarray] = []
+    for q_ref, idx in zip(ref_queries, ids_list):
+        valid = np.asarray(idx)
+        valid = valid[valid >= 0]
+        if len(valid) == 0:
+            exact_dists.append(np.empty(0, dtype=np.float64))
+            continue
+        cand = ref_base[valid].astype(np.float64)
+        exact_dists.append(np.sqrt(((cand - q_ref.astype(np.float64)) ** 2).sum(axis=1)))
+    return exact_dists
+
+
+def _ivf_train_sample(base: np.ndarray, eff_nlist: int, seed: int = 11) -> np.ndarray:
+    """Lấy tập con huấn luyện IVF kích thước min(len(base), max(256 * eff_nlist, 100_000))."""
+    train_n = min(len(base), max(256 * eff_nlist, 100_000))
+    if train_n >= len(base):
+        return base
+    idx = np.random.default_rng(seed).choice(len(base), size=train_n, replace=False)
+    return np.ascontiguousarray(base[idx], dtype=np.float32)
 
 
 def exact_kth(base: np.ndarray, queries: np.ndarray, k: int) -> np.ndarray:
@@ -574,7 +615,7 @@ def run_hnsw(base: np.ndarray, queries: np.ndarray, true_kth: np.ndarray, k: int
         index.search(queries[:10], k)  # khởi động
         faiss.cvar.hnsw_stats.reset()
         if batch_search:
-            dists, elapsed = search_batch(index, queries, k)
+            dists, _, elapsed = search_batch(index, queries, k)
             ms = elapsed * 1000.0 / len(queries)
             lat_info = {
                 "queries_timed": len(queries),
@@ -584,7 +625,7 @@ def run_hnsw(base: np.ndarray, queries: np.ndarray, true_kth: np.ndarray, k: int
                 "qps": round(1000.0 / ms, 2) if ms > 0 else "",
             }
         else:
-            dists, times = search_one_by_one(index, queries, k)
+            dists, _, times = search_one_by_one(index, queries, k)
             lat_info = latency_stats(times)
         ndis = faiss.cvar.hnsw_stats.ndis / (len(queries) * len(base))
         rows.append({
@@ -607,7 +648,7 @@ def resolve_ivf_nlist(n_base: int, requested_nlist: int) -> int:
 def run_ivf_flat(base: np.ndarray, queries: np.ndarray, true_kth: np.ndarray, k: int,
                  nlist: int, nprobes: list[int],
                  search_threads: int | None = None, build_threads: int | None = None,
-                 batch_search: bool = False) -> list[dict]:
+                 batch_search: bool = False, seed: int = 11) -> list[dict]:
     """Đối chứng tiết kiệm RAM: FAISS IndexIVFFlat (chỉ tốn bộ nhớ gần bằng Exact Flat, dựng nhanh)."""
     import faiss
 
@@ -618,7 +659,8 @@ def run_ivf_flat(base: np.ndarray, queries: np.ndarray, true_kth: np.ndarray, k:
     with measure() as m:
         quantizer = faiss.IndexFlatL2(dim)
         index = faiss.IndexIVFFlat(quantizer, dim, eff_nlist, faiss.METRIC_L2)
-        index.train(base)
+        train_x = _ivf_train_sample(base, eff_nlist, seed=seed)
+        index.train(train_x)
         index.add(base)
     size_mb = faiss_index_mb(index)
     faiss.omp_set_num_threads(b_threads if batch_search else s_threads)
@@ -629,7 +671,7 @@ def run_ivf_flat(base: np.ndarray, queries: np.ndarray, true_kth: np.ndarray, k:
         index.search(queries[:10], k)
         faiss.cvar.indexIVF_stats.reset()
         if batch_search:
-            dists, elapsed = search_batch(index, queries, k)
+            dists, _, elapsed = search_batch(index, queries, k)
             ms = elapsed * 1000.0 / len(queries)
             lat_info = {
                 "queries_timed": len(queries),
@@ -639,7 +681,7 @@ def run_ivf_flat(base: np.ndarray, queries: np.ndarray, true_kth: np.ndarray, k:
                 "qps": round(1000.0 / ms, 2) if ms > 0 else "",
             }
         else:
-            dists, times = search_one_by_one(index, queries, k)
+            dists, _, times = search_one_by_one(index, queries, k)
             lat_info = latency_stats(times)
         ndis = faiss.cvar.indexIVF_stats.ndis / (len(queries) * len(base))
         rows.append({
@@ -654,8 +696,14 @@ def run_ivf_flat(base: np.ndarray, queries: np.ndarray, true_kth: np.ndarray, k:
 def run_ivf_pq(base: np.ndarray, queries: np.ndarray, true_kth: np.ndarray, k: int,
                nlist: int, m_sub: int, nbits: int, nprobes: list[int],
                search_threads: int | None = None, build_threads: int | None = None,
-               batch_search: bool = False) -> list[dict]:
-    """Đối chứng nén bộ nhớ cực đại: FAISS IndexIVFPQ (Product Quantization)."""
+               batch_search: bool = False, raw_base: np.ndarray | None = None,
+               raw_queries: np.ndarray | None = None, seed: int = 11) -> list[dict]:
+    """Đối chứng nén bộ nhớ cực đại: FAISS IndexIVFPQ (Product Quantization).
+
+    Khoảng cách trả về của IndexIVFPQ là khoảng cách xấp xỉ ADC đã lượng tử hóa; để đánh giá
+    Recall@k đúng thực tế, tính lại khoảng cách Euclid chính xác bằng float64 giữa `queries`
+    và `base[ids]` ở ngoài khối đo thời gian truy vấn.
+    """
     import faiss
 
     dim = base.shape[1]
@@ -675,9 +723,12 @@ def run_ivf_pq(base: np.ndarray, queries: np.ndarray, true_kth: np.ndarray, k: i
     with measure() as m:
         quantizer = faiss.IndexFlatL2(dim)
         index = faiss.IndexIVFPQ(quantizer, dim, eff_nlist, m_sub, nbits)
-        index.train(base)
+        train_x = _ivf_train_sample(base, eff_nlist, seed=seed)
+        index.train(train_x)
         index.add(base)
     size_mb = faiss_index_mb(index)
+    ref_base = base if raw_base is None else raw_base
+    ref_queries = queries if raw_queries is None else raw_queries
     faiss.omp_set_num_threads(b_threads if batch_search else s_threads)
     rows = []
     for nprobe in nprobes:
@@ -686,7 +737,7 @@ def run_ivf_pq(base: np.ndarray, queries: np.ndarray, true_kth: np.ndarray, k: i
         index.search(queries[:10], k)
         faiss.cvar.indexIVF_stats.reset()
         if batch_search:
-            dists, elapsed = search_batch(index, queries, k)
+            _, ids_list, elapsed = search_batch(index, queries, k)
             ms = elapsed * 1000.0 / len(queries)
             lat_info = {
                 "queries_timed": len(queries),
@@ -696,13 +747,15 @@ def run_ivf_pq(base: np.ndarray, queries: np.ndarray, true_kth: np.ndarray, k: i
                 "qps": round(1000.0 / ms, 2) if ms > 0 else "",
             }
         else:
-            dists, times = search_one_by_one(index, queries, k)
+            _, ids_list, times = search_one_by_one(index, queries, k)
             lat_info = latency_stats(times)
+        # Tính lại khoảng cách Euclid thật (float64) ngoài khối đo thời gian để không dùng ADC distance khi tính Recall@k.
+        exact_dists = _exact_dists_from_ids(ref_base, ref_queries, ids_list)
         ndis = faiss.cvar.indexIVF_stats.ndis / (len(queries) * len(base))
         rows.append({
             "method": "faiss_ivf_pq", "params": f"nlist={eff_nlist};M={m_sub};nbits={nbits};nprobe={eff_nprobe}",
             "build_s": round(m.wall_s, 4), "index_mb": size_mb, "build_peak_rss_mb": round(m.peak_rss_mb, 1),
-            "recall_at_k": recall_at_k(dists, true_kth, k), "candidate_frac": round(ndis, 6),
+            "recall_at_k": recall_at_k(exact_dists, true_kth, k), "candidate_frac": round(ndis, 6),
             **lat_info,
         })
     return rows
@@ -1079,10 +1132,12 @@ def evaluate(spark, x: np.ndarray, n_base: int | None, args,
                      search_threads=s_threads, build_threads=b_threads, batch_search=batch_mode)
     if getattr(args, "include_ivf", False):
         rows += run_ivf_flat(base_c, queries_c, true_kth, args.k, args.ivf_nlist, args.ivf_nprobe,
-                             search_threads=s_threads, build_threads=b_threads, batch_search=batch_mode)
+                             search_threads=s_threads, build_threads=b_threads, batch_search=batch_mode,
+                             seed=args.seed)
         rows += run_ivf_pq(base_c, queries_c, true_kth, args.k, args.ivf_nlist,
                            args.ivf_pq_m, args.ivf_pq_nbits, args.ivf_nprobe,
-                           search_threads=s_threads, build_threads=b_threads, batch_search=batch_mode)
+                           search_threads=s_threads, build_threads=b_threads, batch_search=batch_mode,
+                           raw_base=base, raw_queries=queries, seed=args.seed)
     meta = {"n_base": len(base), "n_queries": len(queries), "dim": base.shape[1], "k": args.k}
     return with_status([{**meta, **r} for r in rows])
 

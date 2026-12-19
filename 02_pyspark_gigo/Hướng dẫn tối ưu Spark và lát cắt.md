@@ -1,25 +1,24 @@
-# [K4] Tối ưu hóa PySpark và hướng dẫn nạp lát cắt 1M → 17M dòng
+# Tối ưu hóa PySpark và hướng dẫn nạp lát cắt 1M → 17M dòng
 
-> Người phụ trách: Nguyễn Duy Khang (`26410055`) · Script: [spark_tuning.py](spark_tuning.py) · Kết quả: [spark_tuning_results.csv](spark_tuning_results.csv), [spark_tuning_sweep.csv](spark_tuning_sweep.csv)
-> Áp dụng cho benchmark Pandas vs. PySpark `[D3]` và đối chứng KNN/LSH/HNSW quy mô triệu vector `[K6]` (Tuần 7).
+> Script: [spark_tuning.py](spark_tuning.py) · Kết quả: [spark_tuning_results.csv](spark_tuning_results.csv), [spark_tuning_sweep.csv](spark_tuning_sweep.csv)
+> Áp dụng cho benchmark Pandas vs. PySpark và đối chứng KNN/LSH/HNSW quy mô triệu vector.
 
 ## 1. Tóm tắt
 
 - **Thay đổi có tác động lớn nhất không phải là một khóa cấu hình mà là cách đưa vector về driver.** Với `--stride 1`,
   `windows_to_numpy()` bản cũ (`toPandas()`) cần 6,3 GB RAM cho 6,28M vector METR-LA và hết heap JVM với 16,9M vector
   PEMS-BAY. Bản mới ghi Parquet tạm rồi đọc bằng pyarrow: METR-LA 53 s / 6,3 GB → 23 s / 3,4 GB; PEMS-BAY chạy được,
-  50 s / 4,8 GB (driver 2g: 3,9 GB). Đây là điều kiện để `[K6]` đo ở quy mô triệu vector trong Tuần 7 (§4).
-- **Cấu hình `tuned` (`spark_tuning.py`) thay 8 shuffle partition cố định của `[K1]` bằng 8 × số lõi + AQE + Kryo.**
-  Ở 17M dòng, so với `[K1]`: nhanh hơn 1,18–1,33× ở các tác vụ Window/sắp xếp và RAM đỉnh giảm 31–40%. So với mặc định
+  50 s / 4,8 GB (driver 2g: 3,9 GB). Đây là điều kiện để thực nghiệm đối chứng KNN/LSH/HNSW ở quy mô triệu vector (§4).
+- **Cấu hình `tuned` (`spark_tuning.py`) thay 8 shuffle partition cố định của cấu hình cơ sở bằng 8 × số lõi + AQE + Kryo.**
+  Ở 17M dòng, so với cấu hình cơ sở: nhanh hơn 1,18–1,33× ở các tác vụ Window/sắp xếp và RAM đỉnh giảm 31–40%. So với mặc định
   Spark: ngang tốc độ (0,94–1,13×) nhưng RAM đỉnh giảm 30–42%. Ở 1M dòng, ba cấu hình chênh nhau không quá 10% (§3).
-- **Lát cắt 1M → 17M dòng** cắt theo thời gian bằng `prepare_slice()` của `[D1]`, lưu chung ở `data/interim/bench/`;
-  lệnh cho `[D3]` và `[K6]`, cùng giới hạn bộ nhớ HNSW ở mốc 16,9M vector, nằm ở §5.
-- Cấu hình yêu cầu trong kế hoạch Tuần 5 (tắt Arrow fallback, `driver-memory=4g`) đã có trong `K1_CONF` từ `[K1]` và
-  được giữ nguyên trong `tuned`.
+- **Lát cắt 1M → 17M dòng** cắt theo thời gian bằng `prepare_slice()`, lưu chung ở `data/interim/bench/`;
+  lệnh cho benchmark Pandas vs. PySpark và KNN/LSH/HNSW, cùng giới hạn bộ nhớ HNSW ở mốc 16,9M vector, nằm ở §5.
+- Cấu hình nền (tắt Arrow fallback, `driver-memory=4g`) được giữ nguyên trong `tuned`.
 
 ## 2. Cấu hình đề xuất
 
-`tuned` = cấu hình chuẩn `K1_CONF` của `[K1]` cộng các khóa dưới đây (`tuned_conf()` trong [spark_tuning.py](spark_tuning.py)).
+`tuned` = cấu hình chuẩn `K1_CONF` cộng các khóa dưới đây (`tuned_conf()` trong [spark_tuning.py](spark_tuning.py)).
 In cấu hình áp dụng cho máy đang dùng bằng `python 02_pyspark_gigo/spark_tuning.py --print-conf`.
 
 | Khóa | Mặc định Spark 3.5 | `k1_baseline` | `tuned` | Lý do |
@@ -42,13 +41,13 @@ from spark_tuning import build_tuned_spark
 spark = build_tuned_spark("local[*]", "4g", app_name="Nhom11-...")
 ```
 
-`build_spark(master, driver_memory, conf=None, app_name=...)` của `[K1]` nay nhận thêm `conf` để ghi đè; các script cũ
+`build_spark(master, driver_memory, conf=None, app_name=...)` nhận thêm `conf` để ghi đè; các script cũ
 gọi `build_spark(master, driver_memory)` không đổi hành vi.
 
 ## 3. Đo trước/sau
 
 **Thiết lập.** Lab VM Ubuntu 24.04, 6 vCPU, 7,75 GB RAM, Python 3.12, PySpark 3.5.9 `local[*]`, driver 4g.
-Nguồn PEMS-BAY `[K2]` (`pems_bay_sample.parquet`, 16.937.700 dòng, dữ liệu thô). Mỗi cặp (profile, lát cắt) chạy trong
+Nguồn PEMS-BAY (`pems_bay_sample.parquet`, 16.937.700 dòng, dữ liệu thô). Mỗi cặp (profile, lát cắt) chạy trong
 một JVM riêng; mỗi tác vụ chạy 1 lần khởi động rồi 3 lần đo, bảng ghi trung vị. RAM là đỉnh RSS cả cây tiến trình
 (Python + JVM). Checksum (số dòng kết quả, tổng giá trị) khớp giữa ba profile ở mọi ô.
 
@@ -88,7 +87,7 @@ toàn bộ PEMS-BAY 16.937.700 dòng, trung vị 3 lần đo. Mỗi giá trị l
 | 96 (16 × lõi) | 8,01 | 10,51 | 35,68 | 2.574 | 3.812 |
 | 200 | 7,59 | 12,29 | 35,58 | 3.042 | 4.244 |
 
-48 nhanh nhất cho hai tác vụ của `[K6]` và RAM thấp, nên `tuned_conf()` lấy 8 × số lõi. Cùng cấu hình 48 partition,
+48 nhanh nhất cho hai tác vụ vector hóa và RAM thấp, nên `tuned_conf()` lấy 8 × số lõi. Cùng cấu hình 48 partition,
 `vectorize_windows` đo 10,21 s ở lượt quét nhưng 12,22 s ở lượt chính §3.1: chênh lệch giữa hai lượt chạy (hai JVM
 khác nhau) tới ~20%, nên các khác biệt nhỏ hơn mức đó trong bảng này không đủ để kết luận.
 
@@ -96,31 +95,31 @@ khác nhau) tới ~20%, nên các khác biệt nhỏ hơn mức đó trong bản
 
 1. **Ở 1M dòng, cấu hình không quan trọng.** Mọi khác biệt nằm trong ±10%; thời gian bị chi phối bởi chi phí lập
    kế hoạch và khởi chạy task của Spark, không phải xử lý dữ liệu.
-2. **8 partition cố định của `[K1]` là điểm nghẽn từ 10M dòng.** Ở 17M, `tuned` nhanh hơn `k1_baseline` 1,18–1,33×
+2. **8 partition cố định của `k1_baseline` là điểm nghẽn từ 10M dòng.** Ở 17M, `tuned` nhanh hơn `k1_baseline` 1,18–1,33×
    ở ba tác vụ dùng Window/sắp xếp, và giảm RAM đỉnh 31–40% (`vectorize` 3.976 → 2.398 MB, `export` 5.273 → 3.504 MB).
    Với 6 lõi, 8 task tạo hai đợt (đợt sau chỉ dùng 2/6 lõi), mỗi task phải sắp xếp 1/8 dữ liệu.
 3. **So với mặc định Spark, `tuned` ngang tốc độ nhưng tiết kiệm RAM.** Trên 17M, tỉ lệ thời gian 0,94–1,13× (chỉ
    `export_windows` nhanh hơn rõ, 1,13×; lượt đầu cũng cho 1,14×), còn RAM đỉnh giảm 30–42% ở ba tác vụ Window
    (`vectorize` 4.045 → 2.398 MB, `rolling` 3.489 → 2.038 MB, `export` 4.979 → 3.504 MB). Trên VM 7,8 GB, phần RAM
-   này là chỗ cho FAISS ở `[K6]`. Ở mốc 10M, `rolling`/`vectorize` của `tuned` chậm hơn mặc định 15–18%, cùng cỡ với
+   này là chỗ cho FAISS. Ở mốc 10M, `rolling`/`vectorize` của `tuned` chậm hơn mặc định 15–18%, cùng cỡ với
 dao động giữa các lượt chạy (§3.2).
 4. **`rolling_mean_60min` không hưởng lợi từ số partition.** Ngay cả `tuned` với 200 partition (bằng mặc định) vẫn
    7,59 s so với 6,46–7,48 s (trung vị 7,33 s) của mặc định, nên phần chênh nằm ở các khóa khác (Kryo, `advisoryPartitionSizeInBytes`,
    Arrow, múi giờ phiên) mà lượt đo này chưa tách riêng. Với tác vụ này nên giữ mặc định hoặc `k1_baseline` + 48 partition.
 5. **`groupby_sensor_hour` không đổi** (≤ 1,7 s ở mọi cấu hình): kết quả chỉ 7.800 nhóm, shuffle rất nhỏ.
-6. **Khuyến nghị:** dùng `build_tuned_spark()` cho `[K6]` và mọi bước vectorize/export ở quy mô triệu dòng. `[D3]`
-   đã chạy xong với `k1_baseline`; chạy lại bằng `tuned` chỉ đổi kết quả PySpark 0,92–1,18× ở `groupby`/`rolling`,
+6. **Khuyến nghị:** dùng `build_tuned_spark()` cho `benchmark_knn_lsh_faiss.py` và mọi bước vectorize/export ở quy mô triệu dòng. Benchmark Pandas vs. PySpark
+   đã chạy với `k1_baseline`; chạy lại bằng `tuned` chỉ đổi kết quả PySpark 0,92–1,18× ở `groupby`/`rolling`,
    không làm thay đổi kết luận Pandas vs. PySpark, nên không bắt buộc.
 
 ## 4. Đưa vector về driver: Parquet trung gian thay cho `toPandas()`
 
-Vectorizer `[K3]` trả DataFrame có cột `values: array<double>`. Bản cũ của `windows_to_numpy()` gọi `toPandas()`:
+Hàm tạo cửa sổ trả DataFrame có cột `values: array<double>`. Bản cũ của `windows_to_numpy()` gọi `toPandas()`:
 toàn bộ kết quả phải nằm trong heap JVM driver trước khi chuyển sang Python, và cột mảng thành mảng `object` (một
-`ndarray` cho mỗi dòng). Với `--stride 1` (mẻ triệu vector của Tuần 7) cách này không dùng được trên VM 7,8 GB.
+`ndarray` cho mỗi dòng). Với `--stride 1` (quy mô triệu vector) cách này không dùng được trên VM 7,8 GB.
 
 Bản mới: executor ghi 12 cột `float32` ra Parquet tạm (đã `orderBy(end_ts, sensor_id)`, mỗi part-file là một khoảng
 liên tiếp), rồi pyarrow đọc thẳng từng file vào ma trận `numpy` cấp phát sẵn; thư mục tạm bị xóa sau đó. Thứ tự dòng
-giữ nguyên như bản cũ nên tập truy vấn/chỉ mục của `[K3]`/`[K6]` không đổi.
+giữ nguyên như bản cũ nên tập truy vấn/chỉ mục không đổi.
 
 Đo một lần trên lab VM (7,75 GB RAM trước nâng cấp; script thăm dò riêng, cùng vectorizer, `--stride 1`, driver 4g trừ khi ghi khác):
 
@@ -145,10 +144,10 @@ Tác vụ `export_windows` ở §3 dùng chính đường mới này.
 
 ### 5.1. Lát cắt được tạo thế nào
 
-`prepare_slice()` của `[D1]` (`03_benchmarks_similarity/smoke_test_pandas_vs_spark.py`) lấy **N dòng đầu theo thứ tự
+`prepare_slice()` (`03_benchmarks_similarity/smoke_test_pandas_vs_spark.py`) lấy **N dòng đầu theo thứ tự
 thời gian** của nguồn (partition `year_month` tăng dần, trong file đã sắp theo `(timestamp, sensor_id)`), giữ 3 cột
 `timestamp, sensor_id, speed` và ghi một file Snappy `data/interim/bench/<nguồn>_<N>.parquet`. File đã có, đủ N dòng và
-mới hơn nguồn thì được dùng lại. `[D3]`, `spark_tuning.py` và `[K6]` dùng chung thư mục này.
+mới hơn nguồn thì được dùng lại cho các kịch bản benchmark.
 
 Vì cắt theo thời gian, mỗi lát cắt là **một khoảng thời gian liên tục của toàn bộ cảm biến**, nên vectorizer cửa sổ
 trượt chạy đúng trên lát cắt (chỉ mốc cuối có thể thiếu một phần cảm biến khi N không chia hết cho số cảm biến).
@@ -164,24 +163,24 @@ trượt chạy đúng trên lát cắt (chỉ mốc cuối có thể thiếu m�
 Số cửa sổ PEMS-BAY lấy từ `export_windows` (cột `result_rows`); METR-LA từ lượt đo §4. METR-LA mất nhiều cửa sổ hơn vì
 8,11% ô là 0.0 (mất tín hiệu); PEMS-BAY gần như không có.
 
-### 5.2. Lệnh cho `[D3]` (Duy)
+### 5.2. Lệnh benchmark Pandas vs. PySpark
 
 ```bash
 # Lát cắt mặc định 1M, 5M, 10M, all của PEMS-BAY; driver 4g
 python 03_benchmarks_similarity/benchmark_scaling_pandas_vs_spark.py --driver-memory 4g --sizes 1000000 5000000 10000000 all
 ```
 
-- Trên máy có `HADOOP_CONF_DIR` (lab VM), Spark hiểu đường dẫn không có scheme là HDFS. `spark_task()` của `[D1]` đọc
+- Trên máy có `HADOOP_CONF_DIR` (lab VM), Spark hiểu đường dẫn không có scheme là HDFS. `spark_task()` đọc
   `str(path)` nên sẽ báo `PATH_NOT_FOUND hdfs://...`. Chạy với `env -u HADOOP_CONF_DIR python ...` hoặc truyền URI
   `file://` như `spark_tuning.py` (quy tắc 5 của [Data Contract](parquet_schema_contract.md)).
-- Muốn dùng cấu hình `tuned` cho Spark trong `[D3]`: thay `build_spark(...)` bằng `build_tuned_spark(...)` trong
-  `worker()` của `[D1]`. Với `groupby`/`rolling` của `[D3]`, mức thay đổi trong §3.1 là 0,92–1,18× so với
+- Muốn dùng cấu hình `tuned` cho Spark trong benchmark: thay `build_spark(...)` bằng `build_tuned_spark(...)` trong
+  `worker()`. Với `groupby`/`rolling`, mức thay đổi trong §3.1 là 0,92–1,18× so với
   `k1_baseline` (§3.3 mục 6), nên không bắt buộc chạy lại.
 
-### 5.3. Lệnh cho `[K6]` Tuần 7 (stride 1, triệu vector)
+### 5.3. Lệnh đối chứng KNN/LSH/FAISS (stride 1, triệu vector)
 
 ```bash
-# METR-LA 6,28M vector; PEMS-BAY 16,9M vector. Bỏ Spark LSH ở quy mô này (mỗi truy vấn quét toàn bộ tập, xem 05_report_slides/draft_c2_spark_lsh_math.md §2.4.5).
+# METR-LA 6,28M vector; PEMS-BAY 16,9M vector. Bỏ Spark LSH ở quy mô này vì mỗi truy vấn quét toàn bộ tập.
 python 03_benchmarks_similarity/benchmark_knn_lsh_faiss.py --stride 1 --skip-lsh --driver-memory 2g \
     --input data/interim/metr_la_sample.parquet --sizes 1000000 all --hnsw-m 32
 python 03_benchmarks_similarity/benchmark_knn_lsh_faiss.py --stride 1 --skip-lsh --driver-memory 2g \
@@ -194,29 +193,29 @@ Giới hạn bộ nhớ khi FAISS chạy cùng tiến trình với Spark driver:
   `x`, `pool` (từ `split_base_queries()`) và `base_c` (từ `center()`) cùng tồn tại phía Python (**3 × 0,81 GB = 2,43 GB**),
   chưa kể đỉnh tạm `float64` ở `exact_kth()` (~4,87 GB gồm `b`, `b - q`, `(b - q)**2`) và `center()` (`base - mu` tạm 1,62 GB).
 - HNSW `M=32` tầng 0 tốn `N·(4d + 8M)` = 304 byte/vector: 1,5 GB với 5M, **5,1 GB với 16,9M** (đã gồm bản copy vector trong
-  FAISS); cộng ~5,3% các tầng trên và metadata (đo được 320 byte/vector ở 1,41M tại `[K6]`) là **~5,4 GB**. Cộng các bản
+  FAISS); cộng ~5,3% các tầng trên và metadata (đo được 320 byte/vector ở 1,41M) là **~5,4 GB**. Cộng các bản
   ma trận phía Python (2,43 GB) và Spark JVM (`--driver-memory 2g`, RSS JVM đo ở §4 là 2.517 MB và chỉ gọi `spark.stop()` ở
-  cuối `main()`), đỉnh RSS ước tính khoảng **10,5–11,5 GB** (~10–11 GiB; ước tính từ công thức và số đo §4/`[K6]`).
-  **Đo thực tế ở `[K7]`** (mốc `all` PEMS-BAY, `M=32`, `efConstruction=40`, 3 lần lặp): đỉnh RSS cả cây tiến trình lúc dựng
+  cuối `main()`), đỉnh RSS ước tính khoảng **10,5–11,5 GB** (~10–11 GiB).
+  **Đo thực tế** (mốc `all` PEMS-BAY, `M=32`, `efConstruction=40`, 3 lần lặp): đỉnh RSS cả cây tiến trình lúc dựng
   HNSW là **10.481 MiB (≈ 11,0 GB)**, trong đó riêng tiến trình Python 7,8 GiB (`/usr/bin/time -v`); chỉ mục 5.166,9 MiB
   = 320 byte/vector, khớp dự toán. Lượt chạy đầu bị OOM killer dừng ở 13,7 GB riêng phía Python vì `faiss_index_mb()` khi đó
   gọi `faiss.serialize_index()`, tạo thêm một bản sao 5,4 GB của chỉ mục; nay hàm dùng `PyCallbackIOWriter` đếm byte trực tiếp (không tạo bản sao RAM hay ghi đĩa tạm).
   Lab VM đã nâng lên 16 GB RAM (`15 GiB` ≈ `16,1 GB` khả dụng, vẫn 6 vCPU), đủ biên cho mốc `all` của PEMS-BAY với `M=32`. Trên máy ≤ 8 GB (`7,75 GiB`), dừng ở 5M; `M=16` (176 byte/vector, 3,0 GB tầng 0) nhẹ hơn nhưng recall
-  chỉ 0,948 ở 1,41M vector (nhật ký `[K6]`).
-- Driver 2g đủ cho bước vectorize + export 16,9M vector (§4) và nhường RAM cho FAISS. Khi chạy `[K6]` Tuần 7 với `--skip-lsh`,
+  chỉ 0,948 ở 1,41M vector.
+- Driver 2g đủ cho bước vectorize + export 16,9M vector (§4) và nhường RAM cho FAISS. Khi chạy với `--skip-lsh`,
   nếu cần nới thêm biên RAM, có thể dừng Spark ngay sau `windows_to_numpy()` và giải phóng `x` sau `split_base_queries()`
   (tiết kiệm ~3,3 GB).
 
 ## 6. Hạn chế
 
-- Số liệu §3–§4 và nhật ký sơ bộ `[K6]` đo khi lab VM còn `7,75 GiB` RAM (hiển thị `7,75 GB` theo `1024³` byte trong CSV;
-  thường gọi gọn `7,8 GB`), trước khi VM nâng lên `15 GiB` (`16,1 GB`, `16 GB` cấp phát). Báo cáo cần ghi rõ cấu hình phần
+- Số liệu §3–§4 đo khi lab VM còn `7,75 GiB` RAM (hiển thị `7,75 GB` theo `1024³` byte trong CSV;
+  thường gọi gọn `7,8 GB`), trước khi VM nâng lên `15 GiB` (`16,1 GB`, `16 GB` cấp phát). Báo cáo ghi rõ cấu hình phần
   cứng cho từng bảng; lưu ý các ước tính dung lượng ở §5.3 dùng hệ thập phân (`GB`, `10⁹` byte), còn `total_ram_gb`, `index_mb`,
   `peak_rss_mb`/`build_peak_rss_mb` trong CSV dùng hệ nhị phân (`1024`).
 - Một máy `local[*]`: các khóa liên quan tới mạng/cluster (`spark.executor.*`, `spark.locality.wait`, broadcast join)
   không đo được. Kết luận về số partition gắn với 6 lõi; `tuned_conf()` tính theo số lõi của máy chạy.
 - Mỗi ô là trung vị 3 lần đo trong một lượt chạy; chênh lệch dưới ~10% giữa các profile nằm trong mức dao động giữa
   các JVM (xem cột `repeat` trong CSV).
-- Dữ liệu thô `[K2]`: lát cắt chưa qua làm sạch GIGO `[T5]`. Khi `[T5]` merge, thời gian các tác vụ không đổi đáng kể
+- Lát cắt dữ liệu thô chưa qua làm sạch GIGO: khi dùng dữ liệu sạch GIGO, thời gian các tác vụ không đổi đáng kể
   (cùng số dòng) nhưng số cửa sổ hợp lệ sẽ tăng vì không còn phải bỏ cửa sổ chứa 0.
-- Bảng §4 là lần đo đơn lẻ bằng script thăm dò (không nằm trong repo); đường mới được đo lặp lại ở tác vụ `export_windows`.
+- Bảng §4 là lần đo đơn lẻ bằng script thăm dò; đường mới được đo lặp lại ở tác vụ `export_windows`.

@@ -6,7 +6,7 @@ Ví dụ (chạy từ thư mục gốc repo):
         --input data/interim/pems_bay_sample.parquet \
         --output data/interim/pems_bay_cleaned.parquet
 
-Đầu ra giữ schema Data Contract [K2], phân vùng year_month và nén Snappy.
+Đầu ra giữ schema Data Contract, phân vùng year_month và nén Snappy.
 """
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ import os
 import posixpath
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -33,6 +34,14 @@ SPEED_MIN_MPH = 0.0
 SPEED_MAX_MPH = 80.0
 STEP_SECONDS = 300
 OUTPUT_COLUMNS = ["timestamp", "sensor_id", "speed", "hour", "day_of_week", "year_month"]
+
+
+def default_data_dir() -> Path:
+    """Ưu tiên <code_root>/data; nếu chạy trong gói nộp (data/ nằm ngang hàng code/) thì dùng ../data."""
+    for candidate in (PROJECT / "data", PROJECT.parent / "data"):
+        if candidate.exists():
+            return candidate
+    return PROJECT / "data"
 
 
 def local_path(path: str | Path) -> Path:
@@ -120,7 +129,7 @@ def to_uri(path: str | Path) -> str:
 
 
 def read_source(spark: SparkSession, source: str) -> DataFrame:
-    """Đọc Parquet long-format ([K2] 6 cột hoặc [T1] 3 cột), nhận cả tên cột speed_mph của bản cũ.
+    """Đọc Parquet long-format (6 cột hoặc 3 cột), nhận cả tên cột speed_mph của bản cũ.
 
     Kiểm tra kiểu timestamp *trước* khi ghi để không ghi đè --output bằng dữ liệu sai kiểu: Data Contract yêu cầu
     TIMESTAMP_NTZ (Parquet isAdjustedToUTC=false). Không tự ép từ TIMESTAMP có múi giờ vì phép ép phụ thuộc
@@ -138,7 +147,7 @@ def read_source(spark: SparkSession, source: str) -> DataFrame:
         raise ValueError(
             f"Cột timestamp của {source} có kiểu {ts_type}, Data Contract yêu cầu timestamp_ntz "
             "(Parquet INT64 TIMESTAMP(MICROS, isAdjustedToUTC=false)). Tạo lại nguồn bằng "
-            "csv_to_partitioned_parquet.py [K2] hoặc convert_traffic_to_parquet.py [T1]."
+            "csv_to_partitioned_parquet.py hoặc convert_traffic_to_parquet.py."
         )
     return df.select(
         F.col("timestamp"),
@@ -147,102 +156,180 @@ def read_source(spark: SparkSession, source: str) -> DataFrame:
     )
 
 
-def clean_frame(df: DataFrame, max_gap_steps: int, iqr_action: str, iqr_accuracy: int) -> tuple[DataFrame, dict, DataFrame]:
-    """Đánh dấu lỗi, nội suy khoảng trống ngắn và loại hàng không thể khôi phục."""
+def validate_split_ts(split_ts: str) -> str:
+    """Kiểm định chuỗi ISO timestamp không múi giờ trước khi đưa vào biểu thức SQL `timestamp_ntz`."""
+    if not isinstance(split_ts, str) or not split_ts.strip():
+        raise ValueError(f"split_ts không hợp lệ: {split_ts!r}")
+    try:
+        parsed = datetime.fromisoformat(split_ts.strip())
+    except ValueError as exc:
+        raise ValueError(
+            f"split_ts sai định dạng ISO ('YYYY-MM-DD HH:MM:SS' hoặc 'YYYY-MM-DDTHH:MM:SS'): {split_ts!r}"
+        ) from exc
+    if parsed.tzinfo is not None:
+        raise ValueError(f"split_ts không được chứa múi giờ (Data Contract dùng timestamp_ntz): {split_ts!r}")
+    return parsed.isoformat(sep=" ")
+
+
+def clean_frame(
+    df: DataFrame,
+    max_gap_steps: int,
+    iqr_action: str,
+    iqr_accuracy: int,
+    causal_only: bool = False,
+    split_ts: str | None = None,
+) -> tuple[DataFrame, dict, DataFrame]:
+    """Đánh dấu lỗi, nội suy khoảng trống ngắn và loại hàng không thể khôi phục.
+
+    - Nếu `causal_only=True`: chỉ nội suy tiền phương (LOCF có giới hạn `max_gap_steps`), tuyệt đối
+      không dùng `next_anchor` để tránh rò rỉ tương lai cho các bài toán dự báo trực tuyến.
+    - Nếu `split_ts` khác None (ISO timestamp, vd `'2012-06-01 00:00:00'`): tính ngưỡng IQR chỉ trên
+      miền `timestamp < split_ts` và không cho phép các mốc neo nội suy bắc cầu qua ranh giới `split_ts`.
+    """
     if max_gap_steps < 0:
         raise ValueError("max_gap_steps phải lớn hơn hoặc bằng 0")
     if iqr_accuracy < 100:
         raise ValueError("iqr_accuracy phải từ 100 trở lên")
+    normalized_split_ts = validate_split_ts(split_ts) if split_ts is not None else None
 
-    invalid_ts = df.where(F.col("timestamp").isNull() | F.col("sensor_id").isNull()).limit(1).count()
-    if invalid_ts:
-        raise ValueError("Nguồn có timestamp hoặc sensor_id null; cần sửa dữ liệu nguồn trước khi làm sạch")
-
-    # 0 là sentinel mất tín hiệu theo kiểm toán [T3]. Giá trị ngoài [0, 80] mph
-    # được xem là lỗi vật lý; NaN/null cũng chuyển thành khoảng trống cần nội suy.
-    finite = (
-        F.col("speed_raw").isNotNull()
-        & ~F.isnan("speed_raw")
-        & (F.col("speed_raw") > SPEED_MIN_MPH)
-        & (F.col("speed_raw") <= SPEED_MAX_MPH)
-    )
-    staged = df.withColumn(
-        "speed_observed", F.when(finite, F.col("speed_raw")).otherwise(F.lit(None).cast("double"))
-    )
-
-    # IQR tính riêng theo cảm biến trên vận tốc quan sát hợp lệ. IQR chỉ là cờ
-    # nghi vấn: tốc độ thấp có thể là ùn tắc thật nên mặc định không xóa các điểm này.
-    quantiles = staged.groupBy("sensor_id").agg(
-        F.percentile_approx("speed_observed", F.lit(0.25), iqr_accuracy).alias("q1"),
-        F.percentile_approx("speed_observed", F.lit(0.75), iqr_accuracy).alias("q3"),
-    ).withColumn("iqr", F.col("q3") - F.col("q1"))
-    staged = staged.join(quantiles, "sensor_id", "left").withColumn(
-        "iqr_candidate",
-        F.col("speed_observed").isNotNull()
-        & (
-            (F.col("speed_observed") < F.col("q1") - F.lit(1.5) * F.col("iqr"))
-            | (F.col("speed_observed") > F.col("q3") + F.lit(1.5) * F.col("iqr"))
-        ),
-    )
-
-    if iqr_action == "interpolate":
-        staged = staged.withColumn(
-            "speed_for_fill",
-            F.when(F.col("iqr_candidate"), F.lit(None).cast("double")).otherwise(F.col("speed_observed")),
+    # Gộp kiểm tra khóa null và trùng khóa trên cùng một nguồn đã persist nhẹ để tránh đọc Parquet 3 lần.
+    base_df = df.persist(StorageLevel.MEMORY_AND_DISK)
+    try:
+        key_check = (
+            base_df.agg(
+                F.sum((F.col("timestamp").isNull() | F.col("sensor_id").isNull()).cast("long")).alias("null_keys"),
+            )
+            .first()
         )
-    else:
-        staged = staged.withColumn("speed_for_fill", F.col("speed_observed"))
+        if key_check["null_keys"]:
+            raise ValueError("Nguồn có timestamp hoặc sensor_id null; cần sửa dữ liệu nguồn trước khi làm sạch")
 
-    before = Window.partitionBy("sensor_id").orderBy("timestamp").rowsBetween(Window.unboundedPreceding, Window.currentRow)
-    # Quét ngược thời gian bằng last(..., ignorenulls=True) để lấy mốc hợp lệ kế tiếp.
-    # Cả hai cửa sổ đều là unbounded-preceding, cho phép Spark xử lý tuần tự thay vì
-    # giữ toàn bộ khung current-to-end cho mỗi hàng.
-    reverse_before = Window.partitionBy("sensor_id").orderBy(F.col("timestamp").desc()).rowsBetween(
-        Window.unboundedPreceding, Window.currentRow
-    )
-    staged = staged.withColumn(
-        "anchor",
-        F.when(
-            F.col("speed_for_fill").isNotNull(),
-            F.struct(F.col("timestamp").alias("ts"), F.col("speed_for_fill").alias("speed")),
-        ),
-    ).withColumn("prev_anchor", F.last("anchor", True).over(before)).withColumn(
-        "next_anchor", F.last("anchor", True).over(reverse_before)
-    )
+        dup_keys = (
+            base_df.groupBy("sensor_id", "timestamp")
+            .count()
+            .where(F.col("count") > 1)
+            .limit(1)
+            .count()
+        )
+        if dup_keys:
+            raise ValueError("Nguồn có khóa (sensor_id, timestamp) bị trùng; cần khử trùng trước khi chạy nội suy cửa sổ")
 
-    gap_seconds = F.expr("timestampdiff(SECOND, prev_anchor.ts, next_anchor.ts)")
-    elapsed_seconds = F.expr("timestampdiff(SECOND, prev_anchor.ts, timestamp)")
-    max_anchor_gap = (max_gap_steps + 1) * STEP_SECONDS
-    can_interpolate = (
-        F.col("speed_for_fill").isNull()
-        & F.col("prev_anchor").isNotNull()
-        & F.col("next_anchor").isNotNull()
-        & (gap_seconds > 0)
-        & (gap_seconds <= max_anchor_gap)
-        & ((gap_seconds % STEP_SECONDS) == 0)
-    )
-    interpolated = (
-        F.col("prev_anchor.speed")
-        + (F.col("next_anchor.speed") - F.col("prev_anchor.speed"))
-        * elapsed_seconds.cast("double") / gap_seconds.cast("double")
-    )
-    cleaned = staged.withColumn(
-        "speed_clean",
-        F.when(F.col("speed_for_fill").isNotNull(), F.col("speed_for_fill"))
-        .when(can_interpolate, interpolated)
-        .otherwise(F.lit(None).cast("double")),
-    ).persist(StorageLevel.DISK_ONLY)
+        # 0 là sentinel mất tín hiệu theo kiểm toán GIGO. Giá trị ngoài (0, 80] mph
+        # được xem là lỗi vật lý; NaN/null cũng chuyển thành khoảng trống cần nội suy.
+        non_null_non_nan = F.col("speed_raw").isNotNull() & ~F.isnan("speed_raw")
+        finite = (
+            non_null_non_nan
+            & (F.col("speed_raw") > SPEED_MIN_MPH)
+            & (F.col("speed_raw") <= SPEED_MAX_MPH)
+        )
+        staged = base_df.withColumn(
+            "speed_observed", F.when(finite, F.col("speed_raw")).otherwise(F.lit(None).cast("double"))
+        )
 
-    counts = cleaned.agg(
-        F.count("*").alias("input_rows"),
-        F.sum(F.col("speed_raw").isNull().cast("long")).alias("source_null_count"),
-        F.sum(F.isnan("speed_raw").cast("long")).alias("source_nan_count"),
-        F.sum((F.col("speed_raw") == 0).cast("long")).alias("zero_sentinel_count"),
-        F.sum(((F.col("speed_raw") < 0) | (F.col("speed_raw") > SPEED_MAX_MPH)).cast("long")).alias("physical_outlier_count"),
-        F.sum(F.col("iqr_candidate").cast("long")).alias("iqr_candidate_count"),
-        F.sum((F.col("speed_for_fill").isNull() & F.col("speed_clean").isNotNull()).cast("long")).alias("imputed_count"),
-        F.sum(F.col("speed_clean").isNull().cast("long")).alias("unresolved_count"),
-    ).first().asDict()
+        # IQR tính riêng theo cảm biến trên vận tốc quan sát hợp lệ. Nếu truyền split_ts, chỉ dùng
+        # phần lịch sử (< split_ts) để tránh rò rỉ phân bố tương lai vào ngưỡng IQR.
+        if normalized_split_ts is not None:
+            split_expr = F.expr(f"timestamp_ntz '{normalized_split_ts}'")
+            staged = staged.withColumn("_split_part", F.when(F.col("timestamp") < split_expr, F.lit(0)).otherwise(F.lit(1)))
+            iqr_source = staged.where(F.col("_split_part") == 0)
+            part_cols = ["sensor_id", "_split_part"]
+        else:
+            iqr_source = staged
+            part_cols = ["sensor_id"]
+
+        quantiles = iqr_source.groupBy("sensor_id").agg(
+            F.percentile_approx("speed_observed", F.lit(0.25), iqr_accuracy).alias("q1"),
+            F.percentile_approx("speed_observed", F.lit(0.75), iqr_accuracy).alias("q3"),
+        ).withColumn("iqr", F.col("q3") - F.col("q1"))
+        staged = staged.join(quantiles, "sensor_id", "left").withColumn(
+            "iqr_candidate",
+            F.col("speed_observed").isNotNull()
+            & F.col("q1").isNotNull()
+            & F.col("q3").isNotNull()
+            & (
+                (F.col("speed_observed") < F.col("q1") - F.lit(1.5) * F.col("iqr"))
+                | (F.col("speed_observed") > F.col("q3") + F.lit(1.5) * F.col("iqr"))
+            ),
+        )
+
+        if iqr_action == "interpolate":
+            staged = staged.withColumn(
+                "speed_for_fill",
+                F.when(F.col("iqr_candidate"), F.lit(None).cast("double")).otherwise(F.col("speed_observed")),
+            )
+        else:
+            staged = staged.withColumn("speed_for_fill", F.col("speed_observed"))
+
+        before = Window.partitionBy(*part_cols).orderBy("timestamp").rowsBetween(Window.unboundedPreceding, Window.currentRow)
+        staged = staged.withColumn(
+            "anchor",
+            F.when(
+                F.col("speed_for_fill").isNotNull(),
+                F.struct(F.col("timestamp").alias("ts"), F.col("speed_for_fill").alias("speed")),
+            ),
+        ).withColumn("prev_anchor", F.last("anchor", True).over(before))
+
+        elapsed_seconds = F.expr("timestampdiff(SECOND, prev_anchor.ts, timestamp)")
+        if causal_only:
+            max_causal_gap = max_gap_steps * STEP_SECONDS
+            can_interpolate = (
+                F.col("speed_for_fill").isNull()
+                & F.col("prev_anchor").isNotNull()
+                & (elapsed_seconds > 0)
+                & (elapsed_seconds <= max_causal_gap)
+                & ((elapsed_seconds % STEP_SECONDS) == 0)
+            )
+            interpolated = F.col("prev_anchor.speed")
+        else:
+            # Quét ngược thời gian bằng last(..., ignorenulls=True) để lấy mốc hợp lệ kế tiếp.
+            reverse_before = Window.partitionBy(*part_cols).orderBy(F.col("timestamp").desc()).rowsBetween(
+                Window.unboundedPreceding, Window.currentRow
+            )
+            staged = staged.withColumn("next_anchor", F.last("anchor", True).over(reverse_before))
+            gap_seconds = F.expr("timestampdiff(SECOND, prev_anchor.ts, next_anchor.ts)")
+            max_anchor_gap = (max_gap_steps + 1) * STEP_SECONDS
+            can_interpolate = (
+                F.col("speed_for_fill").isNull()
+                & F.col("prev_anchor").isNotNull()
+                & F.col("next_anchor").isNotNull()
+                & (gap_seconds > 0)
+                & (gap_seconds <= max_anchor_gap)
+                & ((gap_seconds % STEP_SECONDS) == 0)
+            )
+            interpolated = (
+                F.col("prev_anchor.speed")
+                + (F.col("next_anchor.speed") - F.col("prev_anchor.speed"))
+                * elapsed_seconds.cast("double") / gap_seconds.cast("double")
+            )
+
+        # Tỉa bỏ các cột struct/phụ trợ rộng trước khi persist (MEMORY_AND_DISK thay vì DISK_ONLY).
+        cleaned = (
+            staged.withColumn(
+                "speed_clean",
+                F.when(F.col("speed_for_fill").isNotNull(), F.col("speed_for_fill"))
+                .when(can_interpolate, interpolated)
+                .otherwise(F.lit(None).cast("double")),
+            )
+            .select("timestamp", "sensor_id", "speed_raw", "speed_for_fill", "iqr_candidate", "speed_clean")
+            .persist(StorageLevel.MEMORY_AND_DISK)
+        )
+
+        # Spark SQL xem NaN > 80.0 là True, nên bắt buộc loại NaN trước khi đếm physical_outlier_count.
+        physical_outlier = non_null_non_nan & (
+            (F.col("speed_raw") < SPEED_MIN_MPH) | (F.col("speed_raw") > SPEED_MAX_MPH)
+        )
+        counts = cleaned.agg(
+            F.count("*").alias("input_rows"),
+            F.sum(F.col("speed_raw").isNull().cast("long")).alias("source_null_count"),
+            F.sum(F.isnan("speed_raw").cast("long")).alias("source_nan_count"),
+            F.sum((non_null_non_nan & (F.col("speed_raw") == 0)).cast("long")).alias("zero_sentinel_count"),
+            F.sum(physical_outlier.cast("long")).alias("physical_outlier_count"),
+            F.sum(F.col("iqr_candidate").cast("long")).alias("iqr_candidate_count"),
+            F.sum((F.col("speed_for_fill").isNull() & F.col("speed_clean").isNotNull()).cast("long")).alias("imputed_count"),
+            F.sum(F.col("speed_clean").isNull().cast("long")).alias("unresolved_count"),
+        ).first().asDict()
+    finally:
+        base_df.unpersist(blocking=False)
 
     # Không gán lại timestamp hoặc kéo nội suy qua DST: các điểm không có hai
     # mốc neo cách nhau đúng bội số 5 phút và trong giới hạn sẽ bị loại.
@@ -261,6 +348,8 @@ def clean_frame(df: DataFrame, max_gap_steps: int, iqr_action: str, iqr_accuracy
         "iqr_action": iqr_action,
         "max_gap_steps": max_gap_steps,
         "max_gap_minutes": max_gap_steps * 5,
+        "causal_only": causal_only,
+        "split_ts": normalized_split_ts,
     }, cleaned
 
 
@@ -330,22 +419,27 @@ def default_report_path(output_arg: str) -> Path:
 
 
 def parse_args() -> argparse.Namespace:
+    data_dir = default_data_dir()
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--input", default=str(PROJECT / "data/interim/metr_la_sample.parquet"),
-                        help="Parquet long-format theo Data Contract [K2]")
-    parser.add_argument("--output", default=str(PROJECT / "data/interim/metr_la_cleaned.parquet"),
+    parser.add_argument("--input", default=str(data_dir / "interim/metr_la_sample.parquet"),
+                        help="Parquet long-format theo Data Contract")
+    parser.add_argument("--output", default=str(data_dir / "interim/metr_la_cleaned.parquet"),
                         help="Thư mục Parquet sạch, phân vùng theo year_month")
     parser.add_argument("--report", default=None, help="Đường dẫn JSON báo cáo chất lượng")
     parser.add_argument("--master", default="local[*]")
     parser.add_argument("--driver-memory", default=os.environ.get("SPARK_DRIVER_MEMORY", "4g"))
     parser.add_argument("--shuffle-partitions", type=int, default=None,
-                        help="Số shuffle partition (mặc định 8 × số luồng CPU, theo profile K4)")
+                        help="Số shuffle partition (mặc định 8 × số luồng CPU)")
     parser.add_argument("--max-gap-steps", type=int, default=3,
                         help="Số điểm thiếu liên tiếp tối đa để nội suy (mỗi điểm cách 5 phút)")
     parser.add_argument("--iqr-action", choices=("flag", "interpolate"), default="flag",
                         help="flag giữ nguyên ứng viên IQR; interpolate nội suy ứng viên IQR")
     parser.add_argument("--iqr-accuracy", type=int, default=10000,
                         help="Độ chính xác percentile_approx theo cảm biến")
+    parser.add_argument("--causal-only", action="store_true",
+                        help="Chỉ điền tiền phương (LOCF giới hạn max-gap-steps), không dùng mốc tương lai")
+    parser.add_argument("--split-ts", default=None,
+                        help="Mốc chia train/test dạng 'YYYY-MM-DD HH:MM:SS' để chặn rò rỉ IQR và nội suy qua biên")
     return parser.parse_args()
 
 
@@ -353,6 +447,11 @@ def main() -> int:
     args = parse_args()
     if args.max_gap_steps < 0:
         raise SystemExit("--max-gap-steps phải lớn hơn hoặc bằng 0")
+    if args.split_ts is not None:
+        try:
+            args.split_ts = validate_split_ts(args.split_ts)
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from exc
     if args.report and is_remote(args.report):
         raise SystemExit("--report phải là đường dẫn cục bộ")
     report_path = local_path(args.report) if args.report else default_report_path(args.output)
@@ -370,7 +469,7 @@ def main() -> int:
             "spark.sql.adaptive.coalescePartitions.enabled": "true",
             "spark.sql.adaptive.advisoryPartitionSizeInBytes": "16m",
         },
-        app_name="Nhom11-T5-GIGO-cleaning",
+        app_name="Nhom11-GIGO-cleaning",
     )
     # Ép Parquet timestamp chuẩn microsecond, giữ timestamp không múi giờ của Data Contract.
     spark.conf.set("spark.sql.parquet.outputTimestampType", "TIMESTAMP_MICROS")
@@ -379,7 +478,8 @@ def main() -> int:
         start = time.perf_counter()
         source = read_source(spark, args.input)
         output, before_stats, cached_cleaned = clean_frame(
-            source, args.max_gap_steps, args.iqr_action, args.iqr_accuracy
+            source, args.max_gap_steps, args.iqr_action, args.iqr_accuracy,
+            causal_only=args.causal_only, split_ts=args.split_ts,
         )
         (
             output.repartition("year_month")
@@ -396,14 +496,28 @@ def main() -> int:
             cached_cleaned.unpersist(blocking=True)
         spark.stop()
 
+    interp_desc = (
+        "causal forward-fill (LOCF) up to max_gap_steps on exact 5-minute grid (no future look-ahead)"
+        if args.causal_only
+        else "linear by timestamp, only internal gaps up to max_gap_steps on exact 5-minute grid"
+    )
+    if args.split_ts:
+        interp_desc += f"; anchors do not cross split_ts={args.split_ts}"
+    iqr_desc = (
+        f"per-sensor 1.5*IQR candidates fitted on timestamp < {args.split_ts}; preserved by default because low speeds may be real congestion"
+        if args.split_ts
+        else "per-sensor 1.5*IQR candidates; preserved by default because low speeds may be real congestion"
+    )
     report = {
         "input": display_path(args.input),
         "output": display_path(args.output),
         "method": {
             "zero_nan_and_physical_outliers": "convert to missing; physical range is (0, 80] mph",
-            "interpolation": "linear by timestamp, only internal gaps up to max_gap_steps on exact 5-minute grid",
-            "iqr": "per-sensor 1.5*IQR candidates; preserved by default because low speeds may be real congestion",
+            "interpolation": interp_desc,
+            "iqr": iqr_desc,
             "iqr_action": args.iqr_action,
+            "causal_only": args.causal_only,
+            "split_ts": args.split_ts,
             "unresolved": "rows still missing after interpolation are dropped; the 5-minute grid is not continuous",
         },
         "before_cleaning": before_stats,

@@ -425,7 +425,7 @@ def plot_metric(summary, metric: str, ylabel: str, title: str, path: Path, mem_l
                         ha="right", va="center", fontsize=8, color=INK)
         if mem_limit_mb and metric == "rss_med":
             ax.axhline(mem_limit_mb, color=MUTED, linewidth=1, linestyle="--", zorder=1)
-            ax.annotate(f"giới hạn {mem_limit_mb:.0f} MB", (0, mem_limit_mb), xycoords=("axes fraction", "data"),
+            ax.annotate(f"giới hạn {mem_limit_mb:.0f} MiB", (0, mem_limit_mb), xycoords=("axes fraction", "data"),
                         xytext=(4, 4), textcoords="offset points", ha="left", fontsize=8, color=MUTED)
         ax.set_title(TASK_LABELS[task], fontsize=10, color=INK, loc="left", pad=10)
         ax.set_xlabel("Số dòng (triệu)", fontsize=9, color=INK_2)
@@ -484,7 +484,7 @@ def report(args: argparse.Namespace, run_id: str | None) -> list[str]:
     figures = [fig_dir / f"benchmark_{dataset}_wall_time.png", fig_dir / f"benchmark_{dataset}_peak_ram.png"]
     limit = args.mem_limit_mb
     plot_metric(summary, "wall_med", "Thời gian (s), median", "Thời gian thực thi theo số dòng", figures[0])
-    plot_metric(summary, "rss_med", "Đỉnh RAM (MB), median", "Đỉnh RAM cây tiến trình theo số dòng",
+    plot_metric(summary, "rss_med", "Đỉnh RAM (MiB), median", "Đỉnh RAM cây tiến trình theo số dòng",
                 figures[1], limit)
     sp_path = fig_dir / f"benchmark_{dataset}_speedup.png"
     if plot_speedup(summary, sp_path):

@@ -119,17 +119,33 @@ def plot(agg: pd.DataFrame, args) -> None:
             ax.set_visible(False)
             continue
         hnsw = sub[sub["method"] == "faiss_hnsw"]
-        offsets = [(5, -9), (5, 4), (-17, 4), (-17, -10)]
+        # Tinh chỉnh offset theo từng đường efConstruction và từng mức efSearch để tránh chồng nhãn
+        point_offsets = {
+            (40, 16): (6, -6),
+            (40, 32): (6, -9),
+            (40, 64): (6, -9),
+            (40, 128): (6, -9),
+            (100, 16): (6, 4),
+            (100, 32): (6, 2),
+            (100, 64): (6, 3),
+            (100, 128): (4, 6),
+            (200, 16): (-18, 4),
+            (200, 32): (-19, 3),
+            (200, 64): (-19, 4),
+            (200, 128): (-23, 5),
+        }
+        fallback_offsets = [(6, -9), (6, 4), (-19, 4), (-19, -10)]
         for i, ((m, efc), line) in enumerate(hnsw.groupby(["hnsw_m", "ef_construction"])):
             line = line.sort_values("ef_search")
             err = [line["lat"] - line["lat_min"], line["lat_max"] - line["lat"]]
             ax.errorbar(line["lat"], line["recall"], xerr=err, fmt="-o", ms=5, lw=1.8, capsize=2,
                         color=COLORS[i % len(COLORS)], label=f"HNSW M={m}, efConstruction={efc}")
-            dx, dy = offsets[i % len(offsets)]
             for r in line.itertuples():
+                dx, dy = point_offsets.get((int(efc), int(r.ef_search)), fallback_offsets[i % len(fallback_offsets)])
                 ax.annotate(f"{r.ef_search}", (r.lat, r.recall), textcoords="offset points",
                             xytext=(dx, dy),
-                            fontsize=7, color=COLORS[i % len(COLORS)])
+                            fontsize=7.5, fontweight="bold", color=COLORS[i % len(COLORS)],
+                            bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.75))
         exact = sub[sub["method"] == "exact_knn"]
         if not exact.empty:
             e = exact.iloc[0]

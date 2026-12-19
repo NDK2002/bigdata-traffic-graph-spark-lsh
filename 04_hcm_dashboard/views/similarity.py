@@ -130,11 +130,11 @@ st.title("LSH/ANN Explorer: Exact KNN vs. Spark LSH vs. FAISS HNSW")
 results = data.similarity_results()
 if results.empty:
     st.warning(f"Chưa có `{data.SIMILARITY_CSV.relative_to(data.PROJECT)}`. Chạy "
-               "`03_benchmarks_similarity/benchmark_knn_lsh_faiss.py` của [K6] trước.")
+               "`03_benchmarks_similarity/benchmark_knn_lsh_faiss.py` trước.")
     st.stop()
 
 group_batches = st.toggle(
-    "Gộp các lần chạy cùng stride, k & cấu hình máy (lấy trung vị các lần lặp [K7])",
+    "Gộp các lần chạy cùng stride, k & cấu hình máy (lấy trung vị các lần lặp)",
     value=True,
 )
 c1, c2 = st.columns([3, 2])
@@ -248,7 +248,7 @@ if not skipped.empty:
         "Cấu hình": skipped["config"], "Trạng thái": skipped["status"],
     }), hide_index=True, width="stretch")
     if (skipped["method"] == "spark_lsh_join").any():
-        st.caption("Theo nhật ký [K6]/[K7]: Spark LSH join theo lô bị bỏ qua hoặc lỗi ở quy mô lớn vì tràn bộ nhớ driver.")
+        st.caption("Spark LSH join theo lô bị bỏ qua hoặc lỗi ở quy mô lớn vì tràn bộ nhớ driver.")
 
 st.subheader(f"Bảng chi tiết · {dataset} · {data.fmt_int(n_base)} vector")
 st.dataframe(results_table(subset[(subset["n_base"] == n_base) & subset["method"].isin(methods)], k_label=k_label),

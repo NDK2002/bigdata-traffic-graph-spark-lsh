@@ -1,24 +1,24 @@
-"""[K4] Cấu hình PySpark tinh chỉnh cho lát cắt 1M → 17M dòng và benchmark trước/sau (Nhóm 11).
+"""Cấu hình PySpark tinh chỉnh cho lát cắt 1M → 17M dòng và benchmark trước/sau (Nhóm 11).
 
 Ba hồ sơ cấu hình (profile) được so sánh trên cùng lát cắt, cùng tác vụ:
     spark_default  chỉ master + driver memory, còn lại là mặc định Spark 3.5 (Arrow tắt, 200 shuffle partitions).
-    k1_baseline    cấu hình chuẩn K1_CONF của spark_env_check.py ([K1]): Arrow bật, tắt fallback,
+    k1_baseline    cấu hình chuẩn K1_CONF của spark_env_check.py: Arrow bật, tắt fallback,
                    8 shuffle partitions.
-    tuned          K1_CONF + TUNED_CONF bên dưới, dùng cho benchmark quy mô triệu dòng ([D3], [K6]).
+    tuned          K1_CONF + TUNED_CONF bên dưới, dùng cho benchmark quy mô triệu dòng.
 
 Tác vụ đo (mỗi tác vụ tính từ lúc đọc Parquet tới khi có kết quả cuối):
-    groupby_sensor_hour  bỏ zero sentinel, trung bình speed theo (sensor_id, giờ)  — từ [D1]
-    rolling_mean_60min   trung bình trượt 12 bước theo cảm biến (Window)            — từ [D1]
-    vectorize_windows    vectorizer cửa sổ trượt 60 phút của [K3] với stride 1, đếm số cửa sổ
-    export_windows       vectorizer stride 1 rồi đưa ma trận float32 về driver qua Parquet trung gian
-                         (smoke_test_lsh_faiss.windows_to_numpy), đường dữ liệu của [K6] ở Tuần 7
+    groupby_sensor_hour  bỏ zero sentinel, trung bình speed theo (sensor_id, giờ)
+    rolling_mean_60min   trung bình trượt 12 bước theo cảm biến (Window)
+    vectorize_windows    vector hóa cửa sổ trượt 60 phút với stride 1, đếm số cửa sổ
+    export_windows       vector hóa stride 1 rồi đưa ma trận float32 về driver qua Parquet trung gian
+                         (smoke_test_lsh_faiss.windows_to_numpy)
 
-Lát cắt: N dòng đầu theo thứ tự thời gian của nguồn (mặc định PEMS-BAY từ [K2]), cắt bằng
-smoke_test_pandas_vs_spark.prepare_slice ([D1]) vào data/interim/bench/, dùng chung với [D3].
+Lát cắt: N dòng đầu theo thứ tự thời gian của nguồn (mặc định PEMS-BAY), cắt bằng
+smoke_test_pandas_vs_spark.prepare_slice vào data/interim/bench/.
 Mỗi cặp (profile, lát cắt) chạy trong một tiến trình con riêng (JVM mới, cấu hình khởi động áp dụng được),
 1 lần khởi động + --repeats lần đo; ghi CSV spark_tuning_results.csv và in bảng median.
 
-Chạy (trên lab VM / Linux, cần dữ liệu [K2]):
+Chạy (trên lab VM / Linux, cần dữ liệu Parquet):
     python 02_pyspark_gigo/spark_tuning.py
     python 02_pyspark_gigo/spark_tuning.py --sizes 1000000 all --repeats 3 --profiles k1_baseline tuned
     python 02_pyspark_gigo/spark_tuning.py --print-conf          # in cấu hình tuned cho máy hiện tại
@@ -50,9 +50,16 @@ sys.path[:0] = [str(HERE), str(BENCH)]
 
 from spark_env_check import K1_CONF, build_spark  # noqa: E402
 
+def default_data_dir() -> Path:
+    for candidate in (PROJECT / "data", PROJECT.parent / "data"):
+        if candidate.exists():
+            return candidate
+    return PROJECT / "data"
+
+
 PROFILES = ("spark_default", "k1_baseline", "tuned")
 TASKS = ("groupby_sensor_hour", "rolling_mean_60min", "vectorize_windows", "export_windows")
-DEFAULT_SOURCE = PROJECT / "data/interim/pems_bay_sample.parquet"
+DEFAULT_SOURCE = default_data_dir() / "interim/pems_bay_sample.parquet"
 DEFAULT_SIZES = ("1000000", "5000000", "10000000", "all")
 DEFAULT_OUTPUT = HERE / "spark_tuning_results.csv"
 RESULT_PREFIX = "RESULT_JSON "
@@ -66,7 +73,7 @@ def tuned_conf(cores: int | None = None) -> dict[str, str]:
     """Cấu hình bổ sung lên K1_CONF cho một máy local[*]; lý do từng khóa xem Hướng dẫn tối ưu Spark và lát cắt.md."""
     cores = cores or os.cpu_count() or 1
     return {
-        # 8 partition cố định (K1) lệch tải khi số lõi không chia hết và mỗi partition quá to cho Window 17M dòng.
+        # 8 partition cố định lệch tải khi số lõi không chia hết và mỗi partition quá to cho Window 17M dòng.
         # Quét 4×/8×/16×/~33× số lõi trên 17M dòng (6 lõi): 8× nhanh nhất cho vectorizer/export và ít RAM
         # hơn 200 partition; AQE gộp các partition nhỏ còn lại.
         "spark.sql.shuffle.partitions": str(8 * cores),
@@ -80,7 +87,7 @@ def tuned_conf(cores: int | None = None) -> dict[str, str]:
     }
 
 
-def build_tuned_spark(master: str = "local[*]", driver_memory: str = "4g", app_name: str = "Nhom11-K4-tuned",
+def build_tuned_spark(master: str = "local[*]", driver_memory: str = "4g", app_name: str = "Nhom11-tuned",
                       shuffle_partitions: int | None = None):
     conf = tuned_conf()
     if shuffle_partitions is not None:
@@ -94,15 +101,15 @@ def build_profile(profile: str, master: str, driver_memory: str, shuffle_partiti
     if profile == "spark_default":
         from pyspark.sql import SparkSession
 
-        spark = (SparkSession.builder.master(master).appName("Nhom11-K4-spark_default")
+        spark = (SparkSession.builder.master(master).appName("Nhom11-spark_default")
                  .config("spark.driver.memory", driver_memory)
                  .config("spark.ui.showConsoleProgress", "false").getOrCreate())
         spark.sparkContext.setLogLevel("ERROR")
         return spark
     if profile == "k1_baseline":
-        return build_spark(master, driver_memory, app_name="Nhom11-K4-k1_baseline")
+        return build_spark(master, driver_memory, app_name="Nhom11-k1_baseline")
     if profile == "tuned":
-        return build_tuned_spark(master, driver_memory, "Nhom11-K4-tuned", shuffle_partitions)
+        return build_tuned_spark(master, driver_memory, "Nhom11-tuned", shuffle_partitions)
     raise ValueError(profile)
 
 
@@ -268,7 +275,7 @@ def main_parent(args: argparse.Namespace) -> int:
     env = environment_info()
     sizes = resolve_sizes(args.sizes, args.source)
     dataset = d1.slice_name(args.source).removesuffix("_sample")
-    print(f"[K4] run {run_id} | {dataset} | sizes {sizes} | profiles {args.profiles} | "
+    print(f"[SparkTuning] run {run_id} | {dataset} | sizes {sizes} | profiles {args.profiles} | "
           f"{env['cpu_logical']} CPU, {env['total_ram_gb']} GB RAM, driver {args.driver_memory}", flush=True)
 
     rows, failures = [], []
@@ -312,7 +319,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--repeats", type=int, default=3)
     p.add_argument("--master", default="local[*]")
     p.add_argument("--driver-memory", default=os.environ.get("SPARK_DRIVER_MEMORY", "4g"))
-    p.add_argument("--slice-dir", type=Path, default=PROJECT / "data/interim/bench")
+    p.add_argument("--slice-dir", type=Path, default=default_data_dir() / "interim/bench")
     p.add_argument("--timeout-s", type=float, default=1800)
     p.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     p.add_argument("--tuned-shuffle-partitions", type=int, default=None,

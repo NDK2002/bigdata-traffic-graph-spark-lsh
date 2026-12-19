@@ -81,6 +81,9 @@ class GateATests(unittest.TestCase):
         self.assertEqual(result["raw_windows"], 14)
         self.assertEqual(result["clean_windows"], 0)
         self.assertEqual(result["lost_windows"], 14)
+        self.assertEqual(result["raw_valid_windows"], 0)
+        self.assertEqual(result["raw_outlier_rejected_windows"], 14)
+        self.assertEqual(result["lost_valid_windows"], 0)
 
     def test_dst_inside_and_outside_clean_bounds(self):
         before = pd.date_range("2017-03-12 01:00:00", periods=12, freq="5min")

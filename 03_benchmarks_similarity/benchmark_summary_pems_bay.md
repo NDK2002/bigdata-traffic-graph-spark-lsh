@@ -1,4 +1,4 @@
-# [D3] Kết quả benchmark Pandas vs PySpark (pems_bay)
+# Kết quả benchmark Pandas vs PySpark (pems_bay)
 
 Sinh tự động bởi `03_benchmarks_similarity/benchmark_scaling_pandas_vs_spark.py`, run `2befd6f5` (2026-11-25T10:09:08+00:00).
 

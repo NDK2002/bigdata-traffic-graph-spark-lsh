@@ -48,13 +48,70 @@ class PairedAuditTests(unittest.TestCase):
             audit.paired_arrays([row], 1)
 
     def test_file_uri_preserves_unicode_and_existing_uri(self):
+        from unittest import mock
+
         path = Path("folder with spaces") / "dữ liệu"
-        uri = k3.to_uri(path)
-        self.assertIn("folder with spaces/dữ liệu", uri)
-        self.assertNotIn("%20", uri)
-        self.assertTrue(uri.startswith("file:///"))
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("HADOOP_CONF_DIR", None)
+            uri = k3.to_uri(path)
+            self.assertEqual(Path(uri), path.resolve())
+            self.assertEqual(k3.to_uri(os.path.abspath(path)), uri)
+        with mock.patch.dict(os.environ, {"HADOOP_CONF_DIR": "/etc/hadoop"}, clear=False):
+            uri_hadoop = k3.to_uri(path)
+            self.assertTrue(uri_hadoop.startswith("file:///"))
         self.assertEqual(k3.to_uri("hdfs://host/data"), "hdfs://host/data")
-        self.assertEqual(k3.to_uri(os.path.abspath(path)), uri)
+
+    def test_latency_stats_handles_empty_and_zero(self):
+        self.assertEqual(k3.latency_stats([])["queries_timed"], 0)
+        self.assertEqual(k3.latency_stats([0.0])["qps"], "")
+
+    def test_paired_from_parquet_dir_preserves_order_and_rejects_duplicates(self):
+        import tempfile
+        import pandas as pd
+
+        with tempfile.TemporaryDirectory() as tmp:
+            pdir = Path(tmp)
+            pd.DataFrame({
+                "sensor_id": ["b", "a"],
+                "start_ts": [datetime(2020, 1, 1), datetime(2020, 1, 2)],
+                "end_ts": [datetime(2020, 1, 1, 1), datetime(2020, 1, 2, 1)],
+                "r0": np.array([1.0, 4.0], dtype=np.float32),
+                "r1": np.array([2.0, 5.0], dtype=np.float32),
+                "c0": np.array([1.0, 4.0], dtype=np.float32),
+                "c1": np.array([3.0, 5.0], dtype=np.float32),
+            }).to_parquet(pdir / "part-00000.parquet", index=False)
+
+            keys, raw, clean = audit.paired_from_parquet_dir(pdir, window=2)
+            self.assertEqual([k[0] for k in keys], ["b", "a"])
+            np.testing.assert_array_equal(raw, [[1.0, 2.0], [4.0, 5.0]])
+            np.testing.assert_array_equal(clean, [[1.0, 3.0], [4.0, 5.0]])
+
+            pd.DataFrame({
+                "sensor_id": ["b"],
+                "start_ts": [datetime(2020, 1, 1)],
+                "end_ts": [datetime(2020, 1, 1, 1)],
+                "r0": np.array([1.0], dtype=np.float32),
+                "r1": np.array([2.0], dtype=np.float32),
+                "c0": np.array([1.0], dtype=np.float32),
+                "c1": np.array([3.0], dtype=np.float32),
+            }).to_parquet(pdir / "part-00001.parquet", index=False)
+            with self.assertRaisesRegex(ValueError, "Duplicate"):
+                audit.paired_from_parquet_dir(pdir, window=2)
+
+    def test_split_windows_return_indices_matches_arrays(self):
+        rng = np.random.default_rng(3)
+        x = rng.normal(size=(100, 4)).astype(np.float32)
+        base1, q1, c1 = k3.split_windows(x, n_base=60, n_queries=15, seed=11, calib_queries=0, split_mode="random")
+        base2, q2, c2, base_idx, q_idx, c_idx = k3.split_windows(
+            x, n_base=60, n_queries=15, seed=11, calib_queries=0, split_mode="random", return_indices=True
+        )
+        np.testing.assert_array_equal(base1, base2)
+        np.testing.assert_array_equal(q1, q2)
+        self.assertIsNone(c1)
+        self.assertIsNone(c2)
+        self.assertEqual(len(c_idx), 0)
+        np.testing.assert_array_equal(x[base_idx], base1)
+        np.testing.assert_array_equal(x[q_idx], q1)
 
 
 if __name__ == "__main__":

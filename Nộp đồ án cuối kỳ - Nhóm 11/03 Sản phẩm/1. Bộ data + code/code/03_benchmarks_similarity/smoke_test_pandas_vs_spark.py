@@ -158,12 +158,14 @@ def prepare_slice(source: Path, rows: int, slice_dir: Path) -> Path:
 # --------------------------------------------------------------------------- #
 # Tác vụ Pandas
 # --------------------------------------------------------------------------- #
-def pandas_task(task: str, path: Path, rolling_mode: str = "time") -> tuple[int, float]:
+def pandas_task(task: str, path: Path, rolling_mode: str = "time", column_pruning: bool = True) -> tuple[int, float]:
     import pandas as pd
 
-    df = pd.read_parquet(path, engine="pyarrow")
     if task == "read_scan":
+        cols = ["speed"] if column_pruning else None
+        df = pd.read_parquet(path, columns=cols, engine="pyarrow")
         return len(df), float(df["speed"].sum())
+    df = pd.read_parquet(path, engine="pyarrow")
     if task == "groupby_sensor_hour":
         valid = df[df["speed"] > 0]
         out = valid.groupby([valid["sensor_id"], valid["timestamp"].dt.hour])["speed"].mean()
@@ -255,10 +257,11 @@ def worker(args: argparse.Namespace) -> int:
         emit({"task": "spark_startup", "repeat": 1, "result_rows": 0, "checksum": 0.0, **m.as_dict()})
 
     rolling_mode = getattr(args, "rolling_mode", "time")
+    column_pruning = not getattr(args, "pandas_full_read", False)
     run = (
         (lambda t: spark_task(spark, t, path, rolling_mode=rolling_mode))
         if spark is not None
-        else (lambda t: pandas_task(t, path, rolling_mode=rolling_mode))
+        else (lambda t: pandas_task(t, path, rolling_mode=rolling_mode, column_pruning=column_pruning))
     )
     try:
         for task in args.tasks:
@@ -280,6 +283,8 @@ def run_worker(args: argparse.Namespace, engine: str, slice_path: Path) -> list[
            "--tasks", *args.tasks, "--repeats", str(args.repeats),
            "--master", args.master, "--driver-memory", args.driver_memory,
            "--spark-profile", args.spark_profile, "--rolling-mode", args.rolling_mode]
+    if getattr(args, "pandas_full_read", False):
+        cmd.append("--pandas-full-read")
     if args.shuffle_partitions is not None:
         cmd += ["--shuffle-partitions", str(args.shuffle_partitions)]
     proc = subprocess.run(cmd, capture_output=True, text=True)
@@ -349,6 +354,8 @@ def main() -> int:
                         help="Hồ sơ cấu hình Spark: k1_baseline hoặc tuned (AQE + Kryo + 8×cores)")
     parser.add_argument("--rolling-mode", choices=ROLLING_MODES, default="time",
                         help="Cửa sổ rolling 60 phút: time (range 3300s thực, không vượt DST/gap) hoặc steps (12 dòng)")
+    parser.add_argument("--pandas-full-read", action="store_true",
+                        help="Đọc toàn bộ cột trong tác vụ read_scan của Pandas (mặc định dùng column pruning ['speed'] công bằng với Spark)")
     parser.add_argument("--shuffle-partitions", type=int, default=None)
     parser.add_argument("--worker-engine", choices=ENGINES, help=argparse.SUPPRESS)
     parser.add_argument("--worker-slice", help=argparse.SUPPRESS)

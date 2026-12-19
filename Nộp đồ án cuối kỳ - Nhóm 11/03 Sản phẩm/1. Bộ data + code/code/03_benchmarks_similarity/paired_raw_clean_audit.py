@@ -5,12 +5,16 @@ import argparse
 import csv
 import json
 import os
+import shutil
+import tempfile
 import time
 from pathlib import Path
 
 import numpy as np
 
 import smoke_test_lsh_faiss as k3
+
+MAX_PAIRED_WINDOWS = 500_000
 
 
 def paired_arrays(rows, window: int):
@@ -27,6 +31,72 @@ def paired_arrays(rows, window: int):
         raw.append(row["raw_values"])
         clean.append(row["clean_values"])
     return keys, np.asarray(raw, dtype=np.float32), np.asarray(clean, dtype=np.float32)
+
+
+def paired_from_parquet_dir(parquet_dir: str | Path, window: int) -> tuple[list[tuple], np.ndarray, np.ndarray]:
+    """Đọc các tệp Parquet trung gian đã phẳng hóa (sensor_id, start_ts, end_ts, r0.., c0..) thành mảng numpy."""
+    import pyarrow.parquet as pq
+
+    files = sorted(Path(parquet_dir).glob("part-*.parquet"))
+    n = sum(pq.ParquetFile(f).metadata.num_rows for f in files)
+    if n == 0:
+        return [], np.empty((0, window), dtype=np.float32), np.empty((0, window), dtype=np.float32)
+    raw_cols = [f"r{j}" for j in range(window)]
+    clean_cols = [f"c{j}" for j in range(window)]
+    expected_cols = {"sensor_id", "start_ts", "end_ts", *raw_cols, *clean_cols}
+
+    raw_x = np.empty((n, window), dtype=np.float32)
+    clean_x = np.empty((n, window), dtype=np.float32)
+    keys: list[tuple] = []
+    seen: set[tuple] = set()
+    pos = 0
+    for f in files:
+        table = pq.read_table(f)
+        missing = expected_cols.difference(table.column_names)
+        if missing:
+            raise ValueError(f"Missing expected columns in {f.name}: {sorted(missing)}")
+        rows_f = table.num_rows
+        sensors = table.column("sensor_id").to_pylist()
+        starts = table.column("start_ts").to_pylist()
+        ends = table.column("end_ts").to_pylist()
+        for key in zip(sensors, starts, ends):
+            if key in seen:
+                raise ValueError(f"Duplicate window key: {key}")
+            seen.add(key)
+            keys.append(key)
+        for j, col in enumerate(raw_cols):
+            raw_x[pos:pos + rows_f, j] = table.column(col).to_numpy()
+        for j, col in enumerate(clean_cols):
+            clean_x[pos:pos + rows_f, j] = table.column(col).to_numpy()
+        pos += rows_f
+    return keys, raw_x, clean_x
+
+
+def load_paired_windows(ordered_df, window: int, scratch: str | Path | None = None) -> tuple[list[tuple], np.ndarray, np.ndarray]:
+    """Ghi DataFrame cửa sổ ghép cặp ra Parquet trung gian phẳng rồi đọc bằng pyarrow để tránh collect() lên heap driver."""
+    from pyspark.sql import functions as F
+
+    tmp_root = Path(scratch) if scratch else k3.default_scratch_dir()
+    tmp_root.mkdir(parents=True, exist_ok=True)
+    out = Path(tempfile.mkdtemp(prefix="paired_windows_", dir=tmp_root))
+    try:
+        cols = [
+            F.col("sensor_id"),
+            F.col("start_ts"),
+            F.col("end_ts"),
+            *[F.col("raw_values")[j].cast("float").alias(f"r{j}") for j in range(window)],
+            *[F.col("clean_values")[j].cast("float").alias(f"c{j}") for j in range(window)],
+        ]
+        # Kiểm tra độ dài mảng phía executor trước khi phẳng hóa và ghi Parquet trung gian.
+        bad_len = ordered_df.where(
+            (F.size("raw_values") != window) | (F.size("clean_values") != window)
+        ).limit(1).count()
+        if bad_len:
+            raise ValueError(f"Invalid vector length: expected {window}")
+        ordered_df.select(*cols).write.mode("overwrite").parquet(k3.to_uri(out))
+        return paired_from_parquet_dir(out, window)
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
 
 
 def main() -> int:
@@ -51,6 +121,9 @@ def main() -> int:
         parser.error("n-base must be >= 10; n-queries, window and stride must be positive")
     if not 0 <= args.lsh_queries <= args.n_queries or args.shuffle_partitions < 1:
         parser.error("lsh-queries must be between 0 and n-queries; shuffle-partitions must be positive")
+    needed = args.n_base + args.n_queries
+    if needed > MAX_PAIRED_WINDOWS:
+        parser.error(f"n-base + n-queries ({needed:,}) exceeds safety limit {MAX_PAIRED_WINDOWS:,}")
     for source in (args.raw, args.clean):
         if not Path(source).exists():
             parser.error(f"Source does not exist: {source}")
@@ -83,9 +156,8 @@ def main() -> int:
         ordered = shared.orderBy(
             F.xxhash64("sensor_id", "start_ts", "end_ts", F.lit(args.seed)),
             "sensor_id", "start_ts", "end_ts",
-        ).limit(args.n_base + args.n_queries)
-        keys, raw_x, clean_x = paired_arrays(ordered.collect(), args.window)
-        needed = args.n_base + args.n_queries
+        ).limit(needed)
+        keys, raw_x, clean_x = load_paired_windows(ordered, args.window)
         if len(keys) != needed:
             raise ValueError(f"Need {needed} shared windows; found {len(keys)}")
         print(f"Selected {len(keys)} shared window keys in {time.perf_counter() - started:.1f}s", flush=True)
@@ -100,8 +172,11 @@ def main() -> int:
         raise RuntimeError("At least one similarity search method did not complete successfully")
     if any(row["recall_at_k"] != 1.0 for row in raw_results + clean_results if row["method"] == "exact_knn"):
         raise RuntimeError("Exact KNN recall differs from 1.0")
-    order = np.random.default_rng(args.seed).permutation(len(keys))
-    query_indices = set(order[:args.n_queries].tolist())
+    _, _, _, _, query_idx, _ = k3.split_windows(
+        raw_x, args.n_base, args.n_queries, args.seed,
+        calib_queries=args.calib_queries, split_mode=args.split_mode, return_indices=True,
+    )
+    query_indices = set(query_idx.tolist())
     output.mkdir(parents=True, exist_ok=False)
     with (output / "selected_windows.csv").open("x", encoding="utf-8-sig", newline="") as stream:
         writer = csv.writer(stream)
@@ -125,8 +200,8 @@ def main() -> int:
         "window": args.window, "stride": args.stride, "seed": args.seed, "master": args.master,
         "raw_keep_zero": args.raw_keep_zero,
         "driver_memory": args.driver_memory, "shuffle_partitions": args.shuffle_partitions,
-        "selection": "inner join by sensor_id/start_ts/end_ts; order by xxhash64(key, seed), then key",
-        "split": "numpy default_rng(seed).permutation; first n_queries are queries; remainder are base",
+        "selection": "inner join by sensor_id/start_ts/end_ts; order by xxhash64(key, seed), then key; staged via Parquet",
+        "split": "k3.split_windows(split_mode=random, seed=seed, return_indices=True)",
         "changed_selected_windows": int(changed.sum()),
         "changed_selected_values": int(np.count_nonzero(raw_x != clean_x)),
         "join_tested": False, "elapsed_seconds": round(time.perf_counter() - started, 2),
