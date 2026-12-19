@@ -3,7 +3,7 @@
 
 > **Bàn giao Cổng A của Trung — 11/12/2026 (đã tích hợp vào Word/Slide):** Đã kiểm chứng độc lập trên toàn bộ hai nguồn `[T1]` (và tái lập khớp 100% từ nguồn `[K2]`) cùng hai Parquet sạch: số hàng, nội suy, gap/DST và số cửa sổ khớp tuyệt đối; quy tắc 12 mốc trong 55 phút không nối qua gap. [Báo cáo](../02_pyspark_gigo/Xac_nhan_Cong_A_2026-12-11.md), [JSON và SHA-256](../02_pyspark_gigo/evidence_gate_a/summary.json). Phép ghép cặp 10K ngày 06/12 giữ nguồn cục bộ và không được chạy lại trong lượt này.
 
-> **Trạng thái bản thảo:** Đã hợp nhất Cổng B qua PR #15 và Cổng A qua PR #16. Đợt kiểm thử ngày `13/12` ghi nhận `28/28` unit test và AppTest đủ 4 trang. Ngày `14/12`, Duy ghi nhận kiểm tra trực quan 24 mục và bàn giao 8 ảnh; mục L5 là `PASS*` do hai ô Exact KNN khác mẫu tổng hợp. Xem [biên bản nghiệm thu](../04_hcm_dashboard/nghiem_thu_dashboard.md) và [checklist truy vết](./Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md). Bản cuối vẫn cần review chéo và xác nhận của nhóm.
+> **Trạng thái bản thảo:** Đã hợp nhất Cổng B qua PR #15 và Cổng A qua PR #16. Đợt kiểm thử ngày `13/12` ghi nhận `28/28` unit test (mốc lưu trữ; ngày `19/12`: `69/69` ở `01`–`04`, `81/81` khi thêm `05`, 0 skip) và AppTest đủ 4 trang. Ngày `14/12`, Duy ghi nhận kiểm tra trực quan 24 mục và bàn giao 8 ảnh; mục L5 là `PASS*` do hai ô Exact KNN khác mẫu tổng hợp. Xem [biên bản nghiệm thu](../04_hcm_dashboard/nghiem_thu_dashboard.md) và [checklist truy vết](./Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md). Bản cuối vẫn cần review chéo và xác nhận của nhóm.
 > **Cập nhật Tuần 7–8:** Pipeline và Parquet GIGO đã merge qua PR #12; kết quả K7 `stride=1` trên dữ liệu thô đã merge qua PR #11; đối chứng `raw/clean` quy mô lớn `[K7]` (75 dòng `status=ok`, 6 `run_id` ngày `09/12`) đã merge qua **PR #15** (§3.4.2(d)) kèm kiểm toán số cửa sổ (`+150.886` METR-LA, `+5.006` PEMS-BAY); Trung đã xác nhận Cổng A về dữ liệu và cửa sổ K7 ngày 11/12.
 
 ---
@@ -64,7 +64,7 @@ Báo cáo GIGO không ghi nhận speed null/NaN, không dương hoặc trên `80
 * **`METR-LA` sạch (`6.543.256` dòng, `207` cảm biến):** `0` timestamp trùng, `0` bước lệch khỏi lưới 5 phút, nhưng phát sinh **`11.016` khoảng gián đoạn** với **`549.235` mốc thiếu nội bộ** (100% là hàng `0.0` không khôi phục được bị loại, cộng `1.813` hàng `0.0` bị loại ở đầu/cuối ngoài khoảng clean = `551.048`).
 * **`PEMS-BAY` sạch (`16.937.179` dòng, `325` cảm biến):** `0` timestamp trùng, `0` bước lệch lưới, có **`393` khoảng gián đoạn** với **`4.421` mốc thiếu nội bộ**, gồm **`3.900` mốc thiếu sẵn trong raw** (`12` mốc × `325` cảm biến chuyển giờ DST ngày `12/03/2017`) và **`521` hàng `> 80 mph`** bị loại; tổng `868` điểm nội suy gồm `521` zero và `347` ngoại lai.
 
-Do đó, bộ tạo cửa sổ trượt phải kiểm tra điều kiện khoảng thời gian `end_ts - start_ts = 55 phút` (`11 × 5 phút`), không được nối bắc qua khoảng thiếu. Kết quả kiểm chứng độc lập trên toàn bộ 532 cảm biến (Cổng A — PR #16, `verify_gate_a.py`) và đối chứng quy mô lớn trên tập sạch (Cổng B — PR #15) đã hoàn tất và trình bày chi tiết tại §3.4.2(d).
+Do đó, bộ tạo cửa sổ trượt phải kiểm tra điều kiện khoảng thời gian `end_ts - start_ts = 55 phút` (`11 × 5 phút`), không được nối bắc qua khoảng thiếu. Kết quả kiểm chứng độc lập trên toàn bộ 532 cảm biến (Cổng A, PR #16, `verify_gate_a.py`) và đối chứng quy mô lớn trên tập sạch (Cổng B, PR #15) đã hoàn tất và trình bày chi tiết tại §3.4.2(d).
 
 ---
 
@@ -74,23 +74,23 @@ Kịch bản sử dụng [benchmark_scaling_pandas_vs_spark.py](../03_benchmarks
 
 | Số dòng | Tác vụ | Pandas (s) | PySpark (s) | Speedup | Pandas RAM (MB) | PySpark RAM (MB) |
 | ---: | :--- | ---: | ---: | ---: | ---: | ---: |
-| `1.000.000` | Đọc + quét | `0,015` | `0,127` | `0,12×` | `228` | `527` |
+| `1.000.000` | Đọc + quét | `0,016` | `0,127` | `0,12×` | `228` | `527` |
 | `1.000.000` | GroupBy cảm biến × giờ | `0,049` | `0,192` | `0,26×` | `292` | `655` |
 | `1.000.000` | Rolling mean 60 phút | `0,206` | `0,374` | `0,55×` | `386` | `827` |
 | `5.000.000` | Đọc + quét | `0,065` | `0,123` | `0,53×` | `576` | `527` |
 | `5.000.000` | GroupBy cảm biến × giờ | `0,210` | `0,269` | `0,78×` | `773` | `893` |
 | `5.000.000` | Rolling mean 60 phút | `1,134` | `1,450` | `0,78×` | `1.123` | `1.161` |
-| `10.000.000` | Đọc + quét | `0,124` | `0,126` | `0,99×` | `839` | `549` |
+| `10.000.000` | Đọc + quét | `0,125` | `0,126` | `0,99×` | `839` | `549` |
 | `10.000.000` | GroupBy cảm biến × giờ | `0,417` | `0,298` | **`1,40×`** | `1.371` | `993` |
 | `10.000.000` | Rolling mean 60 phút | `2,506` | `2,435` | **`1,03×`** | `2.154` | `1.638` |
 | `16.937.700` | Đọc + quét | `0,199` | `0,155` | **`1,29×`** | `1.343` | **`566`** |
 | `16.937.700` | GroupBy cảm biến × giờ | `0,837` | `0,498` | **`1,68×`** | `2.450` | **`1.153`** |
-| `16.937.700` | Rolling mean 60 phút | **`mem_limit`** | **`4,179`** | **—** | **`> 3.217`** | **`2.185`** |
+| `16.937.700` | Rolling mean 60 phút | **`mem_limit`** | **`4,180`** | **—** | **`≥ 3.216,8`** | **`2.185`** |
 
 **Ba pha quy luật & Phân tích kỹ thuật (`[D5]` — chi tiết tại [draft_c3_benchmark_analysis.md](./draft_c3_benchmark_analysis.md)):**
-1. **Pha 1 (`1M–5M` dòng):** Pandas nhanh hơn `1,8×–8,5×` ở mốc `1M` vì Spark chịu chi phí cố định DAG/JVM (`~527 MB` nền, `~120 ms`).
+1. **Pha 1 (`1M–5M` dòng):** Pandas nhanh hơn `1,8×–8,2×` ở mốc `1M` vì Spark chịu chi phí cố định DAG/JVM (`~527 MB` nền, `~120 ms`).
 2. **Pha 2 (`10M` dòng — Điểm đảo chiều quy mô):** PySpark vượt lên ở cả `GroupBy` (`1,40×`) và `Rolling` (`1,03×`) cùng đỉnh RAM thấp hơn rõ rệt.
-3. **Pha 3 (`16,94M` dòng — Điểm gãy bộ nhớ Pandas):** Ở *Rolling mean 60 phút*, RAM Pandas tăng đều `~200 MiB/1M dòng` (`386 → 1.123 → 2.154`) và chạm ngưỡng **`mem_limit` (`> 3.217 MiB`)** (khớp lần chạy `53585bbd` bị hệ điều hành kill ở `~3,1 GiB`), trong khi PySpark hoàn tất trong **`4,179 giây / 2.185 MiB`**. Lưu ý rằng điểm gãy bộ nhớ tuyệt đối phụ thuộc dung lượng RAM vật lý máy đơn và phần cứng (trên máy nhiều RAM hơn, điểm gãy sẽ dịch lên mốc lớn hơn, nhưng xu hướng tăng RAM tuyến tính của Pandas vẫn không đổi). Ở tác vụ *Đọc + quét*, Parquet cắt tỉa cột giúp Spark chỉ đọc cột `speed` (`566 MiB`, `2,37×` ít hơn Pandas do script Pandas lượt `2befd6f5` đọc cả 3 cột; bản `smoke_test_pandas_vs_spark.py` đã bổ sung tùy chọn đọc riêng `columns=['speed']`).
+3. **Pha 3 (`16,94M` dòng — Điểm gãy bộ nhớ Pandas):** Ở *Rolling mean 60 phút*, RAM Pandas tăng đều `~200 MiB/1M dòng` (`386 → 1.123 → 2.154`) và chạm ngưỡng **`mem_limit` (`3.200 MiB`, đỉnh ghi nhận `3.216,8 MiB`)** (khớp lần chạy `53585bbd` bị hệ điều hành kill ở `~3,1 GiB`), trong khi PySpark hoàn tất trong **`4,180 giây / 2.185 MiB`**. Điểm gãy bộ nhớ tuyệt đối phụ thuộc dung lượng RAM vật lý của máy đơn: trên máy nhiều RAM hơn, điểm gãy dịch lên mốc lớn hơn nhưng RAM của Pandas vẫn tăng tuyến tính. Ở tác vụ *Đọc + quét*, Parquet cắt tỉa cột giúp Spark chỉ đọc cột `speed` (`566 MiB`, `2,37×` ít hơn Pandas do script Pandas lượt `2befd6f5` đọc cả 3 cột; bản `smoke_test_pandas_vs_spark.py` đã bổ sung tùy chọn đọc riêng `columns=['speed']`).
 4. **Kiểm chứng tính đúng, độ dao động & tinh chỉnh Spark:** Checksum hai engine khớp tới chữ số thứ `13` (sai lệch tương đối `≤ 1,3×10⁻¹³`). Độ dao động giữa 5 lần lặp ở tác vụ nhỏ (`< 0,5 s`) đạt tới `57%` với PySpark nhưng giảm còn `~15%` (PySpark) và `~5%` (Pandas) từ `10M` dòng; theo `[K4]`, cấu hình `tuned` chỉ làm `GroupBy`/`Rolling` đổi `0,92–1,18×` nên kết luận quy mô không đổi.
 
 ---

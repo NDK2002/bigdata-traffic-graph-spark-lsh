@@ -24,14 +24,14 @@ $$\text{map}: (k_1, v_1) \rightarrow \text{list}(k_2, v_2), \qquad \text{reduce}
 
 Giữa hai pha là bước **Shuffle & Sort**: mọi cặp trung gian có cùng khóa $k_2$ được băm về cùng một tác vụ *reduce*. Hệ thống lưu trữ đi kèm, **HDFS**, chia tệp thành các khối cố định (mặc định $128\ \text{MB}$), nhân bản mỗi khối $3$ lần trên các *DataNode* và để *NameNode* quản lý siêu dữ liệu; bộ lập lịch ưu tiên chạy tác vụ *map* ngay trên nút đang giữ khối dữ liệu (*data locality*).
 
-Hạn chế cốt lõi của MapReduce đối với bài toán của đề tài là **mọi kết quả trung gian giữa hai job đều được ghi xuống đĩa phân tán**. Một pipeline gồm nhiều bước nối tiếp — đọc dữ liệu thô, xoay trục (*unpivot*) ma trận thời gian × cảm biến, làm sạch GIGO, tính cửa sổ trượt, băm LSH — sẽ trở thành một chuỗi job, mỗi job trả giá một lần ghi và một lần đọc lại toàn bộ dữ liệu. Với các thuật toán lặp hoặc truy vấn tương tác, chi phí I/O này áp đảo chi phí tính toán.
+Hạn chế cốt lõi của MapReduce đối với bài toán của đề tài là **mọi kết quả trung gian giữa hai job đều được ghi xuống đĩa phân tán**. Một pipeline gồm nhiều bước nối tiếp — đọc dữ liệu thô, xoay trục (*unpivot*) ma trận thời gian × cảm biến, làm sạch GIGO, tính cửa sổ trượt, băm LSH, sẽ trở thành một chuỗi job, mỗi job trả giá một lần ghi và một lần đọc lại toàn bộ dữ liệu. Với các thuật toán lặp hoặc truy vấn tương tác, chi phí I/O này áp đảo chi phí tính toán.
 
-**Apache Spark** (Zaharia et al. [2], [7]) giải quyết hạn chế trên bằng trừu tượng **RDD** (*Resilient Distributed Dataset*): một tập hợp bất biến, được phân hoạch thành các *partition* trên nhiều nút, và có thể được giữ lại trong bộ nhớ để tái sử dụng giữa các phép tính. Một RDD không lưu bản sao dữ liệu để chịu lỗi; thay vào đó nó ghi nhớ **dòng dõi** (*lineage*) — chuỗi phép biến đổi đã tạo ra nó. Khi một partition bị mất, Spark chỉ tính lại đúng partition đó từ dòng dõi.
+**Apache Spark** (Zaharia et al. [2], [7]) giải quyết hạn chế trên bằng trừu tượng **RDD** (*Resilient Distributed Dataset*): một tập hợp bất biến, được phân hoạch thành các *partition* trên nhiều nút, và có thể được giữ lại trong bộ nhớ để tái sử dụng giữa các phép tính. Một RDD không lưu bản sao dữ liệu để chịu lỗi; thay vào đó nó ghi nhớ **dòng dõi** (*lineage*), tức chuỗi phép biến đổi đã tạo ra nó. Khi một partition bị mất, Spark chỉ tính lại đúng partition đó từ dòng dõi.
 
 ### 2.1.2. Đồ thị thực thi DAG, phụ thuộc hẹp/rộng và ranh giới Stage
 
 Các phép toán Spark chia thành hai nhóm:
-* **Biến đổi** (*transformations*: `select`, `where`, `groupBy`, `join`, …) chỉ được ghi nhận, không thực thi ngay — cơ chế **đánh giá lười** (*lazy evaluation*).
+* **Biến đổi** (*transformations*: `select`, `where`, `groupBy`, `join`, …) chỉ được ghi nhận, không thực thi ngay, theo cơ chế **đánh giá lười** (*lazy evaluation*).
 * **Hành động** (*actions*: `count`, `collect`, `write`, …) kích hoạt việc thực thi toàn bộ chuỗi biến đổi phía trước.
 
 Khi một hành động được gọi, *DAGScheduler* dựng **đồ thị có hướng không chu trình** (*Directed Acyclic Graph – DAG*) của các RDD và phân loại từng cạnh phụ thuộc:
@@ -44,7 +44,7 @@ $$T_{\text{stage}} \approx \max_{1 \le p \le P} \left( T_{\text{read}}^{(p)} + T
 
 Biểu thức này giải thích hai hiện tượng quan sát được trong thực nghiệm của đề tài: (i) với dữ liệu nhỏ, chi phí khởi động JVM và lập lịch tác vụ chiếm phần lớn thời gian nên Spark chậm hơn Pandas; (ii) khi dữ liệu bị **lệch** (*data skew*) — một partition lớn hơn hẳn các partition khác — thời gian Stage tăng theo partition lớn nhất chứ không theo trung bình.
 
-**Áp dụng trong đề tài — vectorizer cửa sổ trượt.** Phép tính cửa sổ trượt của `[K3]` dùng hàm cửa sổ Spark SQL:
+**Áp dụng trong đề tài: vectorizer cửa sổ trượt.** Phép tính cửa sổ trượt của `[K3]` dùng hàm cửa sổ Spark SQL:
 
 ```python
 w = Window.partitionBy("sensor_id").orderBy("timestamp").rowsBetween(-11, 0)
@@ -55,10 +55,10 @@ F.collect_list("speed").over(w)
 
 ### 2.1.3. Spark SQL, DataFrame và bộ tối ưu hóa Catalyst
 
-Từ Spark 2.x, giao diện chính là **DataFrame** — tập dữ liệu phân tán có lược đồ (*schema*) — được tối ưu bởi **Catalyst** (Armbrust et al. [8]). Catalyst biểu diễn truy vấn dưới dạng cây và áp dụng các quy tắc biến đổi cây qua bốn pha:
+Từ Spark 2.x, giao diện chính là **DataFrame** — tập dữ liệu phân tán có lược đồ (*schema*), được tối ưu bởi **Catalyst** (Armbrust et al. [8]). Catalyst biểu diễn truy vấn dưới dạng cây và áp dụng các quy tắc biến đổi cây qua bốn pha:
 1. **Phân tích** (*Analysis*): phân giải tên cột, kiểu dữ liệu dựa trên *catalog*, tạo kế hoạch logic đã phân giải.
 2. **Tối ưu kế hoạch logic** (*Logical Optimization*): các quy tắc dựa trên luật như **đẩy vị từ xuống** (*predicate pushdown*), **cắt tỉa cột** (*column pruning*), gộp hằng số (*constant folding*), rút gọn biểu thức boolean.
-3. **Lập kế hoạch vật lý** (*Physical Planning*): sinh nhiều kế hoạch vật lý và chọn theo mô hình chi phí — ví dụ chọn *Broadcast Hash Join* khi một bảng nhỏ hơn ngưỡng `spark.sql.autoBroadcastJoinThreshold`, ngược lại dùng *Sort-Merge Join*.
+3. **Lập kế hoạch vật lý** (*Physical Planning*): sinh nhiều kế hoạch vật lý và chọn theo mô hình chi phí, ví dụ chọn *Broadcast Hash Join* khi một bảng nhỏ hơn ngưỡng `spark.sql.autoBroadcastJoinThreshold`, ngược lại dùng *Sort-Merge Join*.
 4. **Sinh mã** (*Code Generation*): biên dịch kế hoạch vật lý thành bytecode JVM.
 
 Trong pipeline của đề tài, truy vấn đọc một tháng dữ liệu `spark.read.parquet(".../metr_la_sample.parquet").where("year_month = '2012-05'").select("sensor_id", "speed")` được Catalyst chuyển thành kế hoạch vật lý có `PartitionFilters: [year_month = 2012-05]` (chỉ mở thư mục của tháng 5) và `ReadSchema` chỉ gồm hai cột `sensor_id`, `speed` (bỏ qua các cột còn lại ngay ở tầng đọc tệp). Ngoài ra, từ Spark 3.x, cơ chế **Adaptive Query Execution (AQE)** tự động thu thập thống kê kích thước thực tế sau mỗi shuffle để gộp các partition nhỏ (`coalescePartitions`) dựa trên ngưỡng `advisoryPartitionSizeInBytes` (`16m` trong cấu hình tinh chỉnh `[K4]`).
@@ -77,7 +77,7 @@ Trong pipeline của đề tài, truy vấn đọc một tháng dữ liệu `spa
 
 **Parquet** là định dạng lưu trữ cột lai (*hybrid columnar*) kế thừa mô hình mã hóa dữ liệu lồng nhau của Dremel [10]. Một tệp Parquet được tổ chức theo cấu trúc: *Row Group* (thường 128 MB) $\to$ *Column Chunk* theo từng cột $\to$ *Page* dữ liệu + *Footer* lưu lược đồ và thống kê `min/max/null_count`.
 
-Năm đặc tính then chốt giúp Parquet tối ưu bài toán chuỗi thời gian giao thông:
+Parquet có năm đặc tính phù hợp với bài toán chuỗi thời gian giao thông:
 1. **Cắt tỉa cột (*Column Pruning*):** truy vấn chỉ cần $p$ trong $C$ cột thì chỉ đọc các *column chunk* tương ứng, giảm I/O theo tỷ lệ $\approx p/C$ so với định dạng dòng (CSV).
 2. **Bỏ qua nhóm dòng (*Row-group Skipping*):** vị từ `speed > 60` được đối chiếu với cặp $(\min, \max)$ ở footer để bỏ qua cả khối dữ liệu không thỏa mãn mà không giải nén.
 3. **Phân vùng thư mục kiểu Hive (*Partition Pruning*):** lưu theo thư mục `year_month=YYYY-MM/` cho phép loại bỏ các tháng không nằm trong truy vấn ngay từ bước lập kế hoạch.
@@ -94,7 +94,7 @@ Năm đặc tính then chốt giúp Parquet tối ưu bài toán chuỗi thời 
 
 Theo nguyên lý **GIGO (*Garbage In, Garbage Out*)**, mọi phân tích thống kê, thước đo khoảng cách hay thuật toán tìm kiếm láng giềng sẽ cho kết quả sai lệch nghiêm trọng nếu dữ liệu đầu vào còn chứa sai số hệ thống. Trong mạng lưới cảm biến giao thông vòng từ (*loop detectors*), dữ liệu thô $s_i(t)$ thường gặp ba loại khuyết tật điển hình:
 
-1. **Giá trị `0.0` giả mạo (*Zero Sentinel*):** Khi trạm thu phát mất điện, đứt đường truyền hoặc bảo trì đồng bộ, phần cứng ghi giá trị mặc định `0.0` thay vì `NaN`. Kiểm toán của nhóm tại [gigo_audit_report.md](../01_data_ingestion/gigo_audit_report.md) chỉ ra trên `METR-LA` ($7.094.304$ ô) có tới **$575.302$ ô mang giá trị `0.0` (chiếm $8{,}1094\%$)** — trong đó có những thời điểm toàn bộ $207$ cảm biến cùng báo `0.0` và các cảm biến lỗi cục bộ như mã `718076` lên tới $20{,}10\%$ giá trị `0.0`. Trong khi đó, `PEMS-BAY` ($16.937.700$ ô) sạch hơn nhiều với chỉ **$521$ ô `0.0` ($0{,}0031\%$)**.
+1. **Giá trị `0.0` giả mạo (*Zero Sentinel*):** Khi trạm thu phát mất điện, đứt đường truyền hoặc bảo trì đồng bộ, phần cứng ghi giá trị mặc định `0.0` thay vì `NaN`. Kiểm toán của nhóm tại [gigo_audit_report.md](../01_data_ingestion/gigo_audit_report.md) chỉ ra trên `METR-LA` ($7.094.304$ ô) có tới **$575.302$ ô mang giá trị `0.0` (chiếm $8{,}1094\%$)**, trong đó có những thời điểm toàn bộ $207$ cảm biến cùng báo `0.0` và các cảm biến lỗi cục bộ như mã `718076` lên tới $20{,}10\%$ giá trị `0.0`. Trong khi đó, `PEMS-BAY` ($16.937.700$ ô) sạch hơn nhiều với chỉ **$521$ ô `0.0` ($0{,}0031\%$)**.
 2. **Giá trị khuyết thực (`NaN` / `±Inf`) và lỗi lưới thời gian:** Dù số lượng `NaN` trong các tệp CSV nguồn bằng `0`, việc dịch giờ mùa hè (DST) trên `PEMS-BAY` tạo ra các khoảng hở trên lưới thời gian $\Delta = 5\text{ phút}$ cần được phát hiện rõ khi trích xuất cửa sổ trượt.
 3. **Ngoại lai vật lý (*Physical Outliers*) và ngoại lai phân bố:** Giá trị âm ($s < 0$) hoặc vượt ngưỡng vật lý tối đa của đường cao tốc ($s > 80\text{ mph}$). Trên `PEMS-BAY`, kiểm toán phát hiện **$868$ quan sát vượt ngưỡng vật lý ($0{,}0051\%$)**, trong khi `METR-LA` có $0$ ngoại lai vật lý.
 
@@ -114,14 +114,14 @@ $$\hat{s}_i(t) = s_i(t_a) + \frac{t - t_a}{t_b - t_a}\big(s_i(t_b) - s_i(t_a)\bi
 
 Để tách biệt **nhiễu cảm biến** khỏi **hiện tượng ùn tắc thật**, quy trình GIGO phân biệt hai tầng kiểm tra:
 
-* **Tầng 1 — Ngưỡng vật lý tuyệt đối:** Mọi quan sát vi phạm $0 < s_i(t) \le s_{\max}$ (với $s_{\max} = 80\text{ mph} \approx 128{,}7\text{ km/h}$ trên cao tốc Mỹ) chắc chắn là lỗi đo lường hoặc sentinel và phải bị loại khỏi phân bố tham chiếu trước khi tính thống kê.
-* **Tầng 2 — Hàng rào IQR (*Interquartile Range*):** Trên tập vận tốc hữu hạn hợp lệ $(0, 80]\text{ mph}$, tính tứ phân vị thứ nhất $Q_1$, thứ ba $Q_3$ và độ trải giữa $\text{IQR} = Q_3 - Q_1$:
+* **Tầng 1, ngưỡng vật lý tuyệt đối:** Mọi quan sát vi phạm $0 < s_i(t) \le s_{\max}$ (với $s_{\max} = 80\text{ mph} \approx 128{,}7\text{ km/h}$ trên cao tốc Mỹ) chắc chắn là lỗi đo lường hoặc sentinel và phải bị loại khỏi phân bố tham chiếu trước khi tính thống kê.
+* **Tầng 2, hàng rào IQR (*Interquartile Range*):** Trên tập vận tốc hữu hạn hợp lệ $(0, 80]\text{ mph}$, tính tứ phân vị thứ nhất $Q_1$, thứ ba $Q_3$ và độ trải giữa $\text{IQR} = Q_3 - Q_1$:
 
 $$\text{Fence}_{\text{low}} = Q_1 - 1{,}5 \cdot \text{IQR}, \qquad \text{Fence}_{\text{high}} = Q_3 + 1{,}5 \cdot \text{IQR}$$
 
 Kiểm toán mô tả `[T3]` tính IQR **gộp toàn tập**. Trên `METR-LA`, $Q_1 = 57{,}125\text{ mph}$, $Q_3 = 66{,}500\text{ mph}$, $\text{IQR} = 9{,}375\text{ mph}$, hàng rào $[43{,}0625;\ 80{,}5625]\text{ mph}$, có $781.075$ ứng viên ($11{,}98\%$ quan sát hợp lệ). Trên `PEMS-BAY`, $Q_1 = 62{,}1\text{ mph}$, $Q_3 = 67{,}5\text{ mph}$, hàng rào $[54{,}0;\ 75{,}6]\text{ mph}$, có $1.536.246$ ứng viên ($9{,}07\%$). Pipeline GIGO tính IQR **riêng từng cảm biến trước nội suy**, cho $595.110$ và $1.632.911$ ứng viên theo hai báo cáo JSON; không dùng lẫn hai cách thống kê.
 
-**Nguyên tắc bảo toàn tín hiệu ùn tắc:** Trong dữ liệu giao thông, các điểm có $0 < s_i(t) < Q_1 - 1{,}5\cdot\text{IQR}$ (chẳng hạn kẹt xe còn $10\text{–}30\text{ mph}$) **không phải lúc nào cũng là rác** mà phần lớn phản ánh chính trạng thái tắc đường giờ cao điểm — đối tượng trọng tâm cần truy vấn tương đồng. Vì vậy, cờ IQR được dùng như **cảnh báo kiểm toán** để rà soát đột biến bất thường chứ **không xóa tự động** dữ liệu ùn tắc thật.
+**Nguyên tắc bảo toàn tín hiệu ùn tắc:** Trong dữ liệu giao thông, các điểm có $0 < s_i(t) < Q_1 - 1{,}5\cdot\text{IQR}$ (chẳng hạn kẹt xe còn $10\text{–}30\text{ mph}$) **không phải lúc nào cũng là rác** mà phần lớn phản ánh chính trạng thái tắc đường giờ cao điểm, là đối tượng trọng tâm cần truy vấn tương đồng. Vì vậy, cờ IQR được dùng như **cảnh báo kiểm toán** để rà soát đột biến bất thường chứ **không xóa tự động** dữ liệu ùn tắc thật.
 
 ### 2.2.4. Chuẩn hóa thang đo đa biến (Min-Max Scaling & Z-score Standardization)
 
@@ -209,7 +209,7 @@ Gọi $s_i(t)$ là vận tốc trung bình $5$ phút (mph) của cảm biến $v
 
 $$\mathbf{x}_{i,t} = \big( s_i(t - (w-1)\Delta),\ \dots,\ s_i(t - \Delta),\ s_i(t) \big) \in \mathbb{R}^{w}$$
 
-Đề tài chọn $w = 12$ (một giờ quan sát), tức $d = 12$ chiều. Một cửa sổ chỉ hợp lệ khi đủ $w$ giá trị không rỗng, trải đúng $(w-1)\Delta = 55$ phút (loại cửa sổ đi qua chỗ hở thời gian, ví dụ giờ DST bị thiếu của `PEMS-BAY`) và — khi dùng dữ liệu chưa làm sạch — không chứa giá trị cảm biến mất tín hiệu $0{,}0$. Cửa sổ được lấy theo bước $\text{stride}$ mốc: với $\text{stride} = w$ các cửa sổ không chồng lấn (`523.899` vector trên `METR-LA`, `1.410.954` vector trên `PEMS-BAY`), còn với $\text{stride} = 1$ thu được quy mô triệu vector (`6.275.355` vector trên `METR-LA`, `16.924.298` vector trên `PEMS-BAY`).
+Đề tài chọn $w = 12$ (một giờ quan sát), tức $d = 12$ chiều. Một cửa sổ chỉ hợp lệ khi đủ $w$ giá trị không rỗng, trải đúng $(w-1)\Delta = 55$ phút (loại cửa sổ đi qua chỗ hở thời gian, ví dụ giờ DST bị thiếu của `PEMS-BAY`) và, khi dùng dữ liệu chưa làm sạch, không chứa giá trị cảm biến mất tín hiệu $0{,}0$. Cửa sổ được lấy theo bước $\text{stride}$ mốc: với $\text{stride} = w$ các cửa sổ không chồng lấn (`523.899` vector trên `METR-LA`, `1.410.954` vector trên `PEMS-BAY`), còn với $\text{stride} = 1$ thu được quy mô triệu vector (`6.275.355` vector trên `METR-LA`, `16.924.298` vector trên `PEMS-BAY`).
 
 Cho tập dữ liệu $\mathcal{D} = \{\mathbf{x}_1, \dots, \mathbf{x}_N\} \subset \mathbb{R}^d$ và vector truy vấn $\mathbf{q}$, bài toán **$k$ láng giềng gần nhất** (*k-Nearest Neighbors – KNN*) tìm tập $\mathcal{N}_k(\mathbf{q}) \subset \mathcal{D}$ gồm $k$ phần tử có khoảng cách Euclid nhỏ nhất $\|\mathbf{x} - \mathbf{q}\|_2 = \sqrt{\sum_{j=1}^{d} (x_j - q_j)^2}$. Đề tài dùng Euclid trên vận tốc thô vì **mức** vận tốc (ùn tắc $20\text{ mph}$ khác hẳn thông thoáng $65\text{ mph}$) mang thông tin nghiệp vụ, trong khi Cosine ($\|\hat{\mathbf{x}} - \hat{\mathbf{q}}\|_2^2 = 2 - 2\cos\theta$) chỉ so sánh hình dạng chuỗi.
 
@@ -235,7 +235,7 @@ $$\|\mathbf{x} - \mathbf{y}\| \le r_1 \ \Rightarrow\ \Pr_{h \in \mathcal{H}}[h(\
   $$h_{\mathbf{a}, b}(\mathbf{x}) = \left\lfloor \frac{\mathbf{a}^{\top}\mathbf{x} + b}{r} \right\rfloor$$
   Xác suất đụng độ giảm đơn điệu theo khoảng cách $D = \|\mathbf{x} - \mathbf{y}\|$:
   $$p(D) = 1 - 2\,\Phi\!\left(-\frac{r}{D}\right) - \frac{2}{\sqrt{2\pi}\,(r/D)}\left(1 - e^{-\frac{(r/D)^2}{2}}\right)$$
-* **Siêu phẳng ngẫu nhiên cho Cosine — SimHash (Charikar [13]):** $h_{\mathbf{a}}(\mathbf{x}) = \operatorname{sign}(\mathbf{a}^{\top}\mathbf{x})$ cho $\Pr[h_{\mathbf{a}}(\mathbf{x}) = h_{\mathbf{a}}(\mathbf{y})] = 1 - \theta(\mathbf{x}, \mathbf{y})/\pi$.
+* **Siêu phẳng ngẫu nhiên cho Cosine (SimHash, Charikar [13]):** $h_{\mathbf{a}}(\mathbf{x}) = \operatorname{sign}(\mathbf{a}^{\top}\mathbf{x})$ cho $\Pr[h_{\mathbf{a}}(\mathbf{x}) = h_{\mathbf{a}}(\mathbf{y})] = 1 - \theta(\mathbf{x}, \mathbf{y})/\pi$.
 * **Cài đặt `BucketedRandomProjectionLSH` của Spark MLlib:** Spark chuẩn hóa vector chiếu $\mathbf{v}_j = \mathbf{g}_j / \|\mathbf{g}_j\|$, bỏ độ lệch $b$, và **chỉ dùng khuếch đại OR ($K=1$)** với $L$ bảng (`numHashTables`). Do không có khuếch đại AND, ở không gian số chiều thấp ($d=12$), xác suất ứng viên $P_{\text{cand}}(D) = 1 - (1-p(D))^L$ tăng nhanh cho cả điểm gần lẫn điểm xa; đồng thời `approxNearestNeighbors` khởi chạy một Spark job quét bảng cho từng truy vấn nên phù hợp xử lý theo lô (`approxSimilarityJoin`) hơn là tra cứu đơn lẻ độ trễ thấp.
 
 ### 2.4.5. Kiến trúc ANN trong thư viện FAISS: IVF-PQ và HNSW
@@ -245,7 +245,7 @@ Thư viện **FAISS** (Johnson et al. [4]) cung cấp hai hướng lập chỉ m
 1. **Phân vùng Voronoi (`IVF`) và Nén lượng tử tích (`Product Quantization – PQ`):**
    * **IVF (*Inverted File*):** Dùng $k$-means phân chia $\mathbb{R}^d$ thành $n_{\text{list}}$ ô Voronoi với các tâm $\{\mathbf{c}_1, \dots, \mathbf{c}_{n_{\text{list}}}\}$. Khi truy vấn $\mathbf{q}$, thuật toán chỉ quét $n_{\text{probe}} \ll n_{\text{list}}$ ô có tâm gần $\mathbf{q}$ nhất, thu hẹp tập ứng viên còn khoảng $\frac{n_{\text{probe}}}{n_{\text{list}}} N$.
    * **PQ (*Product Quantization*):** Tách vector $d$ chiều thành $m$ vector con $d/m$ chiều, lượng tử hóa mỗi vector con bằng một từ điển gồm $k^* = 2^b$ tâm (thường $b=8$ bit $\Rightarrow 256$ tâm). Mỗi vector được nén thành $m$ byte, giúp tiết kiệm RAM gấp nhiều lần (khi $d=12$, ví dụ $m=4$ hoặc $m=6$ nén từ $48$ byte xuống $4\text{–}6$ byte/vector) và tính khoảng cách xấp xỉ qua bảng tra (*Asymmetric Distance Computation – ADC*).
-2. **Đồ thị thế giới nhỏ phân cấp (`HNSW` — Malkov & Yashunin [14]):**
+2. **Đồ thị thế giới nhỏ phân cấp (`HNSW`, Malkov & Yashunin [14]):**
    * Tổ chức các điểm thành tháp đồ thị lồng nhau $G_0 \supseteq G_1 \supseteq \dots \supseteq G_{\ell_{\max}}$, tầng tối đa của mỗi điểm lấy theo phân phối mũ $\ell = \lfloor -\ln(U) / \ln M \rfloor$ ($U \sim \mathcal{U}(0,1)$). Tìm kiếm tham lam từ tầng đỉnh có cạnh nhảy xa xuống tầng đáy $G_0$ rồi dùng *beam search* độ rộng $ef_{\text{search}} \ge k$.
    * Độ phức tạp truy vấn thực nghiệm đạt $\approx \mathcal{O}(\log N)$, lập chỉ mục $\mathcal{O}(N\log N)$, dung lượng chỉ mục tầng $0$ xấp xỉ $M_{\text{HNSW}} \approx N(4d + 8M)$ byte (với $d=12, M=32$ tốn $304\text{ byte/vector}$ ở tầng 0, cộng ~5% tầng trên). So sánh tổng hợp lý thuyết ba nhóm thuật toán được trình bày ở Bảng 2.2.
 

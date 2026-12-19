@@ -156,8 +156,8 @@
 Từ việc khảo sát các công trình học thuật tiêu biểu trên, Nhóm 11 xác định rõ **3 khoảng trống nghiên cứu cốt lõi** mà đề tài tập trung giải quyết:
 
 ### 1. Khoảng trống 1: Nút thắt cổ chai về Tài nguyên và Tràn bộ nhớ (OOM Bottleneck)
-* **Vấn đề thực tế:** Đa số các phân tích dữ liệu giao thông hiện nay vẫn dựa trên thư viện đơn máy (`pandas`, `numpy`). Khi kích thước dữ liệu tăng từ $1\text{M}$ lên $7.1\text{M}$ (`METR-LA`) và gần $17\text{M}$ bản ghi (`PEMS-BAY`), các thao tác unpivot, rolling window, groupby và xử lý GIGO dẫn đến hiện tượng RAM ảo tăng vọt, gây tràn bộ nhớ (*Out-of-Memory Crash*).
-* **Đóng góp của Đề tài:** Xây dựng pipeline phân tán **PySpark kết hợp định dạng cột Parquet (Snappy)** có phân vùng theo tháng (`year_month`), giúp giảm dung lượng từ $69.4\text{ MB}$ CSV xuống $9.8\text{ MB}$ Parquet (nhỏ hơn $7.1\times$) và chứng minh ưu thế vượt trội về Wall-clock Time lẫn Peak RAM trong kịch bản đối chứng thực nghiệm.
+* **Vấn đề thực tế:** Đa số các phân tích dữ liệu giao thông hiện nay vẫn dựa trên thư viện đơn máy (`pandas`, `numpy`). Khi kích thước dữ liệu tăng từ $1\text{M}$ lên $7{,}1\text{M}$ (`METR-LA`) và gần $17\text{M}$ bản ghi (`PEMS-BAY`), các thao tác unpivot, rolling window, groupby và xử lý GIGO dẫn đến hiện tượng RAM ảo tăng vọt, gây tràn bộ nhớ (*Out-of-Memory Crash*).
+* **Đóng góp của Đề tài:** Xây dựng pipeline phân tán **PySpark kết hợp định dạng cột Parquet (Snappy)** có phân vùng theo tháng (`year_month`), giúp giảm dung lượng từ $69{,}4\text{ MiB}$ CSV xuống $9{,}8\text{ MiB}$ Parquet (nhỏ hơn $7{,}1\times$). Ở benchmark Pandas với PySpark trên `PEMS-BAY` (lượt `2befd6f5`), Spark chậm hơn Pandas ở mốc `1M`–`5M` dòng (speedup `0,12×`–`0,78×`) và nhanh hơn ở phép GroupBy từ mốc `10M` dòng (`1,40×`). Ở mốc `16,94M` dòng, Pandas vượt ngưỡng RAM `3.200 MiB` trong phép rolling mean, còn Spark hoàn thành với đỉnh `2.185 MiB`.
 
 ### 2. Khoảng trống 2: Độ phức tạp $O(N \cdot d)$ trong Truy vấn Hình mẫu Kẹt xe tương đồng
 * **Vấn đề thực tế:** Thuật toán Exact KNN truyền thống đòi hỏi tính toán khoảng cách Euclidean giữa vector cửa sổ trượt truy vấn với toàn bộ $N$ vector lịch sử, độ phức tạp $O(N \cdot d)$ khiến thời gian phản hồi vượt ngưỡng chấp nhận được của hệ thống giao thông thông minh thời gian thực (ITS).
@@ -174,3 +174,17 @@ Từ việc khảo sát các công trình học thuật tiêu biểu trên, Nhó
 Tài liệu này hoàn tất trọn vẹn yêu cầu công việc **`[H4]`**, cung cấp đầy đủ nội dung để chuyển hóa thành:
 1. **Phần I.1 (Tính cấp thiết & Mục tiêu)** và **Phần I.4 (Tổng quan tình hình nghiên cứu)** trong [Khung Báo cáo Đồ án Phân tích dữ liệu lớn.docx](../Khung%20Báo%20cáo%20Đồ%20án%20Phân%20tích%20dữ%20liệu%20lớn.docx).
 2. Danh mục tài liệu tham khảo chuẩn mực phục vụ bảo vệ đồ án trước Hội đồng chấm thi.
+
+---
+
+## V. NGUỒN DỮ LIỆU VÀ TÀI LIỆU KỸ THUẬT [16]–[20] TRONG QUYỂN BÁO CÁO
+
+Năm mục này không phải công trình học thuật; quyển báo cáo trích chúng làm nguồn dữ liệu và tài liệu kỹ thuật. Thông tin xuất bản dưới đây giống danh mục tham khảo trong `populate_report_docx.py`.
+
+| Mã trong quyển | Trích dẫn IEEE | Vai trò trong đề tài |
+| :-: | :--- | :--- |
+| [16] | S. Kwak, "PEMS-BAY and METR-LA in csv" [Dataset], Zenodo, 2020. DOI: `10.5281/zenodo.5146275`. [Online]. Available: https://zenodo.org/records/5146275 | Nguồn hai tập `METR-LA` và `PEMS-BAY` dạng CSV. |
+| [17] | P. Zippenfenig, "Open-Meteo.com Weather API (Historical Weather API)," Zenodo, 2023. DOI: `10.5281/zenodo.7970649`. [Online]. Available: https://open-meteo.com/en/docs/historical-weather-api | Nguồn chuỗi khí tượng 90 ngày khu vực Hàng Xanh. |
+| [18] | OpenStreetMap Contributors, "OpenStreetMap road network dataset (Ho Chi Minh City & Los Angeles)," 2026. [Online]. Available: https://www.openstreetmap.org | Nguồn mạng đường bộ để trích đồ thị 20 nút, 37 cung và nền bản đồ Dashboard. |
+| [19] | Apache Software Foundation, "Apache Parquet Format and Documentation," 2026. [Online]. Available: https://parquet.apache.org/docs/ | Đặc tả định dạng cột Parquet và lược đồ 6 cột. |
+| [20] | Apache Software Foundation, "Apache Spark 3.5 Documentation (Spark SQL, DataFrames, Datasets, and MLlib)," 2026. [Online]. Available: https://spark.apache.org/docs/3.5.9/ | Tài liệu cấu hình PySpark 3.5 (kiểu `TIMESTAMP_NTZ`, Spark SQL). |

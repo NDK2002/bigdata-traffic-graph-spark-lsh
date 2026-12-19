@@ -75,7 +75,7 @@ $$W_{ij} = \begin{cases} \exp\left(-\dfrac{\text{dist}(v_i, v_j)^2}{\sigma^2}\ri
 
 ## 4. HIỆN THỰC THỰC NGHIỆM: TRÍCH XUẤT ĐỒ THỊ NGÃ TƯ HÀNG XANH (TP.HCM) TỪ OSMNX
 
-Nhằm hiện thực hóa cơ sở lý thuyết vào bối cảnh thực tế tại Việt Nam, đề tài đã thiết kế pipeline trích xuất đồ thị tự động từ dữ liệu bản đồ mở OpenStreetMap thông qua thư viện `OSMnx` (Boeing, 2017 [5]) tại khu vực Ngã tư Hàng Xanh (quận Bình Thạnh, TP.HCM) — điểm nóng giao thông huyết mạch của thành phố.
+Nhằm hiện thực hóa cơ sở lý thuyết vào bối cảnh thực tế tại Việt Nam, đề tài đã thiết kế pipeline trích xuất đồ thị tự động từ dữ liệu bản đồ mở OpenStreetMap thông qua thư viện `OSMnx` (Boeing, 2017 [5]) tại khu vực Ngã tư Hàng Xanh (quận Bình Thạnh, TP.HCM), điểm nóng giao thông huyết mạch của thành phố.
 
 ```
           [Bắc: Bến xe Miền Đông cũ]

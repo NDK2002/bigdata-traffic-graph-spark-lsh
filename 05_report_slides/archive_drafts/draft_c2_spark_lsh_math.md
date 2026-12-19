@@ -220,7 +220,7 @@ Với $d = 12$, $M = 32$: $48 + 256 = 304$ byte/vector, tức $\approx 2{,}90\ \
 
 Gọi $\mathcal{Q}$ là tập truy vấn (lấy ngẫu nhiên và **loại khỏi** tập chỉ mục), $R_k(\mathbf{q})$ là $k$ kết quả thuật toán trả về và $d_k^{*}(\mathbf{q})$ là khoảng cách tới láng giềng thật thứ $k$.
 
-* **Recall@k** tính theo khoảng cách (theo quy ước của ANN-Benchmarks [15]) để không phạt các vector trùng nhau hoặc đồng khoảng cách:
+* **Recall@k** tính theo khoảng cách để không phạt các vector trùng nhau hoặc đồng khoảng cách. Ngưỡng hòa lấy từ ANN-Benchmarks [15]: $\text{dist}(\mathbf{x}, \mathbf{q}) \le d_k^{*}(\mathbf{q})$. Đề tài cộng thêm dung sai dấu phẩy động $\epsilon = 10^{-3}$ vào ngưỡng này, giống cài đặt của `ann-benchmarks`; dạng cộng $\epsilon$ không có trong bài báo [15].
 
 $$\text{Recall@}k = \frac{1}{|\mathcal{Q}|} \sum_{\mathbf{q} \in \mathcal{Q}} \frac{\big|\{\mathbf{x} \in R_k(\mathbf{q}) : \|\mathbf{x} - \mathbf{q}\| \le d_k^{*}(\mathbf{q}) + \epsilon\}\big|}{k}, \qquad \epsilon = 10^{-3}$$
 
