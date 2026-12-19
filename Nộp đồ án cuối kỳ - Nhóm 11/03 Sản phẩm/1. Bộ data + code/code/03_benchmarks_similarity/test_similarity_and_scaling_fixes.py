@@ -1,4 +1,5 @@
 import argparse
+import importlib.util
 import sys
 import tempfile
 import unittest
@@ -17,6 +18,8 @@ import benchmark_scaling_pandas_vs_spark as scaling  # noqa: E402
 import smoke_test_lsh_faiss as k3  # noqa: E402
 import smoke_test_pandas_vs_spark as smoke  # noqa: E402
 
+HAS_FAISS = importlib.util.find_spec("faiss") is not None
+
 
 class _FakeVec:
     def __init__(self, arr: np.ndarray) -> None:
@@ -34,8 +37,9 @@ class _FakeLSHModel:
 class SimilarityAndScalingFixTests(unittest.TestCase):
     def test_resolve_split_mode_auto(self):
         self.assertEqual(k3.resolve_split_mode("auto", window=12, stride=1), "temporal")
-        self.assertEqual(k3.resolve_split_mode("auto", window=12, stride=12), "random")
-        self.assertEqual(k3.resolve_split_mode("auto", window=12, stride=None), "random")
+        self.assertEqual(k3.resolve_split_mode("auto", window=12, stride=12), "temporal")
+        self.assertEqual(k3.resolve_split_mode("auto", window=12, stride=None), "temporal")
+        self.assertEqual(k3.resolve_split_mode("random", window=12, stride=12), "random")
         self.assertEqual(k3.resolve_split_mode("temporal", window=12, stride=12), "temporal")
 
     def test_temporal_split_enforces_buffer_without_overlap(self):
@@ -50,10 +54,12 @@ class SimilarityAndScalingFixTests(unittest.TestCase):
         self.assertEqual(len(queries), 40)
         self.assertIsNotNone(calib)
         self.assertEqual(len(calib), 20)
-        min_eval_ts = min(float(queries[:, 0].min()), float(calib[:, 0].min()))
-        max_base_ts = float(base[:, 0].max())
-        self.assertLessEqual(max_base_ts, min_eval_ts - 3600.0)
+        # Tách 3 vùng theo đúng thứ tự thời gian: base | buffer | calib | buffer | queries
+        self.assertLessEqual(float(base[:, 0].max()), float(calib[:, 0].min()) - 3600.0)
+        self.assertLessEqual(float(calib[:, 0].max()), float(queries[:, 0].min()) - 3600.0)
         self.assertTrue(set(queries[:, 0].tolist()).isdisjoint(set(calib[:, 0].tolist())))
+        with self.assertRaises(ValueError):
+            k3.split_windows(x, n_base=300, n_queries=40, seed=11, split_mode="temporal", timestamps=None)
 
     def test_oracle_join_blocked_by_default_unless_explicit(self):
         p = argparse.ArgumentParser()
@@ -117,19 +123,58 @@ class SimilarityAndScalingFixTests(unittest.TestCase):
         self.assertEqual(k3.resolve_ivf_nlist(10_000, 0), 100)
         self.assertEqual(k3.resolve_ivf_nlist(16_000_000, 0), 4000)
         self.assertEqual(k3.resolve_ivf_nlist(1_000, 500), 25)
+        self.assertEqual(k3.resolve_ivf_nlist(10, 0), 1)
+        self.assertLessEqual(k3.resolve_ivf_nlist(200, 0), 5)
+
+    def test_exact_kth_chunked_matches_naive(self):
+        rng = np.random.default_rng(13)
+        base = rng.normal(loc=55.0, scale=8.0, size=(1000, 12)).astype(np.float32)
+        queries = rng.normal(loc=55.0, scale=8.0, size=(15, 12)).astype(np.float32)
+        chunked = k3.exact_kth(base, queries, k=10, chunk_size=137)
+        b64 = base.astype(np.float64)
+        naive = np.array([
+            np.partition(np.sqrt(((b64 - q) ** 2).sum(axis=1)), 9)[9]
+            for q in queries.astype(np.float64)
+        ])
+        np.testing.assert_allclose(chunked, naive, rtol=1e-12, atol=1e-12)
+
+    def test_checksum_validators_detect_nan_and_summarise_skips_later_tasks(self):
+        df_nan = pd.DataFrame([
+            {"rows": 100, "task": "read_scan", "engine": "pandas", "status": "ok", "result_rows": 100, "checksum": 500.0},
+            {"rows": 100, "task": "read_scan", "engine": "spark", "status": "ok", "result_rows": 100, "checksum": float("nan")},
+        ])
+        self.assertTrue(scaling.checksum_problems(df_nan))
+        self.assertTrue(smoke.checksum_report(df_nan.to_dict("records")))
+
+        df_fail = pd.DataFrame([
+            {"rows": 100, "task": "read_scan", "engine": "pandas", "status": "ok", "wall_s": 0.1, "peak_rss_mb": 100.0},
+            {"rows": 100, "task": "groupby_sensor_hour", "engine": "pandas", "status": "mem_limit", "wall_s": None, "peak_rss_mb": 3200.0},
+        ])
+        summary = scaling.summarise(df_fail)
+        by_task = summary.set_index("task")
+        self.assertEqual(by_task.loc["groupby_sensor_hour", "status"], "mem_limit")
+        self.assertEqual(by_task.loc["rolling_mean_60min", "status"], "skipped")
+        self.assertTrue(pd.isna(by_task.loc["rolling_mean_60min", "rss_med"]))
 
     def test_classify_failure_detects_exit_137(self):
         self.assertEqual(scaling.classify_failure(137, "", ""), "killed")
         self.assertEqual(scaling.classify_failure(-9, "", ""), "killed")
         self.assertEqual(scaling.classify_failure(1, "mem_limit", ""), "mem_limit")
 
-    def test_resolve_sizes_works_on_unpartitioned_parquet_dir(self):
+    def test_resolve_sizes_and_prepare_slice_work_on_unpartitioned_parquet_dir(self):
         with tempfile.TemporaryDirectory() as tmp:
             pdir = Path(tmp) / "plain_parquet"
             pdir.mkdir()
-            pd.DataFrame({"a": [1, 2, 3, 4]}).to_parquet(pdir / "part-0.parquet", index=False)
-            pd.DataFrame({"a": [5, 6]}).to_parquet(pdir / "part-1.parquet", index=False)
+            ts = pd.date_range("2020-01-01", periods=6, freq="5min")
+            pd.DataFrame({"timestamp": ts[:4], "sensor_id": ["s1"] * 4, "speed": [50.0] * 4}).to_parquet(
+                pdir / "part-0.parquet", index=False
+            )
+            pd.DataFrame({"timestamp": ts[4:], "sensor_id": ["s1"] * 2, "speed": [55.0] * 2}).to_parquet(
+                pdir / "part-1.parquet", index=False
+            )
             self.assertEqual(scaling.resolve_sizes(["3", "all"], pdir), [3, 6])
+            out = smoke.prepare_slice(pdir, 5, Path(tmp) / "slices")
+            self.assertEqual(len(pd.read_parquet(out)), 5)
 
     def test_write_summary_md_handles_pandas_only_without_nan(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -187,10 +232,11 @@ class SimilarityAndScalingFixTests(unittest.TestCase):
         self.assertGreaterEqual(len(unique_q_ts), 8)
         holdout_start = 88 * 3600.0
         self.assertGreaterEqual(float(queries[:, 0].min()), holdout_start)
-        self.assertGreaterEqual(float(calib[:, 0].min()), holdout_start)
-        # Không có cửa sổ nào trong base vi phạm vùng đệm.
-        self.assertLessEqual(float(base[:, 0].max()), holdout_start - buffer_sec)
+        # calib tách riêng trước queries với vùng đệm >= buffer_sec, và base tách riêng trước calib >= buffer_sec.
+        self.assertLessEqual(float(calib[:, 0].max()), holdout_start - buffer_sec)
+        self.assertLessEqual(float(base[:, 0].max()), float(calib[:, 0].min()) - buffer_sec)
 
+    @unittest.skipUnless(HAS_FAISS, "Yêu cầu faiss-cpu")
     def test_ivf_pq_recall_uses_exact_float64_not_adc_distance(self):
         from unittest import mock
 

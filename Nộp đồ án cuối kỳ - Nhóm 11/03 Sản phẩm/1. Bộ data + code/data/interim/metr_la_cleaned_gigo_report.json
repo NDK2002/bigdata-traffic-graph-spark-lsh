@@ -1,11 +1,14 @@
 {
-  "input": "data/interim/metr-la.parquet",
+  "input": "data/interim/metr_la_sample.parquet",
   "output": "data/interim/metr_la_cleaned.parquet",
   "method": {
     "zero_nan_and_physical_outliers": "convert to missing; physical range is (0, 80] mph",
     "interpolation": "linear by timestamp, only internal gaps up to max_gap_steps on exact 5-minute grid",
     "iqr": "per-sensor 1.5*IQR candidates; preserved by default because low speeds may be real congestion",
-    "iqr_action": "flag"
+    "iqr_action": "flag",
+    "causal_only": false,
+    "split_ts": null,
+    "unresolved": "rows still missing after interpolation are dropped; the 5-minute grid is not continuous"
   },
   "before_cleaning": {
     "input_rows": 7094304,
@@ -13,12 +16,14 @@
     "source_nan_count": 0,
     "zero_sentinel_count": 575302,
     "physical_outlier_count": 0,
-    "iqr_candidate_count": 595110,
+    "iqr_candidate_count": 595057,
     "imputed_count": 24254,
     "unresolved_count": 551048,
     "iqr_action": "flag",
     "max_gap_steps": 3,
-    "max_gap_minutes": 15
+    "max_gap_minutes": 15,
+    "causal_only": false,
+    "split_ts": null
   },
   "after_cleaning": {
     "output_rows": 6543256,
@@ -35,5 +40,5 @@
       "2012-06"
     ]
   },
-  "elapsed_seconds": 34.871
+  "elapsed_seconds": 37.717
 }

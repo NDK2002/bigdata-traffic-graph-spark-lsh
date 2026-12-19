@@ -24,9 +24,13 @@ from urllib.parse import unquote, urlsplit
 if TYPE_CHECKING:
     from pyspark.sql import DataFrame, SparkSession
 
-from spark_env_check import build_spark  # same folder; shared Spark config
+HERE = Path(__file__).resolve().parent
+PROJECT = HERE.parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
 
-PROJECT = Path(__file__).resolve().parents[1]
+from spark_env_check import build_spark  # noqa: E402  # same folder; shared Spark config
+
 TS_FORMAT = "yyyy-MM-dd HH:mm:ss"
 CONTRACT_COLUMNS = ["timestamp", "sensor_id", "speed", "hour", "day_of_week", "year_month"]
 
@@ -79,17 +83,31 @@ def local_size_bytes(path: str | Path) -> int | None:
 
 
 def wide_to_long(spark: SparkSession, csv_uri: str) -> tuple[DataFrame, int, int]:
-    """Read the wide CSV (first column = timestamp, others = sensor ids) and unpivot it."""
+    """Read the wide CSV (first column = timestamp, others = sensor ids), validate timestamps, and unpivot."""
     from pyspark.sql import functions as F
+    from pyspark.storagelevel import StorageLevel
 
-    wide = spark.read.option("header", "true").option("inferSchema", "false").csv(csv_uri)
-    ts_col, *sensor_cols = wide.columns  # header of column 0 is empty -> Spark names it _c0
-    n_times = wide.count()
+    wide_raw = spark.read.option("header", "true").option("inferSchema", "false").csv(csv_uri)
+    ts_col, *sensor_cols = wide_raw.columns  # header of column 0 is empty -> Spark names it _c0
+    if not sensor_cols:
+        raise ValueError(f"No sensor columns found in {csv_uri}")
 
-    wide = wide.select(
+    wide = wide_raw.select(
         F.to_timestamp_ntz(F.col(ts_col), F.lit(TS_FORMAT)).alias("timestamp"),
         *[F.col(f"`{c}`").cast("double").alias(c) for c in sensor_cols],
-    )
+    ).persist(StorageLevel.MEMORY_AND_DISK)
+    check = wide.agg(
+        F.count("*").alias("n_times"),
+        F.sum(F.col("timestamp").isNull().cast("long")).alias("null_ts"),
+    ).first()
+    n_times = int(check["n_times"] or 0)
+    null_ts = int(check["null_ts"] or 0)
+    if null_ts:
+        wide.unpersist(blocking=False)
+        raise AssertionError(f"{null_ts} timestamps failed to parse with format {TS_FORMAT}")
+    if n_times == 0:
+        wide.unpersist(blocking=False)
+        raise ValueError(f"Input CSV has 0 data rows: {csv_uri}")
     long = wide.unpivot("timestamp", sensor_cols, "sensor_id", "speed")
     return long, n_times, len(sensor_cols)
 
@@ -127,12 +145,13 @@ def validate(spark: SparkSession, out_uri: str, expected_rows: int, out_local: P
         F.countDistinct("sensor_id").alias("sensors"),
         F.min("timestamp").alias("ts_min"),
         F.max("timestamp").alias("ts_max"),
+        F.collect_set("year_month").alias("partitions"),
     ).first().asDict()
     if stats["rows"] != expected_rows:
         raise AssertionError(f"rows {stats['rows']:,} != expected {expected_rows:,}")
     if stats["null_ts"]:
         raise AssertionError(f"{stats['null_ts']} timestamps failed to parse with format {TS_FORMAT}")
-    stats["partitions"] = sorted(r.year_month for r in back.select("year_month").distinct().collect())
+    stats["partitions"] = sorted(stats["partitions"] or [])
 
     if out_local is not None:  # check the physical Parquet type that pandas / pyarrow consumers will see
         import pyarrow.parquet as pq
@@ -152,7 +171,7 @@ def default_data_dir() -> Path:
     for candidate in (PROJECT / "data", PROJECT.parent / "data"):
         if candidate.exists():
             return candidate
-    return PROJECT / "data"
+    return PROJECT.parent / "data" if PROJECT.name == "code" else PROJECT / "data"
 
 
 def parse_args() -> argparse.Namespace:
@@ -197,8 +216,9 @@ def main() -> int:
     print(f"  long rows           : {stats['rows']:,} (= {n_times:,} x {n_sensors})")
     print(f"  sensors / partitions: {stats['sensors']} / {stats['partitions']}")
     print(f"  timestamp range     : {stats['ts_min']} -> {stats['ts_max']}")
+    zero_pct = (stats["zero_speed"] / stats["rows"]) if stats["rows"] else 0.0
     print(f"  speed null / zero   : {stats['null_speed']:,} / {stats['zero_speed']:,} "
-          f"({stats['zero_speed'] / stats['rows']:.2%} zero = sensor dropout, kept raw)")
+          f"({zero_pct:.2%} zero = sensor dropout, kept raw)")
     if "files" in stats:
         print(f"  parquet files       : {stats['files']}  timestamp = {stats['parquet_ts_type']}")
     print(f"  Spark read+unpivot+write: {write_s:.2f}s (master={args.master}, driver={args.driver_memory})")

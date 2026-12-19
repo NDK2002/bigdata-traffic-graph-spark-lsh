@@ -3,7 +3,7 @@
 > **Người kiểm tra:** Vũ Văn Duy (`26410031`) · **Ngày:** 14/12/2026
 > **Phiên bản kiểm tra:** `main` tại `12da6c3`, sau đó kiểm lại trên nhánh `feat/duy-week9-dashboard-acceptance` sau khi sửa
 > **Dữ liệu:** các file CSV đang có trên `main`. Không dùng dữ liệu giả.
-> **Phạm vi:** việc 1–3 trong [phân công của Duy](../06_phan_cong_thanh_vien/04_Vu_Van_Duy.md): checklist PASS/FAIL 4 trang, ảnh minh chứng, đối chiếu với CSV (raw/clean, `run_id`, đơn vị, `skipped`).
+> **Phạm vi:** kiểm tra nghiệm thu 4 trang Dashboard (checklist PASS/FAIL, ảnh minh chứng, đối chiếu với CSV raw/clean, `run_id`, đơn vị, `skipped`).
 
 ---
 
@@ -12,7 +12,7 @@
 1. Chạy `streamlit.testing.v1.AppTest` cho từng trang và đổi lần lượt các lựa chọn: mẻ đo, bộ dữ liệu, chế độ gộp / từng `run_id`. Kiểm tra không có lỗi.
 2. Lấy số hiển thị trên trang rồi so với số tính trực tiếp từ CSV bằng pandas. Với trang LSH/ANN thì so thêm với bảng §3.4.2(c) và (d) của Chương 3.
 3. Chụp ảnh từng trang bằng Chromium (Playwright, khung rộng 1440 px) từ đúng phiên bản đang kiểm. Ảnh nằm trong thư mục `nghiem_thu_anh/`.
-4. Chạy lại unit test của thư mục: `python -m pytest -q 04_hcm_dashboard`.
+4. Chạy lại unit test của thư mục: `python -B -m unittest discover -s 04_hcm_dashboard -p "test_*.py" -v`.
 
 **Môi trường:** Python 3.13, Streamlit 1.67, Chromium headless. Máy chụp ảnh không ra Internet nên bản đồ trong ảnh không có nền OSM. Trên máy có mạng thì nền hiện bình thường.
 
@@ -25,7 +25,7 @@
 | Tổng quan | `01_data_ingestion/metr-la_sensor_audit.csv`, `pems-bay_sensor_audit.csv`, các CSV Hàng Xanh | Số mốc và tổng bản ghi cộng từ bảng audit GIGO |
 | GIS | `hang_xanh_nodes.csv`, `hang_xanh_edges.csv`, `graph_sensor_locations.csv`, `metr-la_sensor_audit.csv`, `open_meteo_hcm_sample.csv` | Bản đồ dựng lại từ CSV bằng code của `build_gis_inspection_map.py` |
 | Benchmark | `03_benchmarks_similarity/benchmark_results.csv`, `smoke_benchmark_results.csv` | Chỉ có dữ liệu thô PEMS-BAY / METR-LA |
-| LSH/ANN | `03_benchmarks_similarity/knn_lsh_faiss_results.csv` (606 dòng, 33 `run_id`) | Dữ liệu sạch nhận ra nhờ `_cleaned` trong cột `dataset` |
+| LSH/ANN | `03_benchmarks_similarity/knn_lsh_faiss_results.csv` (810 dòng, 36 `run_id`) | Dữ liệu sạch nhận ra nhờ `_cleaned`, đồ thị 24D nhận ra nhờ `+graph` trong cột `dataset` |
 
 Mọi trang dùng `st.cache_data` theo thời gian sửa file, nên đổi CSV thì trang tự đọc lại.
 
@@ -68,7 +68,7 @@ Cột "Trước" là kết quả trên `12da6c3`, cột "Sau" là sau khi sửa 
 
 | # | Kiểm tra | Trước | Sau | Ghi chú |
 | --- | --- | --- | --- | --- |
-| L1 | Chạy không lỗi ở cả 3 mẻ đo, 4 bộ dữ liệu, chế độ gộp và từng `run_id` | PASS | PASS | |
+| L1 | Chạy không lỗi ở cả 4 mẻ đo, 6 bộ dữ liệu, chế độ gộp và từng `run_id` | PASS | PASS | Đã mở rộng thêm mẻ `AMD64` (`IVF-Flat`, `IVF-PQ`, `+graph 24D`), sửa đường nối `IVF` theo `nlist` và khóa `efConstruction=40` ở cấu hình đại diện HNSW |
 | L2 | Gộp đúng các lần lặp theo nhóm cấu hình và hiển thị số lần đo | PASS | PASS | HNSW có 3 lần/cấu hình; Exact KNN ở mốc lớn nhất có 9 lần qua 3 mẻ `efConstruction`, xem mục 5 |
 | L3 | Có đủ Spark LSH trên biểu đồ theo quy mô ở mẻ stride=12 | PASS | PASS | Tự dùng cấu hình `r=0,5, L=16` khi mẻ đo không có `bucketLength=4` |
 | L4 | Phân biệt rõ dữ liệu thô / sạch | FAIL | PASS | Lỗi 1 |
@@ -136,10 +136,11 @@ Tất cả ảnh chụp sau khi sửa, trên nhánh này.
 | `04_lsh_ann_stride1_metr_la_tho.png` | LSH/ANN, mẻ stride=1, METR-LA (thô) | §3.4.2(b) |
 | `05_lsh_ann_stride1_pems_bay_sach.png` | LSH/ANN, mẻ stride=1, PEMS-BAY (sạch), 16.929.104 vector | §3.4.2(d) |
 | `06_lsh_ann_stride12_pems_bay_tho.png` | LSH/ANN, mẻ stride=12, PEMS-BAY (thô), có Spark LSH và bảng `skipped` | §3.4.2(c) |
+| `07_lsh_ann_stride12_pems_bay_graph24d.png` | LSH/ANN, mẻ stride=12, PEMS-BAY (sạch · đồ thị 24D), có `IVF-Flat` & `IVF-PQ` | §3.4.3 |
 
 ## 7. Kết luận
 
-- 4 / 4 trang chạy không lỗi ở mọi lựa chọn đã thử. Unit test `04_hcm_dashboard`: 5 / 5 PASS.
+- 4 / 4 trang chạy không lỗi ở mọi lựa chọn đã thử. Unit test `04_hcm_dashboard`: 8 / 8 PASS (sau khi mở rộng kiểm thử `IVF` scaling key, `efConstruction=40` đại diện, gom trùng trong cùng `run_id` và kiểm tra khớp tiêu đề 4 trang).
 - Đã kiểm tra đủ 24 mục checklist; 18/20 ô số liệu đối chiếu khớp trực tiếp. Hai ô Exact KNN còn lại được giải thích bằng khác biệt mẫu tổng hợp (9 lần cho dashboard, 3 lần cùng cohort cho đối chứng raw–clean), không phải lỗi tính toán.
 
 **Người kiểm tra:** Vũ Văn Duy · 14/12/2026

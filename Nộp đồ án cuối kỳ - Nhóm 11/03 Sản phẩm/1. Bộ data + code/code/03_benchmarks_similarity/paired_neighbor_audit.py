@@ -10,8 +10,9 @@ import numpy as np
 
 
 def exact_neighbors(base: np.ndarray, query: np.ndarray, k: int) -> np.ndarray:
-    distances = np.sum((base.astype(np.float64) - query.astype(np.float64)) ** 2, axis=1)
-    return np.lexsort((np.arange(len(base)), distances))[:k]
+    base_f64 = base if base.dtype == np.float64 else base.astype(np.float64)
+    distances = np.sum((base_f64 - query.astype(np.float64)) ** 2, axis=1)
+    return np.lexsort((np.arange(len(base_f64)), distances))[:k]
 
 
 def main() -> int:
@@ -29,22 +30,36 @@ def main() -> int:
     with (directory / "selected_windows.csv").open(encoding="utf-8-sig", newline="") as stream:
         rows = list(csv.DictReader(stream))
     count = metadata["n_base"] + metadata["n_queries"]
-    if len(rows) != count or not 1 <= args.k <= metadata["n_base"]:
+    split_mode = metadata.get("split_mode", "random")
+    n_rows = len(rows)
+    if split_mode == "temporal":
+        if n_rows < count or not 1 <= args.k <= metadata["n_base"]:
+            raise ValueError("Selected window count or k is invalid")
+    elif n_rows != count or not 1 <= args.k <= metadata["n_base"]:
         raise ValueError("Selected window count or k is invalid")
     keys = [(r["sensor_id"], r["start_ts"], r["end_ts"]) for r in rows]
-    if len(set(keys)) != count:
+    if len(set(keys)) != n_rows:
         raise ValueError("Duplicate window keys")
     raw = np.asarray([json.loads(r["raw_values"]) for r in rows], dtype=np.float32)
     clean = np.asarray([json.loads(r["clean_values"]) for r in rows], dtype=np.float32)
-    if raw.shape != (count, metadata["window"]) or clean.shape != raw.shape:
+    if raw.shape != (n_rows, metadata["window"]) or clean.shape != raw.shape:
         raise ValueError("Invalid vector dimensions")
     if not np.isfinite(raw).all() or not np.isfinite(clean).all():
         raise ValueError("Vectors must be finite")
-    order = np.random.default_rng(metadata["seed"]).permutation(count)
-    query_ids, base_ids = order[:metadata["n_queries"]], order[metadata["n_queries"]:]
-    if any(rows[i]["role"] != "query" for i in query_ids) or any(rows[i]["role"] != "base" for i in base_ids):
-        raise ValueError("Saved query/base roles do not match the recorded seed")
-    raw_base, clean_base = raw[base_ids], clean[base_ids]
+    if split_mode == "temporal":
+        roles = {r["role"] for r in rows}
+        if not roles <= {"base", "query", "buffer"}:
+            raise ValueError(f"Unexpected window roles: {sorted(roles)}")
+        query_ids = np.asarray([i for i, r in enumerate(rows) if r["role"] == "query"], dtype=np.int64)
+        base_ids = np.asarray([i for i, r in enumerate(rows) if r["role"] == "base"], dtype=np.int64)
+        if len(query_ids) != metadata["n_queries"] or len(base_ids) != metadata["n_base"]:
+            raise ValueError("Saved query/base counts do not match metadata")
+    else:
+        order = np.random.default_rng(metadata["seed"]).permutation(count)
+        query_ids, base_ids = order[:metadata["n_queries"]], order[metadata["n_queries"]:]
+        if any(rows[i]["role"] != "query" for i in query_ids) or any(rows[i]["role"] != "base" for i in base_ids):
+            raise ValueError("Saved query/base roles do not match the recorded seed")
+    raw_base, clean_base = raw[base_ids].astype(np.float64), clean[base_ids].astype(np.float64)
     details = []
     for i in query_ids:
         raw_neighbors = exact_neighbors(raw_base, raw[i], args.k)

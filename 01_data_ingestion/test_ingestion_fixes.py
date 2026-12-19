@@ -67,6 +67,64 @@ class IngestionFixTests(unittest.TestCase):
     def test_default_data_dir_detects_sibling_data(self):
         self.assertTrue(ctp.default_data_dir().exists())
         self.assertTrue(audit.default_data_dir().exists())
+        self.assertEqual(ctp.default_data_dir().name, "data")
+
+    def test_dedup_and_normalize_edges_handles_list_highway_and_units(self):
+        G = nx.MultiDiGraph()
+        G.add_node(1, x=0.0, y=0.0)
+        G.add_node(2, x=100.0, y=0.0)
+        G.add_edge(1, 2, name="Đường A", highway=["secondary", "primary"], lanes="4.0", maxspeed="50 km/h", length=100.0, oneway=True)
+        clean = hx.dedup_and_normalize_edges(G)
+        attrs = next(iter(clean.edges(data=True)))[2]
+        self.assertEqual(attrs["highway"], "primary")
+        self.assertEqual(attrs["lanes"], 4)
+        self.assertEqual(attrs["maxspeed"], "50")
+
+    def test_contract_short_splits_preserves_asymmetric_directed_edges(self):
+        G = nx.MultiDiGraph()
+        G.add_edge(1, 2, name="A", length=50.0, oneway=True)
+        G.add_edge(2, 1, name="A", length=50.0, oneway=True)
+        G.add_edge(3, 2, name="A", length=50.0, oneway=True)
+        H = hx.contract_short_splits(G, max_combined_len=450.0)
+        self.assertIn(2, H.nodes())
+
+    def test_convert_handles_submicrosecond_timestamps(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            csv_path = Path(tmp) / "subus.csv"
+            pq_path = Path(tmp) / "subus.parquet"
+            csv_path.write_text(
+                ",s1,s2\n"
+                "2020-01-01 00:00:00.000000500,45.0,55.0\n",
+                encoding="utf-8",
+            )
+            res = ctp.convert(csv_path, pq_path)
+            self.assertEqual(res["parquet_records"], 2)
+
+    def test_gigo_audit_handles_all_nat_and_detects_missing_steps(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            all_nat = Path(tmp) / "all_nat.csv"
+            all_nat.write_text(",s1\nbad1,50.0\nbad2,60.0\n", encoding="utf-8")
+            stats, _, hourly = audit.audit_file(all_nat)
+            self.assertEqual(stats["invalid_timestamp_count"], 2)
+            self.assertTrue(hourly.empty)
+            self.assertIn("recorded_hour", hourly.columns)
+
+            gapped = Path(tmp) / "gapped.csv"
+            gapped.write_text(
+                ",s1\n"
+                "2017-03-12 01:55:00,60.0\n"
+                "2017-03-12 03:00:00,61.0\n",
+                encoding="utf-8",
+            )
+            g_stats, _, _ = audit.audit_file(gapped)
+            self.assertEqual(g_stats["missing_5min_step_count"], 12)
+
+    def test_hang_xanh_artifacts_consistency(self):
+        nodes_df = pd.read_csv(HERE / "hang_xanh_nodes.csv", encoding="utf-8-sig")
+        edges_df = pd.read_csv(HERE / "hang_xanh_edges.csv", encoding="utf-8-sig")
+        bidir_oneway = edges_df[edges_df["bidirectional_pair"] & edges_df["oneway"]]
+        self.assertTrue(bidir_oneway.empty, "Cạnh hai chiều không được gắn cờ oneway=True")
+        self.assertGreater(nodes_df["highway_classes"].nunique(), 1)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
-# Báo cáo kiểm tra chất lượng dữ liệu giao thông (GIGO)
+# Báo cáo kiểm toán chất lượng dữ liệu giao thông (GIGO)
 
-> Kiểm tra dữ liệu thô trước tiền xử lý; vận tốc tính bằng mph. Ngưỡng vật lý: `< 0` hoặc `> 80 mph`.
+> Kiểm toán dữ liệu thô trước tiền xử lý; vận tốc tính bằng mph. Ngưỡng vật lý: `< 0` hoặc `> 80 mph`.
 > Tỷ lệ 0/NaN tính trên tổng ô cảm biến-thời gian. Giá trị 0 được xem là sentinel mất tín hiệu. Q1/Q3/IQR tính trên vận tốc hữu hạn trong (0, 80] mph; zero sentinel, NaN và ngoại lai vật lý được loại khỏi phân bố tham chiếu IQR và báo riêng. Ngoại lai IQR dùng hàng rào Q1 − 1.5×IQR / Q3 + 1.5×IQR.
 > Cờ IQR là ứng viên cần kiểm tra, không đồng nghĩa lỗi chắc chắn và không tự động bị xóa; vận tốc thấp có thể là ùn tắc thật. Giờ trong ngày là giờ ghi trong timestamp nguồn (không tự gán múi giờ).
 > Nguồn: METR-LA và PEMS-BAY CSV, [Zenodo record 5146275](https://zenodo.org/records/5146275); dữ liệu gốc được giữ nguyên trong `data/raw/`.
@@ -10,6 +10,10 @@
 | Chỉ số | Kết quả |
 |---|---:|
 | Số mốc thời gian | 34272 |
+| Mốc thời gian không hợp lệ (NaT) | 0 |
+| Mốc thời gian bị trùng | 0 |
+| Bước thời gian không tăng nghiêm ngặt | 0 |
+| Số bước 5 phút bị thiếu trên trục thời gian (vd DST) | 0 |
 | Số cảm biến | 207 |
 | Khoảng thời gian | 2012-03-01 00:00:00 đến 2012-06-27 23:55:00 |
 | Tổng số ô | 7094304 |
@@ -22,9 +26,11 @@
 | Giá trị không hữu hạn (NaN/±Inf) | 0 |
 | Ngoại lai vật lý (<0 hoặc >80 mph) | 0 |
 | Tỷ lệ ngoại lai vật lý (%) | 0.000000 |
-| Ngoại lai IQR trong vận tốc quan sát hợp lệ | 781075 |
-| Tỷ lệ ngoại lai IQR trong vận tốc quan sát hợp lệ (%) | 11.981512 |
-| Tỷ lệ ngoại lai IQR trên tổng số ô (%) | 11.009889 |
+| Ngoại lai IQR gộp toàn mạng trong vận tốc quan sát hợp lệ | 781075 |
+| Tỷ lệ ngoại lai IQR gộp toàn mạng (%) | 11.981512 |
+| Tỷ lệ ngoại lai IQR gộp trên tổng số ô (%) | 11.009889 |
+| Tổng ứng viên IQR theo từng cảm biến (khớp GIGO) | 595274 |
+| Tỷ lệ ứng viên IQR theo từng cảm biến (%) | 9.131367 |
 | Min | 0.333333 |
 | Q1 | 57.125000 |
 | Median | 63.222222 |
@@ -120,6 +126,10 @@ Tỷ lệ ngoại lai vật lý theo giờ ghi nhận trong dữ liệu:
 | Chỉ số | Kết quả |
 |---|---:|
 | Số mốc thời gian | 52116 |
+| Mốc thời gian không hợp lệ (NaT) | 0 |
+| Mốc thời gian bị trùng | 0 |
+| Bước thời gian không tăng nghiêm ngặt | 0 |
+| Số bước 5 phút bị thiếu trên trục thời gian (vd DST) | 12 |
 | Số cảm biến | 325 |
 | Khoảng thời gian | 2017-01-01 00:00:00 đến 2017-06-30 23:55:00 |
 | Tổng số ô | 16937700 |
@@ -132,9 +142,11 @@ Tỷ lệ ngoại lai vật lý theo giờ ghi nhận trong dữ liệu:
 | Giá trị không hữu hạn (NaN/±Inf) | 0 |
 | Ngoại lai vật lý (<0 hoặc >80 mph) | 868 |
 | Tỷ lệ ngoại lai vật lý (%) | 0.005125 |
-| Ngoại lai IQR trong vận tốc quan sát hợp lệ | 1536246 |
-| Tỷ lệ ngoại lai IQR trong vận tốc quan sát hợp lệ (%) | 9.070724 |
-| Tỷ lệ ngoại lai IQR trên tổng số ô (%) | 9.069980 |
+| Ngoại lai IQR gộp toàn mạng trong vận tốc quan sát hợp lệ | 1536246 |
+| Tỷ lệ ngoại lai IQR gộp toàn mạng (%) | 9.070724 |
+| Tỷ lệ ngoại lai IQR gộp trên tổng số ô (%) | 9.069980 |
+| Tổng ứng viên IQR theo từng cảm biến (khớp GIGO) | 1633211 |
+| Tỷ lệ ứng viên IQR theo từng cảm biến (%) | 9.643251 |
 | Min | 3.000000 |
 | Q1 | 62.100000 |
 | Median | 65.300000 |

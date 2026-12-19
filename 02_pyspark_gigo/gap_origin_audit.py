@@ -31,12 +31,13 @@ def partitions(path: Path) -> dict[str, Path]:
 def read_month(path: Path | None, month: str) -> pd.DataFrame:
     if path is None:
         return pd.DataFrame({"sensor_id": pd.Series(dtype="str"),
-                             "timestamp": pd.Series(dtype="datetime64[ns]"),
+                             "timestamp": pd.Series(dtype="datetime64[us]"),
                              "speed": pd.Series(dtype="float64")})
     frame = pd.read_parquet(path, columns=["sensor_id", "timestamp", "speed"])
     if frame[["sensor_id", "timestamp"]].isna().any().any():
         raise ValueError(f"Null sensor_id or timestamp: {path}")
     frame["sensor_id"] = frame["sensor_id"].astype(str)
+    frame["timestamp"] = frame["timestamp"].astype("datetime64[us]")
     start = pd.Timestamp(f"{month}-01")
     end = start + pd.offsets.MonthBegin(1)
     if not frame["timestamp"].between(start, end, inclusive="left").all():
@@ -45,16 +46,21 @@ def read_month(path: Path | None, month: str) -> pd.DataFrame:
 
 
 def update_sensor(counts: dict, raw: pd.DataFrame, clean: pd.DataFrame, bounds: dict | None) -> None:
-    pair = raw[["timestamp", "speed"]].merge(
-        clean[["timestamp", "speed"]], on="timestamp", how="outer", suffixes=("_raw", "_clean"),
+    raw_df = raw[["timestamp", "speed"]].copy()
+    clean_df = clean[["timestamp", "speed"]].copy()
+    raw_df["timestamp"] = pd.to_datetime(raw_df["timestamp"]).astype("datetime64[us]")
+    clean_df["timestamp"] = pd.to_datetime(clean_df["timestamp"]).astype("datetime64[us]")
+    pair = raw_df.merge(
+        clean_df, on="timestamp", how="outer", suffixes=("_raw", "_clean"),
         indicator=True, validate="one_to_one",
     )
     raw_present = pair["_merge"] != "right_only"
     clean_present = pair["_merge"] != "left_only"
     removed = raw_present & ~clean_present
-    raw_speed = pair["speed_raw"]
-    raw_num = pd.to_numeric(raw_speed, errors="coerce")
+    raw_num = pd.to_numeric(pair["speed_raw"], errors="coerce")
+    clean_num = pd.to_numeric(pair["speed_clean"], errors="coerce")
     finite_raw = raw_present & np.isfinite(raw_num.to_numpy(dtype=np.float64, na_value=np.nan))
+    finite_clean = clean_present & np.isfinite(clean_num.to_numpy(dtype=np.float64, na_value=np.nan))
     invalid = raw_present & (~finite_raw | (raw_num <= 0) | (raw_num > 80))
     zero = raw_present & (raw_num == 0)
     outlier = raw_present & finite_raw & ((raw_num < 0) | (raw_num > 80))
@@ -73,7 +79,7 @@ def update_sensor(counts: dict, raw: pd.DataFrame, clean: pd.DataFrame, bounds: 
         "imputed_zero": raw_present & clean_present & zero,
         "imputed_outlier": raw_present & clean_present & outlier,
         "changed_valid": raw_present & clean_present & ~invalid
-                         & ((raw_speed - pair["speed_clean"]).abs() > 1e-9),
+                         & (~finite_clean | ((raw_num - clean_num).abs() > 1e-9)),
         "clean_only": ~raw_present & clean_present, "raw_off_grid_inside": off_grid,
     }
     for field, condition in conditions.items():

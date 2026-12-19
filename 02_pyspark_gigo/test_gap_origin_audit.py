@@ -6,7 +6,11 @@ from unittest import mock
 
 import pandas as pd
 
-from gap_origin_audit import COUNT_FIELDS, main, read_month, update_sensor
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+from gap_origin_audit import COUNT_FIELDS, main, read_month, update_sensor  # noqa: E402
 
 
 class GapOriginTests(unittest.TestCase):
@@ -72,6 +76,20 @@ class GapOriginTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "missing from gap report"):
                     main()
             self.assertFalse(out_dir.exists())
+
+    def test_read_month_none_merges_with_us_timestamps_and_detects_clean_nan(self):
+        empty = read_month(None, "2020-01")
+        self.assertEqual(str(empty["timestamp"].dtype), "datetime64[us]")
+        ts_us = pd.Series(pd.to_datetime(["2020-01-01 00:00", "2020-01-01 00:05"])).astype("datetime64[us]")
+        raw = pd.DataFrame({"timestamp": ts_us, "speed": [50.0, 60.0]})
+        counts_empty = dict.fromkeys(COUNT_FIELDS, 0)
+        update_sensor(counts_empty, raw, empty, None)
+        self.assertEqual(counts_empty["removed_total"], 2)
+
+        clean_nan = pd.DataFrame({"timestamp": ts_us, "speed": [50.0, float("nan")]})
+        counts_nan = dict.fromkeys(COUNT_FIELDS, 0)
+        update_sensor(counts_nan, raw, clean_nan, {"first_ts": ts_us.iloc[0], "last_ts": ts_us.iloc[1]})
+        self.assertEqual(counts_nan["changed_valid"], 1)
 
 
 if __name__ == "__main__":

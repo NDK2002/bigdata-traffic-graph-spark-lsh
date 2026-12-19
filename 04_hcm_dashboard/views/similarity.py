@@ -79,9 +79,12 @@ def scaling_chart(view: pd.DataFrame, field: str, title: str, methods: list[str]
     if valid.empty:
         return None
     tooltip = make_tooltip(k_label)
-    multi_cfg = valid.groupby("method_label")["config"].nunique() > 1
+    valid["scale_cfg"] = [
+        data.scaling_config_key(m, p) for m, p in zip(valid["method"], valid["params"])
+    ]
+    multi_cfg = valid.groupby("method_label")["scale_cfg"].nunique() > 1
     valid["series"] = valid.apply(
-        lambda r: f"{r['method_label']} · {r['config']}" if multi_cfg.get(r["method_label"], False) else r["method_label"],
+        lambda r: f"{r['method_label']} · {r['scale_cfg']}" if multi_cfg.get(r["method_label"], False) else r["method_label"],
         axis=1,
     )
     color, shape = method_encodings(methods)
@@ -125,7 +128,7 @@ def _opt_int(row: pd.Series, col: str) -> str:
     return str(int(val)) if pd.notna(val) else "?"
 
 
-st.title("LSH/ANN Explorer: Exact KNN vs. Spark LSH vs. FAISS HNSW")
+st.title("LSH/ANN Explorer: Exact KNN · Spark LSH · FAISS (HNSW / IVF)")
 
 results = data.similarity_results()
 if results.empty:
@@ -206,7 +209,10 @@ else:
 
 st.subheader("Cấu hình đại diện theo quy mô chỉ mục")
 rep, rep_note = data.representative_subset(ok)
-st.caption(f"Cấu hình đại diện: {rep_note}." if rep_note else "Spark LSH bucketLength=4, FAISS HNSW M=32 / efSearch=64.")
+if rep_note:
+    st.caption(f"Cấu hình đại diện: {rep_note}.")
+elif not rep.empty:
+    st.caption("Cấu hình đại diện cho các phương pháp đang chọn.")
 if rep.empty:
     st.info("Lựa chọn này không có cấu hình đại diện.")
 else:
@@ -256,10 +262,26 @@ st.dataframe(results_table(subset[(subset["n_base"] == n_base) & subset["method"
 
 with st.expander(f"Dữ liệu thô của lựa chọn hiện tại ({dataset})"):
     st.dataframe(raw_subset, hide_index=True, width="stretch")
-    ds_slug = dataset.lower().replace(" (sạch)", "_cleaned").replace(" (thô)", "").replace("-", "_")
+    ds_slug = (
+        dataset.lower()
+        .replace(" · đồ thị 24d", "_graph_24d")
+        .replace(" (sạch)", "_cleaned")
+        .replace(" (thô)", "_raw")
+        .replace(" (sạch_graph_24d)", "_cleaned_graph_24d")
+        .replace(" (thô_graph_24d)", "_raw_graph_24d")
+        .replace("-", "_")
+        .replace(" ", "_")
+    )
+    ds_slug = "".join(ch for ch in ds_slug if ch.isalnum() or ch == "_").strip("_")
     st.download_button(
         "Tải CSV",
         raw_subset.to_csv(index=False),
         file_name=f"knn_lsh_faiss_{download_slug}_{ds_slug}.csv",
         mime="text/csv",
     )
+
+sim_figures = sorted((data.BENCH / "figures").glob("knn_lsh_faiss_*.png"))
+if sim_figures:
+    with st.expander("Biểu đồ tĩnh Recall–Độ trễ dùng trong báo cáo"):
+        for fig in sim_figures:
+            st.image(str(fig), caption=fig.name, width="stretch")

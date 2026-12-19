@@ -71,7 +71,7 @@ def default_data_dir() -> Path:
     for candidate in (PROJECT / "data", PROJECT.parent / "data"):
         if candidate.exists():
             return candidate
-    return PROJECT / "data"
+    return PROJECT.parent / "data" if PROJECT.name == "code" else PROJECT / "data"
 
 
 def to_uri(path: str | Path) -> str:
@@ -113,8 +113,18 @@ def slice_name(source: Path) -> str:
     return source.name.removesuffix(".parquet")
 
 
+def _source_files_and_mtime(source: Path) -> tuple[list[Path], float]:
+    if source.is_file():
+        return [source], source.stat().st_mtime
+    parts = sorted(p for p in source.iterdir() if p.is_dir() and p.name.startswith("year_month="))
+    files = [f for p in parts for f in sorted(p.glob("*.parquet"))] if parts else sorted(source.rglob("*.parquet"))
+    if not files:
+        raise ValueError(f"{source} không chứa tệp Parquet nào")
+    return files, max(f.stat().st_mtime for f in files)
+
+
 def iter_source_batches(source: Path):
-    """Đọc theo thứ tự thời gian: file đơn đọc tuần tự, thư mục partition đọc từng year_month tăng dần."""
+    """Đọc theo thứ tự thời gian: file đơn, thư mục partition year_month= hoặc thư mục Parquet phẳng."""
     import pyarrow.dataset as ds
 
     columns = ["timestamp", "sensor_id", "speed"]
@@ -122,19 +132,24 @@ def iter_source_batches(source: Path):
         yield from ds.dataset(source, format="parquet").to_batches(columns=columns, batch_size=200_000)
         return
     parts = sorted(p for p in source.iterdir() if p.is_dir() and p.name.startswith("year_month="))
-    if not parts:
-        raise ValueError(f"{source} không phải file Parquet hoặc thư mục partition year_month=")
-    for part in parts:
-        files = sorted(part.glob("*.parquet"))
-        yield from ds.dataset(files, format="parquet").to_batches(columns=columns, batch_size=200_000)
+    if parts:
+        for part in parts:
+            files = sorted(part.glob("*.parquet"))
+            yield from ds.dataset(files, format="parquet").to_batches(columns=columns, batch_size=200_000)
+        return
+    files = sorted(source.rglob("*.parquet"))
+    if not files:
+        raise ValueError(f"{source} không phải file Parquet hoặc thư mục chứa tệp Parquet")
+    yield from ds.dataset(files, format="parquet").to_batches(columns=columns, batch_size=200_000)
 
 
 def prepare_slice(source: Path, rows: int, slice_dir: Path) -> Path:
     import pyarrow as pa
     import pyarrow.parquet as pq
 
+    _, source_mtime = _source_files_and_mtime(source)
     target = slice_dir / f"{slice_name(source)}_{rows}.parquet"
-    if target.exists() and target.stat().st_mtime >= source.stat().st_mtime \
+    if target.exists() and target.stat().st_mtime >= source_mtime \
             and pq.ParquetFile(target).metadata.num_rows == rows:
         return target
     schema = pa.schema([("timestamp", pa.timestamp("us")), ("sensor_id", pa.string()), ("speed", pa.float64())])
@@ -308,7 +323,11 @@ def checksum_report(rows: list[dict]) -> list[str]:
     for (size, task), engines in sorted(by_key.items()):
         values = [v for vals in engines.values() for v in vals]
         counts = {c for c, _ in values}
-        sums = [s for _, s in values]
+        sums = [float(s) for _, s in values]
+        if not all(math.isfinite(s) for s in sums):
+            problems.append(f"{task} @ {size:,}: phát hiện checksum NaN/Inf ({sums})")
+            print(f"  {task:<22} {size:>10,}  result_rows={sorted(counts)}  rel_diff=NaN       LỆCH")
+            continue
         ref = max(abs(s) for s in sums) or 1.0
         rel = (max(sums) - min(sums)) / ref
         status = "khớp" if len(counts) == 1 and rel <= CHECKSUM_REL_TOL else "LỆCH"

@@ -28,11 +28,21 @@ def convert(source: Path, destination: Path, chunk_rows: int = 1000) -> dict:
             wide.index = pd.to_datetime(wide.index, errors="raise")
             wide.columns = wide.columns.map(str)
             nrows, nsensors = wide.shape
+            if nsensors == 0:
+                raise ValueError(f"No sensor columns found in {source}")
+            if nrows == 0:
+                continue
+            non_num = [c for c in wide.columns if not pd.api.types.is_numeric_dtype(wide[c])]
+            if non_num:
+                wide = wide.copy()
+                for c in non_num:
+                    wide[c] = pd.to_numeric(wide[c], errors="coerce")
             # Build Arrow columns directly in row-major order to avoid a large
             # intermediate pandas melt and preserve the source float64 values.
             matrix = wide.to_numpy(dtype="float64", copy=False)
+            ts_us = wide.index.to_numpy(dtype="datetime64[us]")
             table = pa.Table.from_arrays([
-                pa.array(np.repeat(wide.index.to_numpy(), nsensors), type=pa.timestamp("us")),
+                pa.array(np.repeat(ts_us, nsensors), type=pa.timestamp("us")),
                 pa.array(np.tile(wide.columns.to_numpy(dtype=str), nrows), type=pa.string()),
                 pa.array(matrix.reshape(-1), type=pa.float64(), from_pandas=True),
             ], schema=SCHEMA)
@@ -79,7 +89,7 @@ def default_data_dir() -> Path:
     for candidate in (project / "data", project.parent / "data"):
         if candidate.exists():
             return candidate
-    return project / "data"
+    return project.parent / "data" if project.name == "code" else project / "data"
 
 
 def main() -> None:

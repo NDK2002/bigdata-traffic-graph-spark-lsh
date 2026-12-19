@@ -64,12 +64,12 @@ METHOD_SHAPES = {
     "faiss_ivf_pq": "triangle-down",
     "spark_lsh_join": "triangle-up",
 }
-# Cấu hình đại diện: Spark LSH bucketLength=4, FAISS HNSW M=32 / efSearch=64.
+# Cấu hình đại diện: Spark LSH bucketLength=4, FAISS HNSW M=32 / efConstruction=40 / efSearch=64.
 REPRESENTATIVE = {
     "exact_knn": {},
-    "spark_lsh": {"bucketLength": "4"},
-    "spark_lsh_join": {"bucketLength": "4"},
-    "faiss_hnsw": {"M": "32", "efSearch": "64"},
+    "spark_lsh": {"bucketLength": "4", "numHashTables": "8"},
+    "spark_lsh_join": {"bucketLength": "4", "numHashTables": "8"},
+    "faiss_hnsw": {"M": "32", "efConstruction": "40", "efSearch": "64"},
     "faiss_ivf_flat": {"nprobe": "16"},
     "faiss_ivf_pq": {"nprobe": "16"},
 }
@@ -267,8 +267,19 @@ def config_label(method: str, params: str) -> str:
         return (f"nlist={parts.get('nlist', '?')}, M={parts.get('M', '?')}, "
                 f"nbits={parts.get('nbits', '?')}, nprobe={parts.get('nprobe', '?')}")
     if "refine_fp64" in params:
-        return "vét cạn + refine fp64"
+        threads = parts.get("threads")
+        return f"vét cạn + refine fp64 (threads={threads})" if threads else "vét cạn + refine fp64"
     return params
+
+
+def scaling_config_key(method: str, params: str) -> str:
+    """Khóa cấu hình bất biến theo quy mô n_base (bỏ nlist thay đổi theo sqrt(n_base) ở IVF)."""
+    parts = parse_params(params)
+    if method == "faiss_ivf_flat":
+        return f"nprobe={parts.get('nprobe', '?')}"
+    if method == "faiss_ivf_pq":
+        return f"M={parts.get('M', '?')}, nbits={parts.get('nbits', '?')}, nprobe={parts.get('nprobe', '?')}"
+    return config_label(method, params)
 
 
 def is_representative(method: str, params: str) -> bool:
@@ -302,9 +313,14 @@ def _similarity_results(path: str, mtime_ns: int) -> pd.DataFrame:
     df["representative"] = [is_representative(m, p) for m, p in zip(df["method"], df["params"])]
     stride_s = _fmt_num_col(df["stride"]) if "stride" in df.columns else pd.Series("?", index=df.index)
     k_s = _fmt_num_col(df["k"]) if "k" in df.columns else pd.Series("10", index=df.index)
+    split_s = (
+        df["split_mode"].fillna("random").astype(str)
+        if "split_mode" in df.columns
+        else pd.Series("random", index=df.index)
+    )
     cpu_s = _fmt_num_col(df["cpu_logical"]) if "cpu_logical" in df.columns else pd.Series("?", index=df.index)
     df["batch_id"] = (
-        stride_s + "|" + k_s + "|"
+        stride_s + "|" + k_s + "|" + split_s + "|"
         + df.get("machine", pd.Series("?", index=df.index)).astype(str) + "|"
         + cpu_s + "|"
         + df.get("total_ram_gb", pd.Series("?", index=df.index)).astype(str) + "|"
@@ -318,10 +334,10 @@ def _summarise_non_ok(non_ok_raw: pd.DataFrame, dedup_cols: list[str]) -> pd.Dat
         return non_ok_raw.copy()
     dedup = non_ok_raw.drop_duplicates(subset=dedup_cols).copy()
     if not dedup_cols:
-        dedup["repeats"] = non_ok_raw["run_id"].nunique() if "run_id" in non_ok_raw.columns else len(non_ok_raw)
+        dedup["repeats"] = len(non_ok_raw)
         return dedup
     grouped = non_ok_raw.groupby(dedup_cols, sort=False, dropna=False)
-    counts = (grouped["run_id"].nunique() if "run_id" in non_ok_raw.columns else grouped.size()).rename("repeats")
+    counts = grouped.size().rename("repeats")
     return dedup.drop(columns=["repeats"], errors="ignore").merge(counts.reset_index(), on=dedup_cols, how="left")
 
 
@@ -330,20 +346,23 @@ def summarise_similarity(subset: pd.DataFrame) -> tuple[pd.DataFrame, int]:
     if subset.empty:
         return subset, 0
     ok = subset[subset["status"] == "ok"].copy()
-    dedup_cols = [c for c in ("dataset", "stride", "k", "n_base", "method", "params", "status") if c in subset.columns]
+    dedup_cols = [
+        c for c in ("dataset", "stride", "k", "split_mode", "n_base", "method", "params", "status")
+        if c in subset.columns
+    ]
     non_ok = _summarise_non_ok(subset[subset["status"] != "ok"], dedup_cols)
     if ok.empty:
         max_repeats = int(non_ok["repeats"].max()) if not non_ok.empty else 0
         return non_ok, max_repeats
     key_cols = [
         c for c in (
-            "dataset", "dataset_name", "stride", "k", "n_base",
+            "dataset", "dataset_name", "stride", "k", "split_mode", "n_base",
             "method", "params", "method_label", "config", "representative", "status",
         )
         if c in ok.columns
     ]
     grouped = ok.groupby(key_cols, sort=False, dropna=False)
-    counts = (grouped["run_id"].nunique() if "run_id" in ok.columns else grouped.size()).rename("repeats")
+    counts = grouped.size().rename("repeats")
     max_ok_repeats = int(counts.max())
     max_non_ok_repeats = int(non_ok["repeats"].max()) if not non_ok.empty else 1
     max_repeats = max(max_ok_repeats, max_non_ok_repeats)
@@ -385,15 +404,18 @@ def representative_subset(ok: pd.DataFrame) -> tuple[pd.DataFrame, str]:
                 break
         else:
             lsh_note = ""
-    has_ivf_flat = (ok["method"] == "faiss_ivf_flat").any()
-    has_ivf_pq = (ok["method"] == "faiss_ivf_pq").any()
+    rep = ok[rep_mask]
+    has_rep_lsh = rep["method"].isin(lsh_methods).any()
+    has_hnsw = (rep["method"] == "faiss_hnsw").any()
+    has_ivf_flat = (rep["method"] == "faiss_ivf_flat").any()
+    has_ivf_pq = (rep["method"] == "faiss_ivf_pq").any()
     parts = [p for p in (
-        lsh_note if has_lsh else "",
-        "FAISS HNSW M=32 / efSearch=64",
+        lsh_note if has_rep_lsh else "",
+        "FAISS HNSW M=32 / efC=40 / efSearch=64" if has_hnsw else "",
         "FAISS IVF-Flat nprobe=16" if has_ivf_flat else "",
         "FAISS IVF-PQ nprobe=16" if has_ivf_pq else "",
     ) if p]
-    return ok[rep_mask], ", ".join(parts)
+    return rep, ", ".join(parts)
 
 
 def similarity_batches(df: pd.DataFrame) -> list[str]:
@@ -416,7 +438,9 @@ def similarity_batch_label(df: pd.DataFrame, batch_id: str) -> str:
     ds_txt = ", ".join(sorted(sub["dataset_name"].unique()))
     n_runs = int(sub["run_id"].nunique()) if "run_id" in sub.columns else 1
     max_n = fmt_int(sub["n_base"].max())
-    return (f"Mẻ stride={stride} · k={k_val} · {ds_txt} (đến {max_n}) · {n_runs} lượt chạy · "
+    split_val = str(row["split_mode"]) if "split_mode" in row and pd.notna(row["split_mode"]) else ""
+    split_txt = f" · {split_val}" if split_val else ""
+    return (f"Mẻ stride={stride} · k={k_val}{split_txt} · {ds_txt} (đến {max_n}) · {n_runs} lượt chạy · "
             f"{row['machine']} {int(row['cpu_logical'])} CPU {row['total_ram_gb']} GB")
 
 

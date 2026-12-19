@@ -131,6 +131,8 @@ K1_CONF = {
 def build_spark(master: str, driver_memory: str, conf: dict[str, str] | None = None,
                 app_name: str = "Nhom11-spark_env_check"):
     """SparkSession với cấu hình chuẩn K1_CONF; `conf` ghi đè/bổ sung (xem spark_tuning.py)."""
+    os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
+    os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
     from pyspark.sql import SparkSession
 
     builder = SparkSession.builder.master(master).appName(app_name).config("spark.driver.memory", driver_memory)
@@ -141,26 +143,53 @@ def build_spark(master: str, driver_memory: str, conf: dict[str, str] | None = N
     return spark
 
 
+def to_uri(path: str | Path) -> str:
+    value = str(path)
+    if "://" in value:
+        return value
+    resolved = Path(value).resolve()
+    if not os.environ.get("HADOOP_CONF_DIR"):
+        return str(resolved)
+    if os.name == "nt":
+        import ctypes
+
+        missing: list[str] = []
+        existing = resolved
+        while not existing.exists() and existing.parent != existing:
+            missing.append(existing.name)
+            existing = existing.parent
+        short = ctypes.create_unicode_buffer(32768)
+        length = ctypes.windll.kernel32.GetShortPathNameW(str(existing), short, len(short))
+        if 0 < length < len(short):
+            resolved = Path(short.value)
+            for part in reversed(missing):
+                resolved /= part
+    return resolved.as_uri()
+
+
 def sample_long_df(spark, rows: int):
-    """DataFrame long-format giả lập METR-LA: timestamp, sensor_id, speed, year_month, hour, day_of_week."""
+    """DataFrame long-format giả lập METR-LA đúng chuẩn Data Contract (TIMESTAMP_NTZ, DOUBLE, INT ISO)."""
     from pyspark.sql import functions as F
 
-    start_ts = 1330560000  # 2012-03-01 00:00:00 UTC (mốc bắt đầu METR-LA)
-    n_steps = rows // N_SENSORS + 1
+    if rows < 2:
+        raise ValueError("rows phải >= 2 để kiểm tra đủ 2 phân vùng year_month")
+    n_sensors = min(N_SENSORS, max(1, rows // 2))
+    n_steps = max(2, (rows + n_sensors - 1) // n_sensors)
+    step_sec = max(1, int((59 * 86400) // (n_steps - 1)))
     return (
         spark.range(rows)
-        .withColumn("sensor_id", (F.col("id") % N_SENSORS + 773_000).cast("string"))
-        .withColumn("step", (F.col("id") / N_SENSORS).cast("long"))
-        # Trải đều mốc 5 phút qua cả YEAR_MONTHS để có >= 2 partition.
+        .withColumn("sensor_id", (F.col("id") % n_sensors + 773_000).cast("string"))
+        .withColumn("step", (F.col("id") / n_sensors).cast("long"))
+        # Trải đều từ 2012-03-01 qua 2012-04 (TIMESTAMP_NTZ khớp Data Contract).
         .withColumn(
             "timestamp",
-            F.timestamp_seconds(F.lit(start_ts) + F.col("step") * F.lit(int(61 * 86400 / n_steps))),
+            F.expr(f"timestampadd(SECOND, cast(step * {step_sec} as INT), TIMESTAMP_NTZ '2012-03-01 00:00:00')"),
         )
-        .withColumn("speed", F.round(F.lit(65.0) - F.rand(seed=11) * 40, 2).cast("float"))
+        .withColumn("speed", F.round(F.lit(65.0) - F.rand(seed=11) * 40, 2).cast("double"))
+        .withColumn("hour", F.hour("timestamp").cast("int"))
+        .withColumn("day_of_week", (F.weekday("timestamp") + 1).cast("int"))
         .withColumn("year_month", F.date_format("timestamp", "yyyy-MM"))
-        .withColumn("hour", F.hour("timestamp").cast("byte"))
-        .withColumn("day_of_week", F.dayofweek("timestamp").cast("byte"))
-        .drop("id", "step")
+        .select("timestamp", "sensor_id", "speed", "hour", "day_of_week", "year_month")
     )
 
 
@@ -272,7 +301,7 @@ def main() -> int:
         if spark is not None:
             local_out = tmp / "metr_la_env_check.parquet"
             report.run("Parquet snappy + partitionBy(year_month) [local]",
-                       check_parquet_rw, spark, local_out.resolve().as_uri(), args.rows, local_out)
+                       check_parquet_rw, spark, to_uri(local_out), args.rows, local_out)
             report.run("Arrow pandas <-> Spark", check_arrow, spark)
             if args.hdfs:
                 report.run("Parquet snappy + partitionBy(year_month) [HDFS]",

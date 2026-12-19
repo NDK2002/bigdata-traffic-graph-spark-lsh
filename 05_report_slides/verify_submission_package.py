@@ -29,7 +29,7 @@ CODE_MODULES = (
     "03_benchmarks_similarity",
     "04_hcm_dashboard",
 )
-CODE_ROOT_FILES = ("README.md", "requirements.txt")
+CODE_ROOT_FILES = ("requirements.txt",)
 FORBIDDEN_SLIDE_TOKENS = (
     "[T3]",
     "[K7]",
@@ -147,6 +147,9 @@ def check_parity(repo: Path, sub: Path) -> tuple[bool, str]:
         pairs.append((repo / f, sub_code / f))
 
     mismatches: list[str] = []
+    sub_readme = sub_code / "README.md"
+    if not sub_readme.is_file() or sub_readme.stat().st_size == 0:
+        mismatches.append("Thiếu hoặc rỗng: 03 Sản phẩm\\1. Bộ data + code\\code\\README.md")
     checked = 0
     for src, dst in pairs:
         if not src.exists() or not dst.exists():
@@ -181,7 +184,7 @@ def check_parity(repo: Path, sub: Path) -> tuple[bool, str]:
 
     if mismatches:
         return False, f"{len(mismatches)} sai lệch: {'; '.join(mismatches[:5])}"
-    return True, f"Khớp SHA-256 100% trên toàn bộ {checked} tệp (DOCX, PDF, PPTX, 4 phân hệ code, README, requirements)"
+    return True, f"Khớp SHA-256 100% trên toàn bộ {checked} tệp (DOCX, PDF, PPTX, 4 phân hệ code, requirements; code/README.md độc lập hợp lệ)"
 
 
 def check_report_docx_pdf(sub: Path) -> tuple[bool, str]:
@@ -381,7 +384,7 @@ def check_videos(sub: Path, require_videos: bool) -> list[tuple[str, str, str]]:
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--skip-tests", action="store_true", help="Bỏ qua chạy 52 unit test (chỉ kiểm tra cấu trúc/đồng bộ)")
+    p.add_argument("--skip-tests", action="store_true", help="Bỏ qua chạy unit test (chỉ kiểm tra cấu trúc/đồng bộ)")
     p.add_argument("--require-videos", action="store_true", help="Bắt buộc đủ 2 video .mp4 (trả mã lỗi 1 nếu thiếu)")
     return p.parse_args()
 

@@ -69,11 +69,14 @@ def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 2 * r * math.asin(math.sqrt(a))
 
 
-def road_group(name: str) -> str:
+def road_group(name: object) -> str:
+    if pd.isna(name):
+        return "Khác"
+    text = str(name)
     for road in MAIN_ROADS:
-        if road in name:
+        if road in text:
             return road
-    return name
+    return text
 
 
 def legend_label(color: str, text: str) -> str:
@@ -138,18 +141,27 @@ def check_hang_xanh(nodes: pd.DataFrame, edges: pd.DataFrame) -> tuple[list[Chec
                         ", ".join(flag_mismatch)))
     twoway_no_reverse = edges.loc[~edges["oneway"].astype(bool) & ~edges["has_reverse"], "edge_id"].tolist()
     checks.append(Check("Cạnh oneway=False có cạnh ngược", not twoway_no_reverse, ", ".join(twoway_no_reverse)))
-    by_pair = edges.set_index(["u", "v"])["oneway"].astype(bool)
+    by_pair = edges.drop_duplicates(["u", "v"]).set_index(["u", "v"])["oneway"].astype(bool)
     oneway_conflict = sorted({tuple(sorted((u, v))) for (u, v), ow in by_pair.items()
-                              if (v, u) in by_pair.index and by_pair[(v, u)] != ow})
+                              if (v, u) in by_pair.index and bool(by_pair.loc[(v, u)]) != bool(ow)})
     checks.append(Check("Hai chiều của cùng cặp nút thống nhất cờ oneway", not oneway_conflict,
                         ", ".join(f"HX_{a:02d}↔HX_{b:02d}" for a, b in oneway_conflict)))
 
-    edges["straight_m"] = [haversine_m(*pos.loc[u], *pos.loc[v]) for u, v in zip(edges["u"], edges["v"])]
-    edges["length_ratio"] = edges["length"] / edges["straight_m"]
+    straight_vals = []
+    for u, v in zip(edges["u"], edges["v"]):
+        if u in pos.index and v in pos.index:
+            straight_vals.append(haversine_m(*pos.loc[u], *pos.loc[v]))
+        else:
+            straight_vals.append(float("nan"))
+    edges["straight_m"] = straight_vals
+    edges["length_ratio"] = edges["length"] / edges["straight_m"].replace(0.0, float("nan"))
+    valid_ratios = edges["length_ratio"].dropna()
     short = edges.loc[edges["length_ratio"] < LENGTH_RATIO_MIN]
-    checks.append(Check(f"Độ dài cạnh ≥ {LENGTH_RATIO_MIN:.0%} khoảng cách đường chim bay", short.empty,
+    min_ratio_txt = f"tỷ lệ nhỏ nhất {valid_ratios.min():.3f}" if not valid_ratios.empty else "không xác định"
+    checks.append(Check(f"Độ dài cạnh ≥ {LENGTH_RATIO_MIN:.0%} khoảng cách đường chim bay",
+                        short.empty and len(valid_ratios) == len(edges),
                         ", ".join(f"{r.edge_id} ({r.length:.0f}/{r.straight_m:.0f} m)" for r in short.itertuples())
-                        or f"tỷ lệ nhỏ nhất {edges['length_ratio'].min():.3f}"))
+                        or min_ratio_txt))
     return checks, edges
 
 
@@ -200,7 +212,11 @@ def build_hang_xanh_map(nodes: pd.DataFrame, edges: pd.DataFrame, out: Path) -> 
             PolyLineTextPath(line, "  ►  ", repeat=True, offset=6,
                              attributes={"fill": color, "font-size": "14"}).add_to(groups[e.group])
 
-    node_layer = folium.FeatureGroup(name="Nút giao HX_01–HX_20").add_to(fmap)
+    node_label = (
+        f"Nút giao {nodes['node_code'].iloc[0]}–{nodes['node_code'].iloc[-1]}"
+        if not nodes.empty else "Nút giao Hàng Xanh"
+    )
+    node_layer = folium.FeatureGroup(name=node_label).add_to(fmap)
     for r in nodes.itertuples():
         popup = (f"<b>{r.node_code}</b> (node_id {r.node_id})<br>{r.roads}<br>"
                  f"lat {r.lat:.6f}, lon {r.lon:.6f}<br>"
@@ -260,6 +276,9 @@ def build_metr_la_map(sensors: pd.DataFrame, audit: pd.DataFrame | None, out: Pa
         for lo, hi, color, label in ZERO_BUCKETS:
             part = data[(data["zero_pct"] >= lo) & (data["zero_pct"] < hi)]
             layers.append((part, color, f"{label} ({len(part)} cảm biến)"))
+        unmatched = data[data["zero_pct"].isna()]
+        if not unmatched.empty:
+            layers.append((unmatched, "#64748b", f"Chưa có dữ liệu audit ({len(unmatched)} cảm biến)"))
     else:
         layers = [(data, "#1f77b4", f"Cảm biến METR-LA ({len(data)})")]
 
@@ -267,8 +286,8 @@ def build_metr_la_map(sensors: pd.DataFrame, audit: pd.DataFrame | None, out: Pa
         group = folium.FeatureGroup(name=legend_label(color, label)).add_to(fmap)
         for r in part.itertuples():
             popup = f"<b>sensor {r.sensor_id}</b><br>lat {r.latitude:.5f}, lon {r.longitude:.5f}"
-            if audit is not None:
-                iqr_pct = 100 * r.iqr_outlier_count / r.observed_speed_count
+            if audit is not None and pd.notna(r.zero_pct):
+                iqr_pct = (100 * r.iqr_outlier_count / r.observed_speed_count) if r.observed_speed_count else 0.0
                 popup += (f"<br>zero sentinel: {r.zero_pct:.2f}%"
                           f"<br>ứng viên ngoại lai IQR: {iqr_pct:.2f}% vận tốc hợp lệ"
                           f"<br>Q1–Q3: {r.q1:.1f}–{r.q3:.1f} mph")

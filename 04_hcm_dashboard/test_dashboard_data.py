@@ -99,6 +99,64 @@ class DashboardSimilarityTests(unittest.TestCase):
         self.assertEqual(max_repeats, 2)
         self.assertEqual(int(out.iloc[0]["repeats"]), 2)
 
+    def test_summarise_aggregates_duplicate_rows_within_same_run_id(self):
+        df = self._sample_rows([
+            {"run_id": "same_run", "method": "exact_knn", "lat_mean_ms": 1.0},
+            {"run_id": "same_run", "method": "exact_knn", "lat_mean_ms": 5.0},
+        ])
+        out, max_repeats = data.summarise_similarity(df)
+        self.assertEqual(len(out), 1)
+        self.assertEqual(max_repeats, 2)
+        self.assertEqual(float(out.iloc[0]["lat_mean_ms"]), 3.0)
+        self.assertEqual(int(out.iloc[0]["repeats"]), 2)
+
+    def test_representative_pins_ef_construction_and_guards_hnsw_caption(self):
+        self.assertTrue(data.is_representative("faiss_hnsw", "M=32;efConstruction=40;efSearch=64"))
+        self.assertFalse(data.is_representative("faiss_hnsw", "M=32;efConstruction=100;efSearch=64"))
+        self.assertFalse(data.is_representative("faiss_hnsw", "M=32;efConstruction=200;efSearch=64"))
+
+        only_exact = self._sample_rows([{"run_id": "r1", "method": "exact_knn", "representative": True}])
+        rep, note = data.representative_subset(only_exact)
+        self.assertEqual(len(rep), 1)
+        self.assertNotIn("FAISS HNSW", note)
+
+        non_rep_hnsw = self._sample_rows([
+            {"run_id": "r1", "method": "exact_knn", "representative": True},
+            {
+                "run_id": "r1",
+                "method": "faiss_hnsw",
+                "params": "M=32;efConstruction=100;efSearch=64",
+                "method_label": "FAISS HNSW",
+                "config": "M=32, efC=100, efSearch=64",
+                "representative": False,
+            },
+        ])
+        rep2, note2 = data.representative_subset(non_rep_hnsw)
+        self.assertEqual(len(rep2), 1)
+        self.assertNotIn("FAISS HNSW", note2)
+
+    def test_summarise_keeps_random_and_temporal_split_modes_separate(self):
+        df = self._sample_rows([
+            {"run_id": "r1", "split_mode": "random", "lat_mean_ms": 1.0},
+            {"run_id": "r2", "split_mode": "temporal", "lat_mean_ms": 5.0},
+        ])
+        out, max_repeats = data.summarise_similarity(df)
+        self.assertEqual(len(out), 2)
+        self.assertEqual(max_repeats, 1)
+        self.assertEqual(set(out["split_mode"]), {"random", "temporal"})
+
+    def test_scaling_config_key_groups_ivf_across_nlist_values(self):
+        k1 = data.scaling_config_key("faiss_ivf_flat", "nlist=100;nprobe=16")
+        k2 = data.scaling_config_key("faiss_ivf_flat", "nlist=688;nprobe=16")
+        self.assertEqual(k1, k2)
+        pq1 = data.scaling_config_key("faiss_ivf_pq", "nlist=100;M=4;nbits=8;nprobe=16")
+        pq2 = data.scaling_config_key("faiss_ivf_pq", "nlist=1114;M=4;nbits=8;nprobe=16")
+        self.assertEqual(pq1, pq2)
+        self.assertEqual(
+            data.config_label("exact_knn", "faiss.IndexFlatL2+refine_fp64(x4);threads=1"),
+            "vét cạn + refine fp64 (threads=1)",
+        )
+
 
 
 class DashboardFormatTests(unittest.TestCase):

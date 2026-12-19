@@ -54,7 +54,7 @@ def default_data_dir() -> Path:
     for candidate in (PROJECT / "data", PROJECT.parent / "data"):
         if candidate.exists():
             return candidate
-    return PROJECT / "data"
+    return PROJECT.parent / "data" if PROJECT.name == "code" else PROJECT / "data"
 
 
 PROFILES = ("spark_default", "k1_baseline", "tuned")
@@ -260,8 +260,8 @@ def markdown_table(summary: list[dict], failures: list[dict], profiles: list[str
             vals.append(f"{s['wall_s']:.2f}" if s else failed.get((n, task, p), "—"))
         tuned, k1, dflt = (cell.get((n, task, p)) for p in ("tuned", "k1_baseline", "spark_default"))
         ram = f"{tuned['peak_rss_mb']:.0f}" if tuned else "—"
-        sp_k1 = f"{k1['wall_s'] / tuned['wall_s']:.2f}×" if tuned and k1 else "—"
-        sp_df = f"{dflt['wall_s'] / tuned['wall_s']:.2f}×" if tuned and dflt else "—"
+        sp_k1 = f"{k1['wall_s'] / tuned['wall_s']:.2f}×" if tuned and k1 and tuned["wall_s"] > 0 else "—"
+        sp_df = f"{dflt['wall_s'] / tuned['wall_s']:.2f}×" if tuned and dflt and tuned["wall_s"] > 0 else "—"
         lines.append(f"| {n:,} | `{task}` | " + " | ".join(vals) + f" | {ram} | {sp_k1} | {sp_df} |")
     return "\n".join(lines)
 

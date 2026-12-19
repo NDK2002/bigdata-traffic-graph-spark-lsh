@@ -6,13 +6,19 @@ import csv
 import json
 import os
 import shutil
+import sys
 import tempfile
 import time
+from datetime import timezone
 from pathlib import Path
 
 import numpy as np
 
-import smoke_test_lsh_faiss as k3
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+import smoke_test_lsh_faiss as k3  # noqa: E402
 
 MAX_PAIRED_WINDOWS = 500_000
 
@@ -111,8 +117,12 @@ def main() -> int:
     parser.add_argument("--window", type=int, default=12)
     parser.add_argument("--stride", type=int, default=12)
     parser.add_argument("--seed", type=int, default=11)
+    parser.add_argument("--split-mode", choices=("auto", "temporal", "random"), default="auto",
+                        help="Chế độ tách base/queries (mặc định auto -> temporal chống rò rỉ)")
     parser.add_argument("--raw-keep-zero", action="store_true",
                         help="Include raw windows containing zero sentinels for exploratory comparison")
+    parser.add_argument("--raw-enforce-bounds", action="store_true",
+                        help="Drop raw windows with physical outliers (>80 mph) before pairing (off by default)")
     parser.add_argument("--master", default="local[4]")
     parser.add_argument("--driver-memory", default="3g")
     parser.add_argument("--shuffle-partitions", type=int, default=16)
@@ -136,7 +146,7 @@ def main() -> int:
     args.hash_tables = 8
     args.join_quantile = -1.0
     args.calib_queries = 0
-    args.split_mode = "random"
+    args.split_mode = k3.resolve_split_mode(args.split_mode, args.window, args.stride)
     args.hnsw_m = 32
     args.ef_construction = 40
     args.ef_search = [16, 32, 64, 128]
@@ -146,7 +156,10 @@ def main() -> int:
     try:
         from pyspark.sql import functions as F
 
-        raw = k3.sliding_windows(spark, args.raw, args.window, args.stride, args.raw_keep_zero).select(
+        raw = k3.sliding_windows(
+            spark, args.raw, args.window, args.stride, args.raw_keep_zero,
+            enforce_physical_bounds=args.raw_enforce_bounds,
+        ).select(
             "sensor_id", "start_ts", "end_ts", F.col("values").alias("raw_values")
         )
         clean = k3.sliding_windows(spark, args.clean, args.window, args.stride).select(
@@ -160,11 +173,26 @@ def main() -> int:
         keys, raw_x, clean_x = load_paired_windows(ordered, args.window)
         if len(keys) != needed:
             raise ValueError(f"Need {needed} shared windows; found {len(keys)}")
-        print(f"Selected {len(keys)} shared window keys in {time.perf_counter() - started:.1f}s", flush=True)
+        ts_sec = np.asarray(
+            [int((end if end.tzinfo is not None else end.replace(tzinfo=timezone.utc)).timestamp()) for _, _, end in keys],
+            dtype=np.int64,
+        )
+        buffer_sec = args.window * k3.STEP_SECONDS if args.split_mode == "temporal" else 0
+        if args.split_mode == "temporal":
+            # Khi chia temporal, cần thêm cửa sổ cho vùng đệm nên tự điều chỉnh n_base khả dụng.
+            pool_tmp, _, _ = k3.split_windows(
+                raw_x, None, args.n_queries, args.seed,
+                calib_queries=0, split_mode="temporal", timestamps=ts_sec, buffer_seconds=buffer_sec,
+            )
+            eff_n_base = min(args.n_base, len(pool_tmp))
+        else:
+            eff_n_base = args.n_base
+        print(f"Selected {len(keys)} shared window keys (split={args.split_mode}, n_base={eff_n_base}) "
+              f"in {time.perf_counter() - started:.1f}s", flush=True)
         print("Evaluating raw...", flush=True)
-        raw_results = k3.evaluate(spark, raw_x, args.n_base, args)
+        raw_results = k3.evaluate(spark, raw_x, eff_n_base, args, timestamps=ts_sec)
         print("Evaluating clean on identical keys...", flush=True)
-        clean_results = k3.evaluate(spark, clean_x, args.n_base, args)
+        clean_results = k3.evaluate(spark, clean_x, eff_n_base, args, timestamps=ts_sec)
     finally:
         spark.stop()
 
@@ -172,19 +200,22 @@ def main() -> int:
         raise RuntimeError("At least one similarity search method did not complete successfully")
     if any(row["recall_at_k"] != 1.0 for row in raw_results + clean_results if row["method"] == "exact_knn"):
         raise RuntimeError("Exact KNN recall differs from 1.0")
-    _, _, _, _, query_idx, _ = k3.split_windows(
-        raw_x, args.n_base, args.n_queries, args.seed,
-        calib_queries=args.calib_queries, split_mode=args.split_mode, return_indices=True,
+    _, _, _, base_idx, query_idx, _ = k3.split_windows(
+        raw_x, eff_n_base, args.n_queries, args.seed,
+        calib_queries=args.calib_queries, split_mode=args.split_mode,
+        timestamps=ts_sec, buffer_seconds=buffer_sec, return_indices=True,
     )
     query_indices = set(query_idx.tolist())
+    base_indices = set(base_idx.tolist())
     output.mkdir(parents=True, exist_ok=False)
     with (output / "selected_windows.csv").open("x", encoding="utf-8-sig", newline="") as stream:
         writer = csv.writer(stream)
         writer.writerow(["sensor_id", "start_ts", "end_ts", "role", "raw_values", "clean_values"])
         for i, (sensor, start, end) in enumerate(keys):
-            writer.writerow([sensor, start.isoformat(), end.isoformat(), "query" if i in query_indices else "base",
+            role = "query" if i in query_indices else ("base" if i in base_indices else "buffer")
+            writer.writerow([sensor, start.isoformat(), end.isoformat(), role,
                              json.dumps(raw_x[i].tolist()), json.dumps(clean_x[i].tolist())])
-    fields = ["dataset", "n_base", "n_queries", "dim", "k", "method", "params", "status", "build_s", "index_mb",
+    fields = ["dataset", "n_base", "n_queries", "split_mode", "dim", "k", "method", "params", "status", "build_s", "index_mb",
               "build_peak_rss_mb", "queries_timed", "recall_at_k", "candidate_frac", "lat_mean_ms", "lat_p50_ms",
               "lat_p95_ms", "qps"]
     with (output / "results.csv").open("x", encoding="utf-8-sig", newline="") as stream:
@@ -196,12 +227,13 @@ def main() -> int:
     changed = np.any(raw_x != clean_x, axis=1)
     metadata = {
         "raw": os.path.abspath(args.raw), "clean": os.path.abspath(args.clean),
-        "n_base": args.n_base, "n_queries": args.n_queries, "lsh_queries": args.lsh_queries,
-        "window": args.window, "stride": args.stride, "seed": args.seed, "master": args.master,
-        "raw_keep_zero": args.raw_keep_zero,
+        "n_base": eff_n_base, "n_queries": args.n_queries, "lsh_queries": args.lsh_queries,
+        "window": args.window, "stride": args.stride, "seed": args.seed, "split_mode": args.split_mode,
+        "master": args.master, "raw_keep_zero": args.raw_keep_zero,
+        "raw_enforce_bounds": args.raw_enforce_bounds,
         "driver_memory": args.driver_memory, "shuffle_partitions": args.shuffle_partitions,
         "selection": "inner join by sensor_id/start_ts/end_ts; order by xxhash64(key, seed), then key; staged via Parquet",
-        "split": "k3.split_windows(split_mode=random, seed=seed, return_indices=True)",
+        "split": f"k3.split_windows(split_mode={args.split_mode}, seed=seed, return_indices=True)",
         "changed_selected_windows": int(changed.sum()),
         "changed_selected_values": int(np.count_nonzero(raw_x != clean_x)),
         "join_tested": False, "elapsed_seconds": round(time.perf_counter() - started, 2),

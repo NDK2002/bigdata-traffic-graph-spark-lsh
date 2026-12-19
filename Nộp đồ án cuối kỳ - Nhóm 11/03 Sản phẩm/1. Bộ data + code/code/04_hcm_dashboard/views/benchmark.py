@@ -204,7 +204,7 @@ with st.expander("Dữ liệu thô của lần chạy"):
     st.dataframe(run, hide_index=True, width="stretch")
     st.download_button("Tải CSV", run.to_csv(index=False), file_name=f"benchmark_{run_id}.csv", mime="text/csv")
 
-figures = sorted((data.BENCH / "figures").glob("*.png"))
+figures = sorted((data.BENCH / "figures").glob("benchmark_*.png"))
 if figures:
     with st.expander("Biểu đồ tĩnh dùng trong báo cáo"):
         for fig in figures:

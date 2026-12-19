@@ -1,11 +1,14 @@
 {
-  "input": "data/interim/pems-bay.parquet",
+  "input": "data/interim/pems_bay_sample.parquet",
   "output": "data/interim/pems_bay_cleaned.parquet",
   "method": {
     "zero_nan_and_physical_outliers": "convert to missing; physical range is (0, 80] mph",
     "interpolation": "linear by timestamp, only internal gaps up to max_gap_steps on exact 5-minute grid",
     "iqr": "per-sensor 1.5*IQR candidates; preserved by default because low speeds may be real congestion",
-    "iqr_action": "flag"
+    "iqr_action": "flag",
+    "causal_only": false,
+    "split_ts": null,
+    "unresolved": "rows still missing after interpolation are dropped; the 5-minute grid is not continuous"
   },
   "before_cleaning": {
     "input_rows": 16937700,
@@ -13,12 +16,14 @@
     "source_nan_count": 0,
     "zero_sentinel_count": 521,
     "physical_outlier_count": 868,
-    "iqr_candidate_count": 1632911,
+    "iqr_candidate_count": 1632935,
     "imputed_count": 868,
     "unresolved_count": 521,
     "iqr_action": "flag",
     "max_gap_steps": 3,
-    "max_gap_minutes": 15
+    "max_gap_minutes": 15,
+    "causal_only": false,
+    "split_ts": null
   },
   "after_cleaning": {
     "output_rows": 16937179,
@@ -37,5 +42,5 @@
       "2017-06"
     ]
   },
-  "elapsed_seconds": 57.131
+  "elapsed_seconds": 70.112
 }

@@ -109,16 +109,18 @@ def run_dataset(spark, source: Path, args, save) -> list[dict]:
     vectorize_s = round(time.perf_counter() - start, 2)
     split_mode = k3.resolve_split_mode(getattr(args, "split_mode", "auto"), args.window, args.stride)
     buffer_sec = args.window * k3.STEP_SECONDS if split_mode == "temporal" else 0
+    n_windows, dim_x = len(x), x.shape[1]
     ds_name = f"{source.name}+graph" if adj_mx else source.name
-    print(f"\n=== {ds_name}: {len(x):,} cửa sổ × {x.shape[1]} chiều | split={split_mode} | vectorize {vectorize_s}s ===")
+    print(f"\n=== {ds_name}: {n_windows:,} cửa sổ × {dim_x} chiều | split={split_mode} | vectorize {vectorize_s}s ===")
 
     # Cố định tập truy vấn và tập hiệu chỉnh ngưỡng join (mặc định 50 để tránh rò rỉ oracle);
     # tập chỉ mục quy mô n là n phần tử đầu của phần còn lại (lồng nhau theo quy mô, tách khỏi vùng đệm temporal).
-    calib_n = getattr(args, "calib_queries", 50)
+    calib_n = 0 if args.skip_lsh or args.join_quantile < 0 else getattr(args, "calib_queries", 50)
     pool, queries, calib = k3.split_windows(
         x, None, args.n_queries, args.seed,
         calib_queries=calib_n, split_mode=split_mode, timestamps=ts_sec, buffer_seconds=buffer_sec,
     )
+    del x, ts_sec
     s_threads = getattr(args, "faiss_search_threads", 1)
     b_threads = getattr(args, "faiss_build_threads", 0) or None
     batch_mode = getattr(args, "batch_search", False)
@@ -128,7 +130,8 @@ def run_dataset(spark, source: Path, args, save) -> list[dict]:
         base = np.ascontiguousarray(pool[:n])
         t0 = time.perf_counter()
         true_kth = k3.exact_kth(base, queries, args.k)
-        calib_true_kth = k3.exact_kth(base, calib, args.k) if calib is not None else None
+        need_calib = calib is not None and not args.skip_lsh and args.join_quantile >= 0 and n <= args.join_max_base
+        calib_true_kth = k3.exact_kth(base, calib, args.k) if need_calib else None
         print(f"-- n_base={n:,}: ground truth {time.perf_counter() - t0:.1f}s", flush=True)
         base_c, queries_c = k3.center(base, queries)
         size_rows = [k3.run_exact(base_c, queries_c, true_kth, args.k, raw_base=base, raw_queries=queries,
@@ -145,17 +148,17 @@ def run_dataset(spark, source: Path, args, save) -> list[dict]:
         for m_links in args.hnsw_m:
             size_rows += k3.run_hnsw(base_c, queries_c, true_kth, args.k, m_links, args.ef_construction,
                                      args.ef_search, search_threads=s_threads, build_threads=b_threads,
-                                     batch_search=batch_mode)
+                                     batch_search=batch_mode, raw_base=base, raw_queries=queries)
         if getattr(args, "include_ivf", False):
             size_rows += k3.run_ivf_flat(base_c, queries_c, true_kth, args.k, args.ivf_nlist, args.ivf_nprobe,
                                          search_threads=s_threads, build_threads=b_threads, batch_search=batch_mode,
-                                         seed=args.seed)
+                                         seed=args.seed, raw_base=base, raw_queries=queries)
             size_rows += k3.run_ivf_pq(base_c, queries_c, true_kth, args.k, args.ivf_nlist,
                                        args.ivf_pq_m, args.ivf_pq_nbits, args.ivf_nprobe,
                                        search_threads=s_threads, build_threads=b_threads, batch_search=batch_mode,
                                        raw_base=base, raw_queries=queries, seed=args.seed)
-        meta = {"n_windows": len(x), "stride": args.stride or args.window, "vectorize_s": vectorize_s,
-                "n_base": n, "n_queries": len(queries), "dim": x.shape[1], "k": args.k}
+        meta = {"n_windows": n_windows, "stride": args.stride or args.window, "vectorize_s": vectorize_s,
+                "n_base": n, "n_queries": len(queries), "split_mode": split_mode, "dim": dim_x, "k": args.k}
         size_rows = k3.with_status([{**meta, **row, "dataset": ds_name} for row in size_rows])
         save(size_rows)
         k3.print_table(size_rows)
@@ -198,8 +201,10 @@ def main() -> int:
 
     print(f"\nĐã ghi {len(rows)} dòng vào {args.output} (run_id={run_id})\n")
     print(markdown_table(rows))
-    exact_ok = all(r["recall_at_k"] == 1.0 for r in rows if r["method"] == "exact_knn")
-    return 0 if exact_ok else 1
+    exact_rows = [r for r in rows if r["method"] == "exact_knn"]
+    exact_ok = bool(exact_rows) and all(r["recall_at_k"] == 1.0 for r in exact_rows)
+    no_errors = all(r["status"] != "error" for r in rows)
+    return 0 if exact_ok and no_errors else 1
 
 
 if __name__ == "__main__":

@@ -5,11 +5,12 @@ import argparse
 import json
 from pathlib import Path
 
-import h5py
 import pandas as pd
 
 
 def inspect_hdf(path: Path) -> dict:
+    import h5py
+
     if not path.is_file():
         raise FileNotFoundError(f"Dataset not found: {path}")
     info = {"file": str(path), "size_bytes": path.stat().st_size, "keys": []}
@@ -21,13 +22,16 @@ def inspect_hdf(path: Path) -> dict:
     try:
         with pd.HDFStore(path, mode="r") as store:
             for key in store.keys():
-                frame = store.select(key, start=0, stop=1)
+                try:
+                    frame = store.select(key, start=0, stop=1)
+                except TypeError:
+                    frame = store.get(key).iloc[:1]
                 info.setdefault("pandas", []).append({
                     "key": key, "columns": len(frame.columns),
                     "column_sample": [str(c) for c in frame.columns[:5]],
                     "index_sample": [str(v) for v in frame.index[:1]],
                 })
-    except (ImportError, ValueError, OSError) as exc:
+    except (ImportError, ValueError, OSError, TypeError) as exc:
         info["pandas_read_note"] = str(exc)
     return info
 
@@ -38,16 +42,16 @@ def inspect_csv(path: Path) -> dict:
         raise FileNotFoundError(f"Dataset not found: {path}")
     sample = pd.read_csv(path, nrows=5)
     first = sample.columns[0]
-    sample[first] = pd.to_datetime(sample[first], errors="coerce")
     # Read only the timestamp column for exact range and row count.
     timestamps = pd.to_datetime(pd.read_csv(path, usecols=[first])[first], errors="coerce")
+    sample_dtype = str(sample.iloc[:, 1].dtype) if sample.shape[1] > 1 else "none"
     return {
         "file": str(path), "size_bytes": path.stat().st_size,
-        "rows": len(timestamps), "sensors": len(sample.columns) - 1,
+        "rows": len(timestamps), "sensors": max(0, len(sample.columns) - 1),
         "timestamp_column": first,
         "min_timestamp": str(timestamps.min()), "max_timestamp": str(timestamps.max()),
         "sensor_id_sample": [str(c) for c in sample.columns[1:6]],
-        "sample_dtype": str(pd.read_csv(path, nrows=1).iloc[:, 1].dtype),
+        "sample_dtype": sample_dtype,
     }
 
 
@@ -56,7 +60,7 @@ def default_data_dir() -> Path:
     for candidate in (root / "data", root.parent / "data"):
         if candidate.exists():
             return candidate
-    return root / "data"
+    return root.parent / "data" if root.name == "code" else root / "data"
 
 
 def main() -> None:
@@ -65,11 +69,8 @@ def main() -> None:
     parser.add_argument("--output", type=Path, help="Optional JSON report path")
     args = parser.parse_args()
     data_dir = default_data_dir()
-    files = args.files or sorted([
-        *(data_dir / "raw").glob("*.h5"),
-        data_dir / "raw" / "METR-LA.csv",
-        data_dir / "raw" / "PEMS-BAY.csv",
-    ])
+    default_csvs = [p for p in (data_dir / "raw" / "METR-LA.csv", data_dir / "raw" / "PEMS-BAY.csv") if p.exists()]
+    files = args.files or sorted([*(data_dir / "raw").glob("*.h5"), *default_csvs])
     if not files:
         parser.error("No .h5/.csv files found. Place METR-LA/PEMS-BAY under data/raw or pass paths.")
     report = [inspect_csv(p) if p.suffix.lower() == ".csv" else inspect_hdf(p) for p in files]

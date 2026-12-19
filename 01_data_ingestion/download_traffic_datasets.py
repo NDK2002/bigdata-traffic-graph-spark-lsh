@@ -24,30 +24,39 @@ def md5_file(path: Path) -> str:
 
 def download(url: str, destination: Path, expected_size: int | None = None,
              expected_md5: str | None = None, force: bool = False) -> None:
+    has_check = expected_size is not None or bool(expected_md5)
     if destination.exists() and not force:
         if expected_size is not None and destination.stat().st_size != expected_size:
             raise ValueError(f"Existing file has wrong size: {destination}")
         if expected_md5 and md5_file(destination) != expected_md5:
             raise ValueError(f"Existing file checksum mismatch: {destination}")
-        print(f"Verified existing {destination}")
+        msg = f"Verified existing {destination}" if has_check else f"Existing {destination} (no checksum provided)"
+        print(msg)
         return
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(destination.suffix + ".part")
     temporary.unlink(missing_ok=True)
-    with requests.get(url, stream=True, timeout=(30, 180)) as response:
-        response.raise_for_status()
-        with temporary.open("wb") as output:
-            for chunk in response.iter_content(1024 * 1024):
-                if chunk:
-                    output.write(chunk)
-    if expected_size is not None and temporary.stat().st_size != expected_size:
+    try:
+        with requests.get(url, stream=True, timeout=(30, 180)) as response:
+            response.raise_for_status()
+            with temporary.open("wb") as output:
+                for chunk in response.iter_content(1024 * 1024):
+                    if chunk:
+                        output.write(chunk)
+        if expected_size is not None and temporary.stat().st_size != expected_size:
+            raise ValueError(f"Downloaded size mismatch for {destination.name}")
+        if expected_md5 and md5_file(temporary) != expected_md5:
+            raise ValueError(f"Downloaded checksum mismatch for {destination.name}")
+        temporary.replace(destination)
+    except Exception:
         temporary.unlink(missing_ok=True)
-        raise ValueError(f"Downloaded size mismatch for {destination.name}")
-    if expected_md5 and md5_file(temporary) != expected_md5:
-        temporary.unlink(missing_ok=True)
-        raise ValueError(f"Downloaded checksum mismatch for {destination.name}")
-    temporary.replace(destination)
-    print(f"Downloaded and verified {destination}")
+        raise
+    msg = (
+        f"Downloaded and verified {destination}"
+        if has_check
+        else f"Downloaded {destination} (no checksum provided)"
+    )
+    print(msg)
 
 
 def default_data_dir() -> Path:
@@ -55,7 +64,7 @@ def default_data_dir() -> Path:
     for candidate in (project / "data", project.parent / "data"):
         if candidate.exists():
             return candidate
-    return project / "data"
+    return project.parent / "data" if project.name == "code" else project / "data"
 
 
 def main() -> None:
@@ -73,8 +82,11 @@ def main() -> None:
         raise RuntimeError(f"Zenodo record no longer contains expected files: {sorted(missing)}")
     for name in sorted(ZENODO_FILES):
         item = files[name]
+        checksum = str(item.get("checksum") or "")
+        algo, _, digest = checksum.partition(":")
+        expected_md5 = digest if algo.lower() == "md5" and digest else None
         download(item["links"]["self"], args.raw_dir / name,
-                 expected_size=item["size"], expected_md5=item["checksum"].split(":", 1)[-1],
+                 expected_size=item["size"], expected_md5=expected_md5,
                  force=args.force)
 
     # Official DCRNN sensor coordinates and METR-LA graph adjacency.

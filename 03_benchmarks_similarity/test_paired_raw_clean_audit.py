@@ -1,13 +1,18 @@
 import os
+import sys
 import unittest
 from datetime import datetime
 from pathlib import Path
 
 import numpy as np
 
-import paired_raw_clean_audit as audit
-import paired_neighbor_audit as neighbors
-import smoke_test_lsh_faiss as k3
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+import paired_raw_clean_audit as audit  # noqa: E402
+import paired_neighbor_audit as neighbors  # noqa: E402
+import smoke_test_lsh_faiss as k3  # noqa: E402
 
 
 class PairedAuditTests(unittest.TestCase):
@@ -112,6 +117,38 @@ class PairedAuditTests(unittest.TestCase):
         self.assertEqual(len(c_idx), 0)
         np.testing.assert_array_equal(x[base_idx], base1)
         np.testing.assert_array_equal(x[q_idx], q1)
+
+    def test_paired_neighbor_audit_accepts_temporal_buffer_rows(self):
+        import csv
+        import json
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            pdir = Path(tmp)
+            metadata = {
+                "n_base": 2,
+                "n_queries": 1,
+                "window": 2,
+                "seed": 11,
+                "split_mode": "temporal",
+                "raw_keep_zero": False,
+            }
+            (pdir / "metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
+            with (pdir / "selected_windows.csv").open("w", encoding="utf-8-sig", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(["sensor_id", "start_ts", "end_ts", "role", "raw_values", "clean_values"])
+                writer.writerow(["s1", "2020-01-01T00:00:00", "2020-01-01T00:05:00", "base", "[10.0, 10.0]", "[10.0, 10.0]"])
+                writer.writerow(["s1", "2020-01-01T00:10:00", "2020-01-01T00:15:00", "base", "[20.0, 20.0]", "[20.0, 20.0]"])
+                writer.writerow(["s1", "2020-01-01T00:20:00", "2020-01-01T00:25:00", "buffer", "[15.0, 15.0]", "[15.0, 15.0]"])
+                writer.writerow(["s1", "2020-01-01T01:30:00", "2020-01-01T01:35:00", "query", "[11.0, 11.0]", "[11.0, 11.0]"])
+            with mock.patch.object(sys, "argv", ["paired_neighbor_audit.py", "--paired-dir", str(pdir), "--k", "1"]):
+                rc = neighbors.main()
+            self.assertEqual(rc, 0)
+            summary = json.loads((pdir / "neighbor_agreement_summary.json").read_text(encoding="utf-8"))
+            self.assertEqual(summary["n_base"], 2)
+            self.assertEqual(summary["n_queries"], 1)
+            self.assertEqual(summary["mean_neighbor_overlap"], 1.0)
 
 
 if __name__ == "__main__":

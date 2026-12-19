@@ -13,8 +13,14 @@ st.title("Pipeline dữ liệu lớn giao thông đồ thị không–thời gia
 st.caption("Apache Spark + Parquet + LSH/ANN · METR-LA / PEMS-BAY · Case study Hàng Xanh, TP.HCM")
 
 sizes = data.dataset_sizes()
-nodes, edges, _ = data.hang_xanh()
-sensors, _, _ = data.metr_la()
+try:
+    nodes, edges, _ = data.hang_xanh()
+except FileNotFoundError:
+    nodes, edges = None, None
+try:
+    sensors, _, _ = data.metr_la()
+except FileNotFoundError:
+    sensors = None
 
 metrics = [
     (
@@ -25,8 +31,8 @@ metrics = [
     for _, row in sizes.iterrows()
 ]
 metrics += [
-    ("Đồ thị Hàng Xanh", f"{len(nodes)} nút · {len(edges)} cạnh", None),
-    ("Cảm biến METR-LA có tọa độ", f"{len(sensors)}", None),
+    ("Đồ thị Hàng Xanh", f"{len(nodes)} nút · {len(edges)} cạnh" if nodes is not None and edges is not None else "Thiếu dữ liệu", None),
+    ("Cảm biến METR-LA có tọa độ", f"{len(sensors)}" if sensors is not None else "Thiếu dữ liệu", None),
 ]
 for col, (label, value, help_text) in zip(st.columns(len(metrics)), metrics):
     col.metric(label, value, help=help_text)
@@ -44,7 +50,7 @@ digraph pipeline {
   gigo    [label="GIGO: zero sentinel,\\nIQR, nội suy"];
   bench   [label="Benchmark Pandas vs PySpark\\n1M → 17M dòng"];
   vec     [label="Vector cửa sổ trượt\\n12 bước = 60 phút"];
-  knn     [label="Exact KNN · Spark LSH\\nFAISS HNSW"];
+  knn     [label="Exact KNN · Spark LSH\\nFAISS (HNSW / IVF)"];
   gis     [label="GIS kiểm chứng\\nFolium"];
   dash    [label="Dashboard\\nStreamlit", fillcolor="#e7effa", color="#2a78d6"];
   src_la -> parquet -> gigo -> vec -> knn;

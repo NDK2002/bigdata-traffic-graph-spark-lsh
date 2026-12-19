@@ -49,7 +49,7 @@ def default_data_dir() -> Path:
     for candidate in (PROJECT / "data", PROJECT.parent / "data"):
         if candidate.exists():
             return candidate
-    return PROJECT / "data"
+    return PROJECT.parent / "data" if PROJECT.name == "code" else PROJECT / "data"
 
 
 def default_raw_path(data_dir: Path, single_name: str, sample_name: str) -> Path:
@@ -95,10 +95,27 @@ def read_frame(path: Path) -> pd.DataFrame:
 
 
 def validate_clean_contract(path: Path) -> None:
-    """Kiểm chứng đủ 6 cột Data Contract và khớp cột phái sinh theo timestamp."""
+    """Kiểm chứng đủ 6 cột, đúng thứ tự/kiểu Arrow Data Contract và khớp cột phái sinh theo timestamp."""
     source = ds.dataset(path, format="parquet", partitioning="hive")
-    missing = [col for col in CONTRACT_COLUMNS if col not in source.schema.names]
-    require(not missing, f"Thiếu cột Data Contract trong {path}: {missing}")
+    require(
+        tuple(source.schema.names) == CONTRACT_COLUMNS,
+        f"Thứ tự/danh sách cột trong {path} là {source.schema.names}, Data Contract yêu cầu {list(CONTRACT_COLUMNS)}",
+    )
+    ts_t = source.schema.field("timestamp").type
+    sid_t = source.schema.field("sensor_id").type
+    spd_t = source.schema.field("speed").type
+    hr_t = source.schema.field("hour").type
+    dow_t = source.schema.field("day_of_week").type
+    ym_t = source.schema.field("year_month").type
+    require(arrow_types.is_timestamp(ts_t) and ts_t.unit == "us" and ts_t.tz is None,
+            f"timestamp không đúng TIMESTAMP_NTZ(us) trong {path}: {ts_t}")
+    require(arrow_types.is_string(sid_t) or arrow_types.is_large_string(sid_t),
+            f"sensor_id phải là string trong {path}: {sid_t}")
+    require(arrow_types.is_float64(spd_t), f"speed phải là double (float64) trong {path}: {spd_t}")
+    require(arrow_types.is_int32(hr_t) or arrow_types.is_int64(hr_t), f"hour phải là int trong {path}: {hr_t}")
+    require(arrow_types.is_int32(dow_t) or arrow_types.is_int64(dow_t), f"day_of_week phải là int trong {path}: {dow_t}")
+    require(arrow_types.is_string(ym_t) or arrow_types.is_large_string(ym_t) or arrow_types.is_dictionary(ym_t),
+            f"year_month phải là string trong {path}: {ym_t}")
     for batch in source.to_batches(columns=["timestamp", "hour", "day_of_week", "year_month"]):
         frame = batch.to_pandas()
         require(not frame.isna().any().any(), f"Có cột phái sinh Data Contract null trong {path}")
@@ -117,8 +134,9 @@ def validate_clean_contract(path: Path) -> None:
         for ym in ym_series.unique():
             parts = ym.split("-")
             require(
-                len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit(),
-                f"Định dạng year_month không hợp lệ trong {path}: {ym}",
+                len(parts) == 2 and len(parts[0]) == 4 and len(parts[1]) == 2
+                and parts[0].isdigit() and parts[1].isdigit() and 1 <= int(parts[1]) <= 12,
+                f"Định dạng year_month không hợp lệ (cần YYYY-MM) trong {path}: {ym}",
             )
             mask = (ym_series == ym).to_numpy()
             require(
@@ -295,6 +313,8 @@ def main():
         after = report["after_cleaning"]
         require(before.get("max_gap_steps") == 3, f"{name}: báo cáo GIGO không dùng max_gap_steps=3")
         require(before.get("iqr_action") == "flag", f"{name}: báo cáo GIGO không dùng iqr_action='flag'")
+        require(not before.get("causal_only", False), f"{name}: verify_gate_a chỉ kiểm chứng chế độ nội suy tuyến tính (causal_only=False)")
+        require(before.get("split_ts") is None, f"{name}: verify_gate_a yêu cầu split_ts=None")
         require(before.get("source_null_count", 0) == 0 and before.get("source_nan_count", 0) == 0,
                 f"{name}: báo cáo GIGO có source null/NaN khác 0")
         require(

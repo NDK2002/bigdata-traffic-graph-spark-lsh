@@ -1,10 +1,15 @@
 import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-import csv_to_partitioned_parquet as k2
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+import csv_to_partitioned_parquet as k2  # noqa: E402
 
 
 class CsvToParquetPathTests(unittest.TestCase):

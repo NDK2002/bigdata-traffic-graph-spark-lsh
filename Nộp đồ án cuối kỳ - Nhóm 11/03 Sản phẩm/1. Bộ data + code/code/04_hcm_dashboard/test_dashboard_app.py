@@ -7,10 +7,10 @@ from streamlit.testing.v1 import AppTest
 APP = Path(__file__).with_name("app.py")
 VIEWS = Path(__file__).with_name("views")
 PAGES = (
-    ("Tổng quan pipeline", None),
+    ("Pipeline dữ liệu lớn giao thông đồ thị không–thời gian", None),
     ("GIS kiểm chứng", VIEWS / "gis.py"),
     ("Benchmark Explorer: Pandas vs PySpark", VIEWS / "benchmark.py"),
-    ("LSH/ANN Explorer: Exact KNN vs. Spark LSH vs. FAISS HNSW", VIEWS / "similarity.py"),
+    ("LSH/ANN Explorer: Exact KNN · Spark LSH · FAISS (HNSW / IVF)", VIEWS / "similarity.py"),
 )
 
 
@@ -24,3 +24,4 @@ class DashboardAppTests(unittest.TestCase):
 
             self.assertFalse(app.exception, f"{title}: {app.exception}")
             self.assertTrue(app.title, f"{title}: page rendered without a title")
+            self.assertEqual(app.title[0].value, title)

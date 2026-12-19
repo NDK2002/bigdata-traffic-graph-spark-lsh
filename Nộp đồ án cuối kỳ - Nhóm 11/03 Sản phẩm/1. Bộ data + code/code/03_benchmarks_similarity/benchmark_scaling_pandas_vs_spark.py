@@ -68,7 +68,10 @@ INK, INK_2, MUTED, GRID, AXIS = "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3
 class Watchdog(threading.Thread):
     def __init__(self, proc: subprocess.Popen, mem_limit_mb: float | None, timeout_s: float | None) -> None:
         super().__init__(daemon=True)
-        self.root = psutil.Process(proc.pid)
+        try:
+            self.root: psutil.Process | None = psutil.Process(proc.pid)
+        except psutil.NoSuchProcess:
+            self.root = None
         self.proc = proc
         self.mem_limit = mem_limit_mb * MB if mem_limit_mb else None
         self.deadline = time.monotonic() + timeout_s if timeout_s else None
@@ -77,6 +80,8 @@ class Watchdog(threading.Thread):
         self._stop_event = threading.Event()
 
     def tree_rss(self) -> int:
+        if self.root is None:
+            return 0
         total = 0
         try:
             procs = [self.root, *self.root.children(recursive=True)]
@@ -90,6 +95,8 @@ class Watchdog(threading.Thread):
         return total
 
     def kill_tree(self) -> None:
+        if self.root is None:
+            return
         try:
             procs = [*self.root.children(recursive=True), self.root]
         except psutil.Error:
@@ -272,16 +279,34 @@ def summarise(df):
             fail = fails[(fails["rows"] == size) & (fails["engine"] == engine)]
             for task in smoke.TASKS:
                 hit = agg[(agg["rows"] == size) & (agg["task"] == task) & (agg["engine"] == engine)]
-                if not hit.empty:
+                task_failed = False
+                if not fail.empty:
+                    f = fail.iloc[0]
+                    failed_task = f["task"] if isinstance(f["task"], str) else ""
+                    if failed_task == task or failed_task not in smoke.TASKS:
+                        task_failed = True
+                    elif smoke.TASKS.index(task) > smoke.TASKS.index(failed_task):
+                        task_failed = True
+                if not hit.empty and not task_failed:
                     rec = hit.iloc[0].to_dict()
                     rec["status"] = "ok"
                 elif not fail.empty:
                     f = fail.iloc[0]
                     failed_task = f["task"] if isinstance(f["task"], str) else ""
-                    if failed_task in smoke.TASKS and smoke.TASKS.index(task) < smoke.TASKS.index(failed_task):
-                        continue  # tác vụ trước điểm lỗi nhưng không có lần đo ok nào
-                    rec = {"rows": size, "task": task, "engine": engine, "status": f["status"],
-                           "rss_med": f["peak_rss_mb"] if f["status"] != "skipped" else math.nan}
+                    if failed_task in smoke.TASKS:
+                        t_idx = smoke.TASKS.index(task)
+                        f_idx = smoke.TASKS.index(failed_task)
+                        if t_idx < f_idx:
+                            continue  # tác vụ trước điểm lỗi nhưng không có lần đo ok nào
+                        if t_idx > f_idx:
+                            rec = {"rows": size, "task": task, "engine": engine,
+                                   "status": "skipped", "rss_med": math.nan}
+                        else:
+                            rec = {"rows": size, "task": task, "engine": engine, "status": f["status"],
+                                   "rss_med": f["peak_rss_mb"] if f["status"] != "skipped" else math.nan}
+                    else:
+                        rec = {"rows": size, "task": task, "engine": engine, "status": f["status"],
+                               "rss_med": f["peak_rss_mb"] if f["status"] != "skipped" else math.nan}
                 else:
                     continue
                 records.append(rec)
@@ -305,6 +330,9 @@ def checksum_problems(df) -> list[str]:
         if grp["engine"].nunique() < 2:
             continue
         sums = grp["checksum"].astype(float)
+        if not sums.map(math.isfinite).all():
+            problems.append(f"{task} @ {size:,}: phát hiện checksum NaN/Inf ({sums.tolist()})")
+            continue
         rel = (sums.max() - sums.min()) / (sums.abs().max() or 1.0)
         if grp["result_rows"].nunique() != 1 or rel > smoke.CHECKSUM_REL_TOL:
             problems.append(f"{task} @ {size:,}: result_rows={sorted(grp['result_rows'].unique())}, rel_diff={rel:.2e}")
@@ -383,6 +411,8 @@ def style_axes(ax) -> None:
 
 
 def plot_metric(summary, metric: str, ylabel: str, title: str, path: Path, mem_limit_mb: float | None = None) -> None:
+    if summary.empty:
+        return
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt

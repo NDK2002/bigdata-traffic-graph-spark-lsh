@@ -16,3 +16,9 @@
 - API trả tọa độ lưới mô hình gần nhất riêng với tọa độ yêu cầu. CSV lưu cả `requested_latitude/longitude` và `latitude/longitude` trả về, cùng timestamp ISO-8601 có UTC+7.
 - Mẫu hiện tại bao phủ 90 ngày, 2.160 giờ; lần thu thập ngày 18/11/2026 ghi nhận 88 ngày có mưa, 2 ngày khô, mưa tối đa 10,4 mm/giờ và 41,6 mm/ngày.
 - Đây là dữ liệu khí tượng Hàng Xanh, không phải dữ liệu tốc độ giao thông tại Hàng Xanh. Không ghép nó trực tiếp với METR-LA hoặc PEMS-BAY để hồi quy: các bộ giao thông ở California và có giai đoạn quan sát khác. Phân tích OLS cần chuỗi giao thông và thời tiết cùng khu vực, cùng khoảng thời gian; nếu chưa có tốc độ giao thông Hàng Xanh, chỉ trình bày thời tiết như bối cảnh GIS và không kết luận quan hệ mưa–tốc độ tại TP.HCM.
+
+## Đồ thị mạng lưới đường Hàng Xanh (OpenStreetMap / OSMnx)
+
+- Nguồn bản đồ nền và mạng lưới đường lái xe: [OpenStreetMap](https://www.openstreetmap.org/) thông qua Overpass API (`osmnx`), giấy phép [ODbL 1.0](https://opendatacommons.org/licenses/odbl/).
+- Script trích xuất và chuẩn hóa: `extract_hang_xanh_graph.py` quanh tâm Ngã tư Hàng Xanh `(10.8012, 106.7114)`, bán kính `1000 m`, hệ quy chiếu phẳng `UTM Zone 48N (EPSG:32648)` và tọa độ địa lý `WGS-84 (EPSG:4326)`.
+- Sản phẩm xuất tại `01_data_ingestion/`: `hang_xanh.graphml`, `hang_xanh_nodes.csv` (20 nút `HX_01`–`HX_20`), `hang_xanh_edges.csv` (37 cạnh có hướng), `hang_xanh_adjacency_binary.csv`, `hang_xanh_adjacency_gaussian.csv`.

@@ -15,6 +15,7 @@ Chạy:
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from pathlib import Path
 
@@ -79,12 +80,20 @@ def load(path: str, stride: int, datasets: list[str] | None = None) -> pd.DataFr
     df = df[df["dataset"].isin(chosen)].copy()
     df["ef_construction"] = df["params"].str.extract(r"efConstruction=(\d+)", expand=False).astype("Int64")
     df["ef_search"] = df["params"].str.extract(r"efSearch=(\d+)", expand=False).astype("Int64")
-    df["hnsw_m"] = df["params"].str.extract(r"\bM=(\d+)", expand=False).astype("Int64")
+    # Chỉ rút M cho faiss_hnsw (tránh bắt nhầm M=4 subquantizer của faiss_ivf_pq).
+    is_hnsw = df["method"] == "faiss_hnsw"
+    df["hnsw_m"] = pd.Series(pd.NA, index=df.index, dtype="Int64")
+    df.loc[is_hnsw, "hnsw_m"] = (
+        df.loc[is_hnsw, "params"].str.extract(r"\bM=(\d+)", expand=False).astype("Int64")
+    )
     return df
 
 
 def aggregate(df: pd.DataFrame, latency: str) -> pd.DataFrame:
     keys = ["dataset", "n_base", "method", "params", "hnsw_m", "ef_construction", "ef_search"]
+    for extra_col in ("split_mode", "dim", "machine", "cpu_logical"):
+        if extra_col in df.columns:
+            keys.append(extra_col)
     g = df.groupby(keys, dropna=False)
     out = g.agg(repeats=("run_id", "nunique"), recall=("recall_at_k", "median"),
                 lat=(latency, "median"), lat_min=(latency, "min"), lat_max=(latency, "max"),
@@ -107,10 +116,15 @@ def plot(agg: pd.DataFrame, args) -> None:
     datasets = select_datasets(list(dict.fromkeys(agg["dataset"])), getattr(args, "datasets", None))
     if len(datasets) == 4:
         nrows, ncols = 2, 2
+    elif len(datasets) > 4:
+        ncols = 3
+        nrows = math.ceil(len(datasets) / ncols)
     else:
-        nrows, ncols = 1, len(datasets)
+        nrows, ncols = 1, max(1, len(datasets))
     fig, axes = plt.subplots(nrows, ncols, figsize=(6.2 * ncols, 4.6 * nrows), dpi=200, squeeze=False)
     flat_axes = list(axes.ravel())
+    for ax in flat_axes[len(datasets):]:
+        ax.set_visible(False)
     for ax, ds in zip(flat_axes, datasets):
         sub = agg[agg["dataset"] == ds]
         n = args.n_base or int(sub["n_base"].max())
@@ -135,11 +149,19 @@ def plot(agg: pd.DataFrame, args) -> None:
             (200, 128): (-23, 5),
         }
         fallback_offsets = [(6, -9), (6, 4), (-19, 4), (-19, -10)]
-        for i, ((m, efc), line) in enumerate(hnsw.groupby(["hnsw_m", "ef_construction"])):
+        has_multi_split = "split_mode" in hnsw.columns and hnsw["split_mode"].nunique(dropna=False) > 1
+        hnsw_group_cols = ["hnsw_m", "ef_construction", "split_mode"] if has_multi_split else ["hnsw_m", "ef_construction"]
+        for i, (grp_key, line) in enumerate(hnsw.groupby(hnsw_group_cols, dropna=False)):
+            if has_multi_split:
+                m, efc, smode = grp_key
+                lbl = f"HNSW M={m}, efConstruction={efc} ({smode})"
+            else:
+                m, efc = grp_key
+                lbl = f"HNSW M={m}, efConstruction={efc}"
             line = line.sort_values("ef_search")
             err = [line["lat"] - line["lat_min"], line["lat_max"] - line["lat"]]
             ax.errorbar(line["lat"], line["recall"], xerr=err, fmt="-o", ms=5, lw=1.8, capsize=2,
-                        color=COLORS[i % len(COLORS)], label=f"HNSW M={m}, efConstruction={efc}")
+                        color=COLORS[i % len(COLORS)], label=lbl)
             for r in line.itertuples():
                 dx, dy = point_offsets.get((int(efc), int(r.ef_search)), fallback_offsets[i % len(fallback_offsets)])
                 ax.annotate(f"{r.ef_search}", (r.lat, r.recall), textcoords="offset points",
@@ -148,14 +170,16 @@ def plot(agg: pd.DataFrame, args) -> None:
                             bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.75))
         exact = sub[sub["method"] == "exact_knn"]
         if not exact.empty:
-            e = exact.iloc[0]
-            ax.errorbar([e["lat"]], [e["recall"]], xerr=[[e["lat"] - e["lat_min"]], [e["lat_max"] - e["lat"]]],
-                        fmt="*", ms=13, color="#DC2626", capsize=2, label="Exact KNN (vét cạn)")
+            for idx_e, e in enumerate(exact.itertuples()):
+                lbl = "Exact KNN (vét cạn)" if idx_e == 0 else None
+                ax.errorbar([e.lat], [e.recall], xerr=[[e.lat - e.lat_min], [e.lat_max - e.lat]],
+                            fmt="*", ms=13, color="#DC2626", capsize=2, label=lbl)
         ax.set_xscale("log")
         ax.margins(x=0.10, y=0.09)
         ax.set_xlabel(f"Độ trễ truy vấn ({args.latency}, ms, thang log)")
         ax.set_ylabel("Recall@10")
-        reps = int(sub["repeats"].min())
+        plotted = pd.concat([hnsw, exact], ignore_index=True)
+        reps = int(plotted["repeats"].min()) if not plotted.empty else int(sub["repeats"].min())
         n_txt = f"{n:,}".replace(",", ".")
         ax.set_title(f"{LABELS.get(ds, ds)} — {n_txt} vector (stride {args.stride}, trung vị ≥ {reps} lần)",
                      fontsize=10, fontweight="bold")
