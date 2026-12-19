@@ -1,6 +1,6 @@
-# PHÂN CÔNG CHI TIẾT THEO THÀNH VIÊN — TUẦN 9
+# PHÂN CÔNG CHI TIẾT THEO THÀNH VIÊN (TUẦN 9, TRẠNG THÁI NGÀY 19/12)
 
-> Cập nhật: `13/12/2026`  
+> Cập nhật: `19/12/2026`  
 > Mục tiêu: tách phần việc từng người vào thư mục riêng để theo dõi và nghiệm thu trước hạn `20/12/2026`.
 
 ## Danh sách file phân công

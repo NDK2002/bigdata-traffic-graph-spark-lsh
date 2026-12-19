@@ -7,7 +7,7 @@
 
 - [DONE] Đồng bộ kết quả Cổng A (PR #16) và Cổng B (PR #15) vào tài liệu tiến độ và bản thảo báo cáo.
 - [DONE] Cập nhật checklist truy vết số liệu và rà soát ranh giới `[OK-MAIN] / [OK-LOCAL] / [PENDING]`.
-- [DONE] Chuẩn bị kịch bản video Tuần 9 và cập nhật mốc kiểm thử `28/28 PASS`.
+- [DONE] Chuẩn bị kịch bản video Tuần 9 và cập nhật mốc kiểm thử (ngày `19/12`: `69/69` ở `01`–`04`, `81/81` khi thêm `05`, 0 skip).
 - [DONE] Tiếp nhận biên bản nghiệm thu trực quan ngày `14/12` và 8 ảnh Dashboard; mục L5 có `PASS*` do hai ô Exact KNN dùng mẫu tổng hợp khác nhau.
 
 ## Công việc cần hoàn thành trong Tuần 9

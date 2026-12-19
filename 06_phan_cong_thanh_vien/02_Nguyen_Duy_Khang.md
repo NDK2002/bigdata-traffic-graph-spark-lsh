@@ -7,7 +7,7 @@
 
 - [DONE] Hoàn thành Cổng B (PR #15): bổ sung kết quả đối chứng K7 trên tập sạch, `+75` dòng `status=ok`, `6 run_id`.
 - [DONE] Đồng bộ số liệu benchmark vào phần phân tích Chương 3 theo các mốc đã chạy.
-- [DONE] Hỗ trợ hardening và kiểm thử lại, giữ kết quả unit test tổng thể `28/28 PASS`.
+- [DONE] Hỗ trợ hardening và kiểm thử lại, giữ kết quả unit test tổng thể (ngày `19/12`: `69/69` ở `01`–`04`, `81/81` khi thêm `05`, 0 skip).
 
 ## Công việc cần hoàn thành trong Tuần 9
 

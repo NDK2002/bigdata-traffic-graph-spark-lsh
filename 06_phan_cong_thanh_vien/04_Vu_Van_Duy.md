@@ -5,7 +5,7 @@
 
 ## Công việc đã hoàn thành
 
-- [DONE] Hệ thống Dashboard 4 trang đã qua AppTest tự động (`4/4 PASS`) trong đợt kiểm thử tổng `28/28`.
+- [DONE] Hệ thống Dashboard 4 trang đã qua AppTest tự động (ngày `19/12`: `9/9` test của `04_hcm_dashboard` PASS, tổng `69/69` ở `01`–`04`).
 - [DONE] Kịch bản demo và thuyết trình đã có phân đoạn trình bày chính cho phần Dashboard/video.
 - [DONE] Ghi nhận nghiệm thu trực quan ngày `14/12`, đối chiếu CSV và bàn giao 8 ảnh trong `04_hcm_dashboard/nghiem_thu_anh/`; mục L5 là `PASS*`, có giải thích hai mẫu tổng hợp khác nhau.
 
