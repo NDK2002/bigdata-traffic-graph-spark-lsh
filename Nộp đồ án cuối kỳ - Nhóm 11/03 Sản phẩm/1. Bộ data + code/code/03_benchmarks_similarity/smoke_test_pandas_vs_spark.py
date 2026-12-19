@@ -48,8 +48,11 @@ from benchmark_profiler import append_csv, environment_info, measure  # noqa: E4
 
 TASKS = ("read_scan", "groupby_sensor_hour", "rolling_mean_60min")
 ENGINES = ("pandas", "spark")
+SPARK_PROFILES = ("k1_baseline", "tuned")
+ROLLING_MODES = ("time", "steps")
 DEFAULT_SIZES = (100_000, 500_000, 1_000_000)
 ROLLING_STEPS = 12
+ROLLING_WINDOW_SECONDS = (ROLLING_STEPS - 1) * 300  # 3300 s = 12 mốc lưới 5 phút [t-55p, t]
 CHECKSUM_REL_TOL = 1e-9
 RESULT_PREFIX = "RESULT_JSON "
 TASK_START_PREFIX = "TASK_START "
@@ -63,14 +66,47 @@ FIELDS = [
 ]
 
 
+def default_data_dir() -> Path:
+    """Ưu tiên <code_root>/data; nếu chạy trong gói nộp (data/ nằm ngang hàng code/) thì dùng ../data."""
+    for candidate in (PROJECT / "data", PROJECT.parent / "data"):
+        if candidate.exists():
+            return candidate
+    return PROJECT / "data"
+
+
+def to_uri(path: str | Path) -> str:
+    value = str(path)
+    if "://" in value:
+        return value
+    resolved = Path(value).resolve()
+    if not os.environ.get("HADOOP_CONF_DIR"):
+        return str(resolved)
+    if os.name == "nt":
+        import ctypes
+
+        missing: list[str] = []
+        existing = resolved
+        while not existing.exists() and existing.parent != existing:
+            missing.append(existing.name)
+            existing = existing.parent
+        short = ctypes.create_unicode_buffer(32768)
+        length = ctypes.windll.kernel32.GetShortPathNameW(str(existing), short, len(short))
+        if 0 < length < len(short):
+            resolved = Path(short.value)
+            for part in reversed(missing):
+                resolved /= part
+    return resolved.as_uri()
+
+
 # --------------------------------------------------------------------------- #
 # Chuẩn bị lát cắt dữ liệu
 # --------------------------------------------------------------------------- #
 def default_source() -> Path:
-    for candidate in (PROJECT / "data/interim/metr_la_sample.parquet", PROJECT / "data/interim/metr-la.parquet"):
+    data_dir = default_data_dir()
+    for candidate in (data_dir / "interim/metr_la_sample.parquet", data_dir / "interim/metr-la.parquet"):
         if candidate.exists():
             return candidate
-    return PROJECT / "data/interim/metr_la_sample.parquet"
+    return data_dir / "interim/metr_la_sample.parquet"
 
 
 def slice_name(source: Path) -> str:
@@ -122,7 +158,7 @@ def prepare_slice(source: Path, rows: int, slice_dir: Path) -> Path:
 # --------------------------------------------------------------------------- #
 # Tác vụ Pandas
 # --------------------------------------------------------------------------- #
-def pandas_task(task: str, path: Path) -> tuple[int, float]:
+def pandas_task(task: str, path: Path, rolling_mode: str = "time") -> tuple[int, float]:
     import pandas as pd
 
     df = pd.read_parquet(path, engine="pyarrow")
@@ -135,7 +171,16 @@ def pandas_task(task: str, path: Path) -> tuple[int, float]:
     if task == "rolling_mean_60min":
         df["speed"] = df["speed"].where(df["speed"] > 0)
         df = df.sort_values(["sensor_id", "timestamp"], kind="stable")
-        out = df.groupby("sensor_id", sort=False)["speed"].rolling(ROLLING_STEPS, min_periods=1).mean()
+        if rolling_mode == "time":
+            out = (
+                df.groupby("sensor_id", sort=False)
+                .rolling(f"{ROLLING_WINDOW_SECONDS}s", on="timestamp", min_periods=1, closed="both")["speed"]
+                .mean()
+            )
+        elif rolling_mode == "steps":
+            out = df.groupby("sensor_id", sort=False)["speed"].rolling(ROLLING_STEPS, min_periods=1).mean()
+        else:
+            raise ValueError(f"rolling_mode không hợp lệ: {rolling_mode}")
         return len(out), float(out.sum())
     raise ValueError(task)
 
@@ -143,11 +188,11 @@ def pandas_task(task: str, path: Path) -> tuple[int, float]:
 # --------------------------------------------------------------------------- #
 # Tác vụ PySpark
 # --------------------------------------------------------------------------- #
-def spark_task(spark, task: str, path: Path) -> tuple[int, float]:
+def spark_task(spark, task: str, path: str | Path, rolling_mode: str = "time") -> tuple[int, float]:
     from pyspark.sql import Window
     from pyspark.sql import functions as F
 
-    df = spark.read.parquet(str(path))
+    df = spark.read.parquet(to_uri(path))
     if task == "read_scan":
         row = df.agg(F.count(F.lit(1)), F.sum("speed")).first()
     elif task == "groupby_sensor_hour":
@@ -156,9 +201,20 @@ def spark_task(spark, task: str, path: Path) -> tuple[int, float]:
                  .agg(F.avg("speed").alias("avg_speed")))
         row = out.agg(F.count(F.lit(1)), F.sum("avg_speed")).first()
     elif task == "rolling_mean_60min":
-        window = Window.partitionBy("sensor_id").orderBy("timestamp").rowsBetween(-(ROLLING_STEPS - 1), 0)
-        out = (df.withColumn("speed", F.when(F.col("speed") > 0, F.col("speed")))
-                 .withColumn("rolling_speed", F.avg("speed").over(window)))
+        if rolling_mode == "time":
+            ts_sec = F.expr(
+                "timestampdiff(SECOND, TIMESTAMP_NTZ '1970-01-01 00:00:00', cast(timestamp as timestamp_ntz))"
+            )
+            window = Window.partitionBy("sensor_id").orderBy("_ts_sec").rangeBetween(-ROLLING_WINDOW_SECONDS, 0)
+            out = (df.withColumn("speed", F.when(F.col("speed") > 0, F.col("speed")))
+                     .withColumn("_ts_sec", ts_sec)
+                     .withColumn("rolling_speed", F.avg("speed").over(window)))
+        elif rolling_mode == "steps":
+            window = Window.partitionBy("sensor_id").orderBy("timestamp").rowsBetween(-(ROLLING_STEPS - 1), 0)
+            out = (df.withColumn("speed", F.when(F.col("speed") > 0, F.col("speed")))
+                     .withColumn("rolling_speed", F.avg("speed").over(window)))
+        else:
+            raise ValueError(f"rolling_mode không hợp lệ: {rolling_mode}")
         row = out.agg(F.count(F.lit(1)), F.sum("rolling_speed")).first()
     else:
         raise ValueError(task)
@@ -181,17 +237,29 @@ def worker(args: argparse.Namespace) -> int:
     path = Path(args.worker_slice)
     spark = None
     if args.worker_engine == "spark":
-        from spark_env_check import build_spark  # cấu hình Spark chuẩn
-
         os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
         mark_start("spark_startup")
         with measure() as m:
-            spark = build_spark(args.master, args.driver_memory)
-            spark.conf.set("spark.sql.shuffle.partitions", str(args.shuffle_partitions))
+            if getattr(args, "spark_profile", "k1_baseline") == "tuned":
+                from spark_tuning import build_tuned_spark
+
+                spark = build_tuned_spark(args.master, args.driver_memory, "Nhom11-benchmark-tuned",
+                                          args.shuffle_partitions)
+            else:
+                from spark_env_check import build_spark  # cấu hình Spark chuẩn
+
+                spark = build_spark(args.master, args.driver_memory)
+                if args.shuffle_partitions is not None:
+                    spark.conf.set("spark.sql.shuffle.partitions", str(args.shuffle_partitions))
             spark.range(1).count()
         emit({"task": "spark_startup", "repeat": 1, "result_rows": 0, "checksum": 0.0, **m.as_dict()})
 
-    run = (lambda t: spark_task(spark, t, path)) if spark is not None else (lambda t: pandas_task(t, path))
+    rolling_mode = getattr(args, "rolling_mode", "time")
+    run = (
+        (lambda t: spark_task(spark, t, path, rolling_mode=rolling_mode))
+        if spark is not None
+        else (lambda t: pandas_task(t, path, rolling_mode=rolling_mode))
+    )
     try:
         for task in args.tasks:
             mark_start(task)
@@ -211,7 +279,9 @@ def run_worker(args: argparse.Namespace, engine: str, slice_path: Path) -> list[
            "--worker-engine", engine, "--worker-slice", str(slice_path),
            "--tasks", *args.tasks, "--repeats", str(args.repeats),
            "--master", args.master, "--driver-memory", args.driver_memory,
-           "--shuffle-partitions", str(args.shuffle_partitions)]
+           "--spark-profile", args.spark_profile, "--rolling-mode", args.rolling_mode]
+    if args.shuffle_partitions is not None:
+        cmd += ["--shuffle-partitions", str(args.shuffle_partitions)]
     proc = subprocess.run(cmd, capture_output=True, text=True)
     records = [json.loads(line[len(RESULT_PREFIX):]) for line in proc.stdout.splitlines()
                if line.startswith(RESULT_PREFIX)]
@@ -267,7 +337,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--source", type=Path, default=None,
                         help="File hoặc thư mục Parquet long-format (mặc định: metr_la_sample.parquet hoặc metr-la.parquet)")
-    parser.add_argument("--slice-dir", type=Path, default=PROJECT / "data/interim/bench")
+    parser.add_argument("--slice-dir", type=Path, default=default_data_dir() / "interim/bench")
     parser.add_argument("--output", type=Path, default=HERE / "smoke_benchmark_results.csv")
     parser.add_argument("--sizes", type=int, nargs="+", default=list(DEFAULT_SIZES))
     parser.add_argument("--engines", nargs="+", choices=ENGINES, default=list(ENGINES))
@@ -275,12 +345,18 @@ def main() -> int:
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--master", default=os.environ.get("SPARK_MASTER", "local[*]"))
     parser.add_argument("--driver-memory", default=os.environ.get("SPARK_DRIVER_MEMORY", "1g"))
-    parser.add_argument("--shuffle-partitions", type=int, default=8)
+    parser.add_argument("--spark-profile", choices=SPARK_PROFILES, default="k1_baseline",
+                        help="Hồ sơ cấu hình Spark: k1_baseline hoặc tuned (AQE + Kryo + 8×cores)")
+    parser.add_argument("--rolling-mode", choices=ROLLING_MODES, default="time",
+                        help="Cửa sổ rolling 60 phút: time (range 3300s thực, không vượt DST/gap) hoặc steps (12 dòng)")
+    parser.add_argument("--shuffle-partitions", type=int, default=None)
     parser.add_argument("--worker-engine", choices=ENGINES, help=argparse.SUPPRESS)
     parser.add_argument("--worker-slice", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.repeats < 1 or any(s < 1 for s in args.sizes):
         parser.error("--repeats và --sizes phải dương")
+    if args.shuffle_partitions is not None and args.shuffle_partitions < 1:
+        parser.error("--shuffle-partitions phải dương")
 
     if args.worker_engine:
         return worker(args)
@@ -307,13 +383,17 @@ def main() -> int:
                 failures.append(str(exc))
                 print(f"  LỖI: {exc}")
                 continue
+            eff_shuffle = (
+                args.shuffle_partitions if args.shuffle_partitions is not None
+                else (8 * (os.cpu_count() or 1) if args.spark_profile == "tuned" else 8)
+            )
             for rec in records:
                 all_rows.append({
                     "run_id": run_id, "run_started_utc": started, "engine": engine, "rows": size,
                     "slice_file": slice_path.name, "slice_bytes": slice_path.stat().st_size,
                     "spark_master": args.master if engine == "spark" else "",
                     "spark_driver_memory": args.driver_memory if engine == "spark" else "",
-                    "spark_shuffle_partitions": args.shuffle_partitions if engine == "spark" else "",
+                    "spark_shuffle_partitions": eff_shuffle if engine == "spark" else "",
                     **env, **rec,
                 })
 

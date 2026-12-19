@@ -39,21 +39,39 @@ DATASET_COLUMNS = ["Bộ dữ liệu", "Cảm biến", "Mốc thời gian (5 ph�
 SIMILARITY_CSV = BENCH / "knn_lsh_faiss_results.csv"
 WEATHER_CSV = INGESTION / "open_meteo_hcm_sample.csv"
 HANG_XANH_CENTER = gis.HANG_XANH_CENTER
-METHOD_ORDER = ["exact_knn", "spark_lsh", "faiss_hnsw", "spark_lsh_join"]
+METHOD_ORDER = ["exact_knn", "spark_lsh", "faiss_hnsw", "faiss_ivf_flat", "faiss_ivf_pq", "spark_lsh_join"]
 METHOD_LABELS = {
     "exact_knn": "Exact KNN",
     "spark_lsh": "Spark LSH (từng truy vấn)",
     "faiss_hnsw": "FAISS HNSW",
+    "faiss_ivf_flat": "FAISS IVF-Flat",
+    "faiss_ivf_pq": "FAISS IVF-PQ",
     "spark_lsh_join": "Spark LSH (join theo lô)",
 }
-METHOD_COLORS = {"exact_knn": "#2a78d6", "spark_lsh": "#eb6834", "faiss_hnsw": "#1baf7a", "spark_lsh_join": "#eda100"}
-METHOD_SHAPES = {"exact_knn": "circle", "spark_lsh": "square", "faiss_hnsw": "diamond", "spark_lsh_join": "triangle-up"}
+METHOD_COLORS = {
+    "exact_knn": "#2a78d6",
+    "spark_lsh": "#eb6834",
+    "faiss_hnsw": "#1baf7a",
+    "faiss_ivf_flat": "#8b5cf6",
+    "faiss_ivf_pq": "#ec4899",
+    "spark_lsh_join": "#eda100",
+}
+METHOD_SHAPES = {
+    "exact_knn": "circle",
+    "spark_lsh": "square",
+    "faiss_hnsw": "diamond",
+    "faiss_ivf_flat": "cross",
+    "faiss_ivf_pq": "triangle-down",
+    "spark_lsh_join": "triangle-up",
+}
 # Cấu hình đại diện: Spark LSH bucketLength=4, FAISS HNSW M=32 / efSearch=64.
 REPRESENTATIVE = {
     "exact_knn": {},
     "spark_lsh": {"bucketLength": "4"},
     "spark_lsh_join": {"bucketLength": "4"},
     "faiss_hnsw": {"M": "32", "efSearch": "64"},
+    "faiss_ivf_flat": {"nprobe": "16"},
+    "faiss_ivf_pq": {"nprobe": "16"},
 }
 HEAVY_RAIN_MM = 2.0
 
@@ -243,6 +261,11 @@ def config_label(method: str, params: str) -> str:
             items.append(f"efC={ef_c}")
         items.append(f"efSearch={parts.get('efSearch', '?')}")
         return ", ".join(items)
+    if method == "faiss_ivf_flat":
+        return f"nlist={parts.get('nlist', '?')}, nprobe={parts.get('nprobe', '?')}"
+    if method == "faiss_ivf_pq":
+        return (f"nlist={parts.get('nlist', '?')}, M={parts.get('M', '?')}, "
+                f"nbits={parts.get('nbits', '?')}, nprobe={parts.get('nprobe', '?')}")
     if "refine_fp64" in params:
         return "vét cạn + refine fp64"
     return params
@@ -268,10 +291,12 @@ def _similarity_results(path: str, mtime_ns: int) -> pd.DataFrame:
         return df
     raw_ds = df["dataset"].astype(str)
     is_cleaned = raw_ds.str.contains("_cleaned", regex=False)
-    name = (raw_ds.str.replace(".parquet", "", regex=False)
+    is_graph = raw_ds.str.contains("+graph", regex=False)
+    name = (raw_ds.str.replace("+graph", "", regex=False).str.replace(".parquet", "", regex=False)
             .str.replace("_sample", "", regex=False).str.replace("_cleaned", "", regex=False)
             .str.replace("_", "-", regex=False).str.upper())
-    df["dataset_name"] = name + is_cleaned.map({True: " (sạch)", False: " (thô)"})
+    suffix = is_cleaned.map({True: "sạch", False: "thô"}) + is_graph.map({True: " · đồ thị 24D", False: ""})
+    df["dataset_name"] = name + " (" + suffix + ")"
     df["method_label"] = df["method"].map(METHOD_LABELS).fillna(df["method"])
     df["config"] = [config_label(m, p) for m, p in zip(df["method"], df["params"])]
     df["representative"] = [is_representative(m, p) for m, p in zip(df["method"], df["params"])]
@@ -360,7 +385,14 @@ def representative_subset(ok: pd.DataFrame) -> tuple[pd.DataFrame, str]:
                 break
         else:
             lsh_note = ""
-    parts = [p for p in (lsh_note if has_lsh else "", "FAISS HNSW M=32 / efSearch=64") if p]
+    has_ivf_flat = (ok["method"] == "faiss_ivf_flat").any()
+    has_ivf_pq = (ok["method"] == "faiss_ivf_pq").any()
+    parts = [p for p in (
+        lsh_note if has_lsh else "",
+        "FAISS HNSW M=32 / efSearch=64",
+        "FAISS IVF-Flat nprobe=16" if has_ivf_flat else "",
+        "FAISS IVF-PQ nprobe=16" if has_ivf_pq else "",
+    ) if p]
     return ok[rep_mask], ", ".join(parts)
 
 

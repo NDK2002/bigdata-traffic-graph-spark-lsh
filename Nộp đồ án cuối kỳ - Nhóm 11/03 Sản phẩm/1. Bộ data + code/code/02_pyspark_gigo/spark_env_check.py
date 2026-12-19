@@ -54,7 +54,7 @@ class Report:
             detail = fn(*args, **kwargs) or ""
             self.results.append(CheckResult(name, True, time.perf_counter() - start, detail))
             print(f"[PASS] {name} ({time.perf_counter() - start:.2f}s) {detail}")
-        except Exception as exc:  # noqa: BLE001 — muốn ghi nhận mọi lỗi môi trường
+        except Exception as exc:  # ghi nhận mọi lỗi môi trường
             err = f"{type(exc).__name__}: {str(exc).splitlines()[0][:300]}"
             self.results.append(CheckResult(name, False, time.perf_counter() - start, error=err))
             print(f"[FAIL] {name}: {err}")

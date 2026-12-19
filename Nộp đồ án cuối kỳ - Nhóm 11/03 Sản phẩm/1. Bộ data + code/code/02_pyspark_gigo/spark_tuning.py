@@ -50,9 +50,16 @@ sys.path[:0] = [str(HERE), str(BENCH)]
 
 from spark_env_check import K1_CONF, build_spark  # noqa: E402
 
+def default_data_dir() -> Path:
+    for candidate in (PROJECT / "data", PROJECT.parent / "data"):
+        if candidate.exists():
+            return candidate
+    return PROJECT / "data"
+
+
 PROFILES = ("spark_default", "k1_baseline", "tuned")
 TASKS = ("groupby_sensor_hour", "rolling_mean_60min", "vectorize_windows", "export_windows")
-DEFAULT_SOURCE = PROJECT / "data/interim/pems_bay_sample.parquet"
+DEFAULT_SOURCE = default_data_dir() / "interim/pems_bay_sample.parquet"
 DEFAULT_SIZES = ("1000000", "5000000", "10000000", "all")
 DEFAULT_OUTPUT = HERE / "spark_tuning_results.csv"
 RESULT_PREFIX = "RESULT_JSON "
@@ -312,7 +319,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--repeats", type=int, default=3)
     p.add_argument("--master", default="local[*]")
     p.add_argument("--driver-memory", default=os.environ.get("SPARK_DRIVER_MEMORY", "4g"))
-    p.add_argument("--slice-dir", type=Path, default=PROJECT / "data/interim/bench")
+    p.add_argument("--slice-dir", type=Path, default=default_data_dir() / "interim/bench")
     p.add_argument("--timeout-s", type=float, default=1800)
     p.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     p.add_argument("--tuned-shuffle-partitions", type=int, default=None,

@@ -1,6 +1,6 @@
 """Trích xuất và chuẩn hóa đồ thị mạng lưới đường cụm Ngã tư Hàng Xanh (Nhóm 11).
 
-Môn học: Phân tích dữ liệu lớn (Big Data Analytics) — CITD / UIT
+Môn học: Phân tích dữ liệu lớn (Big Data Analytics) - CITD / UIT
 Đề tài: Pipeline xử lý dữ liệu lớn giao thông đồ thị không–thời gian bằng PySpark & LSH/ANN
 Giảng viên hướng dẫn: TS. Hà Minh Tân
 
@@ -89,6 +89,52 @@ def _flatten_values(val: Any) -> list[str]:
             out.extend(_flatten_values(item))
         return out
     return [str(val).strip()]
+
+
+def _parse_bool(val: Any, default: bool = False) -> bool:
+    """Chuyển đổi an toàn thuộc tính boolean từ OSM/GraphML (tránh lỗi bool('False') == True)."""
+    if val is None or (isinstance(val, float) and math.isnan(val)):
+        return default
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, (int, float)):
+        return val != 0
+    if isinstance(val, str):
+        text = val.strip().lower()
+        if text in ("true", "1", "yes", "y"):
+            return True
+        if text in ("false", "0", "no", "n", ""):
+            return False
+        return default
+    return bool(val)
+
+
+def _merge_edge_attrs(d1: dict[str, Any], d2: dict[str, Any]) -> dict[str, Any]:
+    """Hợp nhất thuộc tính hai cạnh nối tiếp khi rút gọn nút trung gian bậc 2."""
+    nd = dict(d1)
+    nd["length"] = float(d1.get("length", 0.0)) + float(d2.get("length", 0.0))
+    nd.pop("geometry", None)
+
+    names = _unique_ordered(_flatten_values(d1.get("name")) + _flatten_values(d2.get("name")))
+    if names:
+        nd["name"] = " / ".join(names)
+
+    hws = _unique_ordered(_flatten_values(d1.get("highway")) + _flatten_values(d2.get("highway")))
+    if hws:
+        nd["highway"] = min(hws, key=lambda h: HIGHWAY_PRIORITY.get(h, 99))
+
+    lanes_vals = [int(lv) for lv in _flatten_values(d1.get("lanes")) + _flatten_values(d2.get("lanes")) if lv.isdigit()]
+    if lanes_vals:
+        nd["lanes"] = min(lanes_vals)
+
+    speeds = [
+        int(ms) for ms in _flatten_values(d1.get("maxspeed")) + _flatten_values(d2.get("maxspeed")) if ms.isdigit()
+    ]
+    if speeds:
+        nd["maxspeed"] = str(min(speeds))
+
+    nd["oneway"] = _parse_bool(d1.get("oneway"), False) or _parse_bool(d2.get("oneway"), False)
+    return nd
 
 
 def _unique_ordered(items: list[str]) -> list[str]:
@@ -234,10 +280,7 @@ def contract_short_splits(G_utm: nx.MultiDiGraph, max_combined_len: float = 450.
 
             H.remove_node(node)
             for u, v, d1, d2 in candidate_pairs:
-                nd = dict(d1)
-                nd["length"] = float(d1.get("length", 0.0)) + float(d2.get("length", 0.0))
-                nd.pop("geometry", None)
-                H.add_edge(u, v, **nd)
+                H.add_edge(u, v, **_merge_edge_attrs(d1, d2))
             changed = True
             break
     return H
@@ -262,7 +305,10 @@ def dedup_and_normalize_edges(G_utm: nx.MultiDiGraph) -> nx.MultiDiGraph:
         lanes_vals = [int(lv) for d in ds for lv in _flatten_values(d.get("lanes")) if lv.isdigit()]
         lanes = max(lanes_vals) if lanes_vals else 2
         avg_length = round(sum(float(d.get("length", 0.0)) for d in ds) / len(ds), 2)
-        oneway = all(bool(d.get("oneway", False)) for d in ds)
+        oneway = all(_parse_bool(d.get("oneway"), False) for d in ds)
+
+        maxspeeds = _unique_ordered([str(m) for d in ds for m in _flatten_values(d.get("maxspeed"))])
+        maxspeed = maxspeeds[0] if maxspeeds else "60"
 
         attrs: dict[str, Any] = {
             "name": road_name,
@@ -270,7 +316,7 @@ def dedup_and_normalize_edges(G_utm: nx.MultiDiGraph) -> nx.MultiDiGraph:
             "lanes": lanes,
             "length": avg_length,
             "oneway": oneway,
-            "maxspeed": "60",
+            "maxspeed": maxspeed,
         }
         clean.add_edge(u, v, **attrs)
 
@@ -407,7 +453,7 @@ def build_from_preprocessed_graph(G: nx.MultiDiGraph) -> tuple[nx.MultiDiGraph, 
             "highway": d.get("highway", "primary"),
             "lanes": int(d.get("lanes", 1)),
             "length": round(float(d.get("length", 100.0)), 2),
-            "oneway": False if is_bidir else bool(d.get("oneway", True)),
+            "oneway": False if is_bidir else _parse_bool(d.get("oneway"), True),
             "bidirectional_pair": is_bidir,
             "maxspeed": str(d.get("maxspeed", "60")),
         })
@@ -419,13 +465,15 @@ def compute_gaussian_adjacency(
     G: nx.MultiDiGraph,
     nodes_df: pd.DataFrame,
     epsilon: float = 0.1,
+    kappa: float | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, float]]:
     """Tính toán ma trận kề nhị phân và ma trận trọng số Gaussian theo chuẩn DCRNN.
 
     Công thức:
-        W_ij = exp(-dist(v_i, v_j)^2 / sigma^2) với dist tính bằng Dijkstra trên độ dài cạnh
-        Nếu dist = inf hoặc W_ij < epsilon: W_ij = 0
-        Đường chéo W_ii = 1.0
+        W_ij = exp(-dist(v_i, v_j)^2 / sigma^2) với dist tính bằng Dijkstra trên độ dài cạnh,
+        sigma là độ lệch chuẩn tổng thể (ddof=0) của các khoảng cách hữu hạn > 0.
+        Nếu dist = inf, (kappa khác None và dist > kappa), hoặc W_ij < epsilon: W_ij = 0.
+        Đường chéo W_ii = 1.0.
     """
     n = len(nodes_df)
     node_ids = nodes_df["node_id"].tolist()
@@ -463,6 +511,8 @@ def compute_gaussian_adjacency(
     if len(finite_dists) > 0:
         sigma = float(np.std(finite_dists))
         mean_dist = float(np.mean(finite_dists))
+        if sigma <= 0.0:
+            sigma = mean_dist if mean_dist > 0.0 else 1.0
     else:
         sigma = 500.0
         mean_dist = 500.0
@@ -472,7 +522,7 @@ def compute_gaussian_adjacency(
     for i in range(n):
         for j in range(n):
             d = dist_matrix[i, j]
-            if np.isfinite(d):
+            if np.isfinite(d) and (kappa is None or d <= kappa):
                 val = float(np.exp(- (d ** 2) / (sigma ** 2)))
                 if val >= epsilon:
                     weights[i, j] = round(val, 4)
@@ -486,6 +536,7 @@ def compute_gaussian_adjacency(
         "std_distance_m": round(sigma, 2),
         "density_gaussian": round(float(np.count_nonzero(weights)) / (n * n), 4),
         "epsilon": epsilon,
+        "kappa": kappa,
     }
     return adj_binary_df, adj_gaussian_df, stats
 
@@ -545,6 +596,7 @@ def build_hang_xanh_graph(
         sorted(G_final.edges(data=True), key=lambda e: (e[0], e[1])),
         start=1,
     ):
+        is_bidir = (v, u) in edge_set
         edge_rows.append(
             {
                 "edge_id": f"E_{idx:02d}",
@@ -556,8 +608,8 @@ def build_hang_xanh_graph(
                 "highway": d.get("highway", "primary"),
                 "lanes": int(d.get("lanes", 1)),
                 "length": round(float(d.get("length", 100.0)), 2),
-                "oneway": bool(d.get("oneway", True)),
-                "bidirectional_pair": (v, u) in edge_set,
+                "oneway": False if is_bidir else _parse_bool(d.get("oneway"), True),
+                "bidirectional_pair": is_bidir,
                 "maxspeed": d.get("maxspeed", "60"),
             }
         )

@@ -74,10 +74,19 @@ def convert(source: Path, destination: Path, chunk_rows: int = 1000) -> dict:
     }
 
 
+def default_data_dir() -> Path:
+    project = Path(__file__).resolve().parents[1]
+    for candidate in (project / "data", project.parent / "data"):
+        if candidate.exists():
+            return candidate
+    return project / "data"
+
+
 def main() -> None:
+    data_dir = default_data_dir()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input-dir", type=Path, default=Path(__file__).resolve().parents[1] / "data/raw")
-    parser.add_argument("--output-dir", type=Path, default=Path(__file__).resolve().parents[1] / "data/interim")
+    parser.add_argument("--input-dir", type=Path, default=data_dir / "raw")
+    parser.add_argument("--output-dir", type=Path, default=data_dir / "interim")
     parser.add_argument("--chunk-rows", type=int, default=1000)
     args = parser.parse_args()
     if args.chunk_rows < 1:

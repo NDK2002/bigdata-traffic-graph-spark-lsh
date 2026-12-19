@@ -131,7 +131,7 @@ def _package_version(name: str) -> str:
     try:
         from importlib.metadata import version
         return version(name)
-    except Exception:  # noqa: BLE001 — gói không cài thì để trống
+    except Exception:  # gói không cài thì để trống
         return ""
 
 

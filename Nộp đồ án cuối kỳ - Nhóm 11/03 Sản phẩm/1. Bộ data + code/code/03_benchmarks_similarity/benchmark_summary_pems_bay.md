@@ -1,25 +1,25 @@
 # Kết quả benchmark Pandas vs PySpark (pems_bay)
 
-Sinh tự động bởi `03_benchmarks_similarity/benchmark_scaling_pandas_vs_spark.py`, run `2befd6f5` (2026-11-25T10:09:08+00:00).
+Sinh tự động bởi `03_benchmarks_similarity/benchmark_scaling_pandas_vs_spark.py`, run `d05ebc49` (2026-12-19T03:03:43+00:00).
 
-- Máy: aarch64, 4 CPU logic, 3.82 GB RAM, Python 3.10.12, pandas 2.3.3, pyarrow 25.0.1, PySpark 3.5.9.
-- Spark: `local[*]`, driver `2g`, khởi động SparkSession median 3.08 s (không tính vào thời gian tác vụ).
-- Mỗi ô là median của 5 lần đo sau 1 lần khởi động. RAM là đỉnh RSS cả cây tiến trình (Python + JVM với Spark).
+- Máy: x86_64, 16 CPU logic, 7.6 GB RAM, Python 3.12.3, pandas 2.3.3, pyarrow 26.0.1, PySpark 3.5.10.
+- Spark: `local[*]`, driver `3g`, khởi động SparkSession median 5.18 s (không tính vào thời gian tác vụ).
+- Mỗi ô là median của 3 lần đo sau 1 lần khởi động. RAM là đỉnh RSS cả cây tiến trình (Python + JVM với Spark).
 
 | Số dòng | Tác vụ | Pandas (s) | PySpark (s) | Speedup | Pandas RAM (MB) | PySpark RAM (MB) |
 |---:|---|---:|---:|---:|---:|---:|
-| 1,000,000 | Đọc + quét | 0.015 | 0.127 | 0.12 | 228 | 527 |
-| 1,000,000 | GroupBy cảm biến × giờ | 0.049 | 0.192 | 0.26 | 292 | 655 |
-| 1,000,000 | Rolling mean 60 phút | 0.206 | 0.374 | 0.55 | 386 | 827 |
-| 5,000,000 | Đọc + quét | 0.065 | 0.123 | 0.53 | 576 | 527 |
-| 5,000,000 | GroupBy cảm biến × giờ | 0.210 | 0.269 | 0.78 | 773 | 893 |
-| 5,000,000 | Rolling mean 60 phút | 1.134 | 1.450 | 0.78 | 1123 | 1161 |
-| 10,000,000 | Đọc + quét | 0.124 | 0.126 | 0.99 | 839 | 549 |
-| 10,000,000 | GroupBy cảm biến × giờ | 0.417 | 0.298 | 1.40 | 1371 | 993 |
-| 10,000,000 | Rolling mean 60 phút | 2.506 | 2.435 | 1.03 | 2154 | 1638 |
-| 16,937,700 | Đọc + quét | 0.199 | 0.155 | 1.29 | 1343 | 566 |
-| 16,937,700 | GroupBy cảm biến × giờ | 0.837 | 0.498 | 1.68 | 2450 | 1153 |
-| 16,937,700 | Rolling mean 60 phút | mem_limit | 4.179 | — | > 3217 | 2185 |
+| 1,000,000 | Đọc + quét | 0.022 | 0.205 | 0.11 | 320 | 597 |
+| 1,000,000 | GroupBy cảm biến × giờ | 0.092 | 0.334 | 0.28 | 482 | 687 |
+| 1,000,000 | Rolling mean 60 phút | 0.186 | 0.601 | 0.31 | 561 | 1291 |
+| 5,000,000 | Đọc + quét | 0.093 | 0.241 | 0.38 | 680 | 879 |
+| 5,000,000 | GroupBy cảm biến × giờ | 0.477 | 0.464 | 1.03 | 925 | 1596 |
+| 5,000,000 | Rolling mean 60 phút | 1.186 | 1.925 | 0.62 | 1202 | 2222 |
+| 10,000,000 | Đọc + quét | 0.157 | 0.256 | 0.61 | 948 | 654 |
+| 10,000,000 | GroupBy cảm biến × giờ | 0.891 | 0.614 | 1.45 | 1620 | 1507 |
+| 10,000,000 | Rolling mean 60 phút | 2.451 | 3.031 | 0.81 | 2113 | 2799 |
+| 16,937,700 | Đọc + quét | 0.302 | 0.273 | 1.11 | 1418 | 842 |
+| 16,937,700 | GroupBy cảm biến × giờ | 1.776 | 0.779 | 2.28 | 2613 | 1590 |
+| 16,937,700 | Rolling mean 60 phút | 3.854 | 4.941 | 0.78 | 3320 | 3619 |
 
 Speedup = Pandas / PySpark, > 1 nghĩa là PySpark nhanh hơn. Trạng thái khác `ok`: `mem_limit` vượt ngân sách RAM đặt bằng `--mem-limit-mb`, `killed` bị hệ điều hành dừng (OOM killer), `oom` MemoryError/OutOfMemoryError, `timeout` quá `--timeout-s`, `skipped` không chạy vì đã lỗi ở mốc nhỏ hơn.
 

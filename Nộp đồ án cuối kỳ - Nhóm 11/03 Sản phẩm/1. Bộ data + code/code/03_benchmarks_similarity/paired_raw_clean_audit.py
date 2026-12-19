@@ -30,9 +30,10 @@ def paired_arrays(rows, window: int):
 
 
 def main() -> int:
+    data_dir = k3.default_data_dir()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--raw", default="data/interim/metr_la_sample.parquet")
-    parser.add_argument("--clean", default="data/interim/metr_la_cleaned.parquet")
+    parser.add_argument("--raw", default=str(data_dir / "interim/metr_la_sample.parquet"))
+    parser.add_argument("--clean", default=str(data_dir / "interim/metr_la_cleaned.parquet"))
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--n-base", type=int, default=10000)
     parser.add_argument("--n-queries", type=int, default=50)
@@ -61,6 +62,8 @@ def main() -> int:
     args.bucket_length = 4.0
     args.hash_tables = 8
     args.join_quantile = -1.0
+    args.calib_queries = 0
+    args.split_mode = "random"
     args.hnsw_m = 32
     args.ef_construction = 40
     args.ef_search = [16, 32, 64, 128]

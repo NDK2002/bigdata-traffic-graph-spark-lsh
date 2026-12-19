@@ -51,16 +51,24 @@ def inspect_csv(path: Path) -> dict:
     }
 
 
+def default_data_dir() -> Path:
+    root = Path(__file__).resolve().parents[1]
+    for candidate in (root / "data", root.parent / "data"):
+        if candidate.exists():
+            return candidate
+    return root / "data"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", nargs="*", type=Path, help="HDF5/CSV paths; defaults to data/raw data files")
     parser.add_argument("--output", type=Path, help="Optional JSON report path")
     args = parser.parse_args()
-    root = Path(__file__).resolve().parents[1]
+    data_dir = default_data_dir()
     files = args.files or sorted([
-        *(root / "data" / "raw").glob("*.h5"),
-        root / "data" / "raw" / "METR-LA.csv",
-        root / "data" / "raw" / "PEMS-BAY.csv",
+        *(data_dir / "raw").glob("*.h5"),
+        data_dir / "raw" / "METR-LA.csv",
+        data_dir / "raw" / "PEMS-BAY.csv",
     ])
     if not files:
         parser.error("No .h5/.csv files found. Place METR-LA/PEMS-BAY under data/raw or pass paths.")

@@ -1,4 +1,4 @@
-# Data Contract — Parquet long-format giao thông (METR-LA / PEMS-BAY)
+# Quy ước lược đồ Parquet (Data Contract) - Dữ liệu giao thông METR-LA / PEMS-BAY
 
 > Script: `02_pyspark_gigo/csv_to_partitioned_parquet.py` · Nguồn: CSV wide (`data/raw/METR-LA.csv`)
 > Áp dụng cho mọi bước đọc/ghi Parquet giao thông (GIGO, benchmark Pandas vs. PySpark, vector hóa cửa sổ trượt).

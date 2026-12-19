@@ -8,10 +8,19 @@ import numpy as np
 import pandas as pd
 
 
-def audit_file(path: Path) -> tuple[dict, pd.DataFrame]:
+def default_data_dir() -> Path:
+    project = Path(__file__).resolve().parents[1]
+    for candidate in (project / "data", project.parent / "data"):
+        if candidate.exists():
+            return candidate
+    return project / "data"
+
+
+def audit_file(path: Path) -> tuple[dict, pd.DataFrame, pd.DataFrame]:
     # Files are wide (time x sensor), with timestamps in the first column.
     df = pd.read_csv(path, index_col=0, low_memory=False)
     timestamps = pd.to_datetime(df.index, errors="coerce")
+    invalid_ts_count = int(timestamps.isna().sum())
     df.index = timestamps
     df = df.apply(pd.to_numeric, errors="coerce")
     values = df.to_numpy(dtype=np.float64, copy=False)
@@ -34,6 +43,7 @@ def audit_file(path: Path) -> tuple[dict, pd.DataFrame]:
     stats = {
         "dataset": path.stem,
         "rows": int(df.shape[0]),
+        "invalid_timestamp_count": invalid_ts_count,
         "sensors": int(df.shape[1]),
         "start": str(df.index.min()),
         "end": str(df.index.max()),
@@ -115,8 +125,8 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path(__file__).with_name("gigo_audit_report.md"))
     parser.add_argument("--detail-dir", type=Path, help="Directory for per-sensor CSV tables")
     args = parser.parse_args()
-    project = Path(__file__).resolve().parents[1]
-    files = args.files or [project / "data/raw/METR-LA.csv", project / "data/raw/PEMS-BAY.csv"]
+    data_dir = default_data_dir()
+    files = args.files or [data_dir / "raw/METR-LA.csv", data_dir / "raw/PEMS-BAY.csv"]
     args.output.parent.mkdir(parents=True, exist_ok=True)
     detail_dir = args.detail_dir or args.output.parent
     detail_dir.mkdir(parents=True, exist_ok=True)
@@ -135,7 +145,9 @@ def main() -> None:
         hourly.to_csv(hourly_path, index=False, encoding="utf-8-sig")
         report += [f"## {stats['dataset']}", "", "| Chỉ số | Kết quả |", "|---|---:|"]
         labels = [
-            ("Số mốc thời gian", "rows"), ("Số cảm biến", "sensors"),
+            ("Số mốc thời gian", "rows"),
+            ("Mốc thời gian không hợp lệ (NaT)", "invalid_timestamp_count"),
+            ("Số cảm biến", "sensors"),
             ("Khoảng thời gian", None), ("Tổng số ô", "total_cells"),
             ("Vận tốc quan sát hợp lệ (0 < speed ≤ 80 mph)", "observed_speed_count"),
             ("Tỷ lệ vận tốc quan sát hợp lệ (%)", "observed_speed_pct"),

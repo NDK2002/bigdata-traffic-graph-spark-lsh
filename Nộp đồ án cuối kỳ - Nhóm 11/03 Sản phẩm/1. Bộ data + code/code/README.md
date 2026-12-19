@@ -1,4 +1,4 @@
-# Mã nguồn Đồ án Phân tích dữ liệu lớn — Nhóm 11 (CITD / UIT)
+# Mã nguồn Đồ án Phân tích dữ liệu lớn - Nhóm 11 (CITD / UIT)
 
 **Đề tài:** Xây dựng pipeline xử lý dữ liệu lớn mạng lưới giao thông trên cấu trúc đồ thị không–thời gian bằng Apache Spark và kỹ thuật tìm kiếm láng giềng gần đúng (LSH/ANN): Thực nghiệm đối chứng trên METR-LA/PEMS-BAY và ứng dụng phân tích tại TP.HCM kết hợp thời tiết.  
 **Giảng viên hướng dẫn:** TS. Hà Minh Tân
@@ -39,4 +39,6 @@ python -B -m unittest discover -s 04_hcm_dashboard -p "test_*.py"
 
 ## Lưu ý về thư mục `data/`
 
-Thư mục `data/` (`raw/`, `interim/`, `external/`) trong gói nộp nằm ngang hàng với `code/` (`../data/`). Các script ở `01_data_ingestion/`, `02_pyspark_gigo/`, `03_benchmarks_similarity/` mặc định tham chiếu `<code_root>/data/...`, nên khi chạy lại pipeline với dữ liệu ở thư mục chị em `../data/`, hãy truyền tham số `--input` / `--output` / `--raw-dir` / `--slice-dir` trỏ tới `../data/...` (hoặc đặt thư mục `data/` vào trong `code/`).
+- Thư mục `data/` (`raw/`, `interim/`, `external/`) trong gói nộp nằm ngang hàng với `code/` (`../data/`). Các script ở `01_data_ingestion/`, `02_pyspark_gigo/`, `03_benchmarks_similarity/` mặc định tham chiếu `<code_root>/data/...`, nên khi chạy lại pipeline với dữ liệu ở thư mục chị em `../data/`, hãy truyền tham số `--input` / `--output` / `--raw-dir` / `--slice-dir` trỏ tới `../data/...` (hoặc đặt thư mục `data/` vào trong `code/`). Riêng `02_pyspark_gigo/verify_gate_a.py` tự động nhận diện `../data/` (hoặc nhận qua `--data-dir`).
+- Thư mục `data/external/` được giữ trống sẵn làm vùng chờ tích hợp nguồn tốc độ giao thông thực địa TP.HCM theo thời gian thực ở hướng phát triển tiếp theo; dữ liệu đồ thị Hàng Xanh (OSMnx) và thời tiết Open-Meteo hiện đã đặt trực tiếp tại `code/01_data_ingestion/` để Web Dashboard đọc trực tiếp.
+- Trong `03_benchmarks_similarity/benchmark_knn_lsh_faiss.py`, có thể truyền `--calib-queries N` (ví dụ `N = 50`) để tách tập hiệu chỉnh ngưỡng `approxSimilarityJoin` độc lập với tập truy vấn đánh giá.

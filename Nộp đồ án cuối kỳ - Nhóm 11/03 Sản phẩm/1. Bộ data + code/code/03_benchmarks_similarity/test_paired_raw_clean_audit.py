@@ -48,13 +48,22 @@ class PairedAuditTests(unittest.TestCase):
             audit.paired_arrays([row], 1)
 
     def test_file_uri_preserves_unicode_and_existing_uri(self):
+        from unittest import mock
+
         path = Path("folder with spaces") / "dữ liệu"
-        uri = k3.to_uri(path)
-        self.assertIn("folder with spaces/dữ liệu", uri)
-        self.assertNotIn("%20", uri)
-        self.assertTrue(uri.startswith("file:///"))
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("HADOOP_CONF_DIR", None)
+            uri = k3.to_uri(path)
+            self.assertEqual(Path(uri), path.resolve())
+            self.assertEqual(k3.to_uri(os.path.abspath(path)), uri)
+        with mock.patch.dict(os.environ, {"HADOOP_CONF_DIR": "/etc/hadoop"}, clear=False):
+            uri_hadoop = k3.to_uri(path)
+            self.assertTrue(uri_hadoop.startswith("file:///"))
         self.assertEqual(k3.to_uri("hdfs://host/data"), "hdfs://host/data")
-        self.assertEqual(k3.to_uri(os.path.abspath(path)), uri)
+
+    def test_latency_stats_handles_empty_and_zero(self):
+        self.assertEqual(k3.latency_stats([])["queries_timed"], 0)
+        self.assertEqual(k3.latency_stats([0.0])["qps"], "")
 
 
 if __name__ == "__main__":

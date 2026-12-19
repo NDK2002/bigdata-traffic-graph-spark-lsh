@@ -67,7 +67,7 @@ else:
                      **{"Tỷ lệ giá trị 0 (%)": sizes["Tỷ lệ giá trị 0 (%)"].map(data.fmt_float)}),
         hide_index=True, width="stretch",
     )
-    st.caption("Số bản ghi và tỷ lệ giá trị 0 tính từ bảng kiểm toán GIGO theo cảm biến "
+    st.caption("Số bản ghi và tỷ lệ giá trị 0 tính từ bảng thống kê GIGO theo cảm biến "
                "(`01_data_ingestion/*_sensor_audit.csv`). Giá trị 0 là tín hiệu mất kết nối của cảm biến.")
 
 st.subheader("Nguyên tắc ghép dữ liệu")
@@ -81,7 +81,7 @@ st.subheader("Cấu trúc các module mã nguồn")
 st.dataframe(
     [
         {"Thư mục": "01_data_ingestion", "Nội dung": "Tải dữ liệu, chuyển Parquet, đồ thị Hàng Xanh, audit GIGO"},
-        {"Thư mục": "02_pyspark_gigo", "Nội dung": "Môi trường Spark, data contract, pipeline làm sạch"},
+        {"Thư mục": "02_pyspark_gigo", "Nội dung": "Môi trường Spark, chuẩn hóa lược đồ Parquet, pipeline làm sạch"},
         {"Thư mục": "03_benchmarks_similarity", "Nội dung": "Benchmark Pandas vs PySpark, KNN / LSH / FAISS"},
         {"Thư mục": "04_hcm_dashboard", "Nội dung": "Bản đồ GIS kiểm chứng và dashboard này"},
     ],
