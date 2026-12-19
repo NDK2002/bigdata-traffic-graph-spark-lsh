@@ -130,15 +130,63 @@ foreach ($d in @('01_data_ingestion','02_pyspark_gigo','03_benchmarks_similarity
 
 Kết quả mong đợi: 81/81 OK, 0 skip; verifier 0 FAIL (2 mục PENDING về video `.mp4` còn lại cho đến khi quay xong). Ghi số thật, không ghi số mong đợi.
 
-- [ ] Cập nhật dòng tương ứng trong `Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md` (nguồn, nhãn, ngày).
-- [ ] Mở lại PDF cuối, xác nhận số trang (62) và các số đã sửa.
-- [ ] Cập nhật `[DONE]/[TODO]/[BLOCKED]` trong `06_phan_cong_thanh_vien/` cho phần việc của mình.
-- [ ] Cập nhật `README.md` mục 4 khi trạng thái tổng thể đổi.
+**Kết quả chạy 19/12:** `01` 10, `02` 23, `03` 27, `04` 9, `05` 12 test, tổng 81/81 OK, 0 skip. `verify_submission_package.py`: 7 PASS, 0 WARN, 2 PENDING (hai video `.mp4`), 0 FAIL; SHA-256 khớp 89 tệp, PDF 62 trang, 44 bookmark hợp lệ, deck 26 slide.
+
+- [x] Cập nhật dòng tương ứng trong `Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md` (dòng 4, 44, 88–89).
+- [x] Số trang PDF (62) và số slide (26) được verifier xác nhận trên gói nộp; các số đã sửa ở Bước 2 đã đối chiếu trong `.docx`/`.pptx`.
+- [x] `06_phan_cong_thanh_vien/`: không đổi, trạng thái `[DONE]/[TODO]/[BLOCKED]` không thay đổi sau lượt kiểm tra này.
+- [x] `README.md` mục 4: không đổi, trạng thái tổng thể không đổi (còn 2 video PENDING).
 
 ## Ngoài phạm vi kế hoạch này (còn thiếu theo §11)
 
 - Hai video `.mp4` (trình bày 20–30 phút, demo 10–15 phút) chưa có; verifier ghi PENDING.
 - Chưa đối chiếu số liệu Dashboard, đồ thị Hàng Xanh và OLS với nguồn; nên làm ở lượt rà soát sau.
+
+## Việc còn tồn đọng (bổ sung 19/12)
+
+Tổng hợp từ các bước chưa có dấu `[x]` hoặc mới làm một phần. Làm tuần tự từ R1 đến R6; mỗi bước xong thì tick và chạy phần "Kiểm tra" của bước đó.
+
+### R1. Chốt quyết định còn treo (trưởng nhóm)
+
+- [x] R1.1 Đã chốt: **sửa** dấu "—" trong lời thoại, câu văn, tiêu đề của `Kich_ban_bao_cao_26_slide.md` (36 dòng), `Kich_Ban_2_Video_Tuan_9.md` (9), `Checklist` (14), `README.md` (4); giữ "—" làm ô trống trong bảng. Thực hiện ở R4.
+- [x] R1.2 Đã chốt (19/12): **không dọn** lịch sử Git. Ba commit sai định dạng (`f83c219`, `8f9c64b`, `410c24a`) đã nằm trên `origin/main`; dọn phải rebase và force-push, làm lệch nhánh/PR của cả nhóm. Từ nay dùng đúng định dạng commit; 9 commit local đã đúng định dạng.
+
+### R2. Hoàn tất Bước 1: số cũ trong tài liệu nội bộ (Hôn, Khang, Duy)
+
+- [x] R2.1 Đã chạy grep của Bước 1 (19/12): các dòng còn lại đều là mốc lưu trữ có ghi ngày hoặc dòng giải thích số cũ (Checklist 4, 44, 69–73; README 38; Bản thảo Chương 3 dòng 6; `Đánh giá tình trạng đồ án.md`; `archive/`; `AGENTS.md:156`).
+- [x] R2.2 Mục 1.1–1.4: `06_phan_cong_thanh_vien/` đã dùng `69/69`, `81/81`, ngày 19/12; README đã đổi tiêu đề và ngày.
+- [x] R2.3 Mục 1.5–1.6: Checklist và Bản thảo Chương 3 đã ghi rõ `27/27`, `28/28` là mốc lưu trữ cùng số hiện hành.
+- [x] R2.4 Mục 1.7 (tệp lưu trữ có chú thích dòng 8) và 1.8 (README: "trên `40` trang", Chương 2 `12` trang; dòng 98 đổi `> 13 trang` thành `12` trang trong PDF nộp), 1.9 (README dòng 38 giữ, có ngày 13/12).
+- [x] R2.5 Mục 1.1–1.9 hoàn tất.
+- Kiểm tra: grep chỉ còn các dòng lưu trữ có ghi ngày.
+
+### R3. Bước 6: môi trường và lệnh test (Hôn)
+
+- [x] R3.1 6.1: `$env:PYTHONUTF8='1'` đã có trong `AGENTS.md` mục 7 và `README.md` dòng 78.
+- [x] R3.2 6.2: lệnh test `05` trong `README.md` dòng 84 đã dùng `discover -s 05_report_slides -p "test_*.py"`.
+- Kiểm tra (19/12): chạy `03` (OK) và `05` (12 test, OK, exit 0) với `PYTHONUTF8=1`, không lỗi mã hóa.
+
+### R4. Hoàn tất Bước 4C: dấu "—" (theo R1.1)
+
+- [x] R4.1 Đã đổi "—" trong lời thoại, câu văn, tiêu đề, nhãn slide của `Kich_ban_bao_cao_26_slide.md` (0 dấu còn lại), `Kich_Ban_2_Video_Tuan_9.md` (0) và `Checklist` (0 dòng văn còn "—"; dòng 3 tác giả đã đổi dấu phẩy). `README.md` gốc không còn "—". Giữ "—" làm ô trống trong bảng.
+- [x] R4.2 Đã xuất lại hai `.docx` bằng pandoc (19/12, 21:23), mới hơn `.md`.
+- [x] R4.3 Không áp dụng (19/12): gói nộp chỉ có Quyển (docx/pdf), Slide (pptx) và code; hai `.docx` kịch bản không thuộc danh sách `verify_submission_package.py` (`check_parity`) nên không cần chép.
+- [x] R4.4 Đã đổi nhãn slide 18 từ `1M–17M` thành `1M–16,94M` (khớp deck: hình 1M–16,94M) và xuất lại `Kich_ban_bao_cao_26_slide.docx` bằng pypandoc (21:25), mới hơn `.md`.
+- [x] R4.5 Đã sửa (19/12): `README.md` trong gói nộp (`code/`, dòng 3) đổi "— Nhóm 11" thành ", Nhóm 11" theo quyết định của trưởng nhóm; tệp này không còn "—".
+- Lưu ý: pandoc chưa cài ở cấp hệ thống; `.venv` có `pypandoc_binary` 1.17 (cài 19/12, không nằm trong `requirements.txt`) và dùng nó để xuất `.docx` (`pypandoc.convert_file`).
+- Kiểm tra: số dòng chứa "—" giảm đúng phạm vi đã chốt; `.docx` mới hơn `.md`.
+- R1.1 đã chọn sửa nên không bỏ qua R4.
+
+### R5. Kiểm tra cuối (sau R2–R4)
+
+- [x] R5.1 Đã chạy lại (19/12): `01` 10, `02` 23, `03` 27, `04` 9, `05` 12 test, 81/81 OK, 0 skip; verifier 7 PASS, 0 WARN, 2 PENDING, 0 FAIL.
+- [x] R5.2 Đã ghi vào Checklist (mục 9); `README.md` dòng 2 và 101 đã đúng số (69/69, 81/81, 62 trang, 26 slide), không cần đổi.
+- [x] R5.3 Đã commit local (19/12): `7c736e8`, `bbc533f` và commit `docs(checklist)` cuối cùng, đúng định dạng, có trailer Co-authored-by. Chưa push.
+
+### R6. Việc ngoài phạm vi kế hoạch (làm sau)
+
+- [ ] R6.1 Quay hai video `.mp4` (trình bày 20–30 phút, demo 10–15 phút); sau đó cập nhật verifier (đang 2 PENDING), Checklist, `README.md` mục 4.
+- [ ] R6.2 Đối chiếu số liệu Dashboard, đồ thị Hàng Xanh và OLS với nguồn.
 
 ## Thứ tự thực hiện đề xuất
 
