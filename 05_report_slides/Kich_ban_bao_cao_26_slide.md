@@ -1,10 +1,10 @@
 # KỊCH BẢN THUYẾT TRÌNH CUỐI KỲ — 26 SLIDE (NHÓM 11)
 
-> **Cập nhật đồng bộ:** `19/12/2026` — khớp 100% với **Speaker Notes trong 26 slide**, **Quyển Báo cáo Word/PDF (65 trang)**, **Dashboard** và **mã nguồn sau Giai đoạn 1–3**.  
+> **Cập nhật:** `19/12/2026` — số liệu lấy từ speaker notes của 26 slide, báo cáo Word/PDF (65 trang), Dashboard và mã nguồn.  
 > **Deck nguồn:** [Slide Báo cáo Đồ án - Nhóm 11.pptx](<../Nộp đồ án cuối kỳ - Nhóm 11/02 Trình bày/Slide Báo cáo Đồ án - Nhóm 11.pptx>) (`26 slide`, chuẩn `25–30 slide`).  
 > **Tệp video đích:** `Nộp đồ án cuối kỳ - Nhóm 11/02 Trình bày/Video Trình bày Đồ án - Nhóm 11.mp4`.  
 > **Thời lượng mục tiêu:** **`21 – 24 phút`** (nằm an toàn trong chuẩn `20 – 30 phút` của sheet `YeuCau`).  
-> **Bắt buộc:** **4/4 thành viên** trực tiếp thuyết trình phần được phân công, giải thích hình/bảng bằng lời tự nhiên, **không đọc vẹt**, và **mỗi con số đọc ra phải khớp 100% với chữ đang hiện trên slide**.
+> **Bắt buộc:** **4/4 thành viên** trực tiếp thuyết trình phần được phân công, giải thích hình/bảng bằng lời của mình, **không đọc nguyên văn kịch bản**, và mỗi con số đọc ra phải khớp với chữ đang hiện trên slide.
 
 ---
 
@@ -30,19 +30,75 @@
 
 ---
 
-## II. NGUYÊN TẮC CẦN TUÂN THỦ KHI NÓI (TRÁNH MÂU THUẪN KHI AI AGENT CHẤM CHÉO)
+## II. NGUYÊN TẮC KHI NÓI
 
-1. **Trả lời thẳng 3 câu hỏi trọng tâm ngay ở Slide 3–4:**
+1. **Trả lời 3 câu hỏi trọng tâm ngay ở Slide 3–4:**
    - **Đầu vào:** Chuỗi vận tốc 5 phút của `METR-LA` (`7.094.304` dòng, 207 cảm biến) và `PEMS-BAY` (`16.937.700` dòng, 325 cảm biến) lưu Parquet phân vùng `year_month`, gom thành cửa sổ trượt 12 bước (`60 phút`, bắt buộc `span = 55 phút`).
    - **Đầu ra:** Top-`10` cửa sổ lịch sử tương tự gần nhất cùng bộ chỉ số định lượng (`Wall-clock Time`, `Peak RSS`, `Recall@10`, độ trễ truy vấn `ms`, dung lượng chỉ mục `MiB`).
    - **Phạm vi mô hình:** Đề tài tập trung vào **pipeline xử lý dữ liệu lớn bằng Apache Spark/Parquet và tìm kiếm tương đồng quy mô lớn (Exact KNN, Spark BRP-LSH, FAISS HNSW/IVF-Flat/IVF-PQ)**; **KHÔNG huấn luyện mô hình học sâu dự báo (ST-GNN/LSTM)** theo đúng định hướng đã thống nhất với GVHD tại Buổi 8.
 2. **Nhắc rõ nhãn lượt đo khi đọc số:** luôn nêu rõ `stride=1` (bảng chính `6,28M–16,92M`) tách biệt với `stride=12` (thí nghiệm mở rộng `IVF-Flat / IVF-PQ / +graph 24D / calib=True` và `Spark BRP-LSH`), tách biệt dữ liệu thô và dữ liệu sạch GIGO.
-3. **Minh bạch tuyệt đối ranh giới Mỹ vs. TP.HCM:** đồ thị Hàng Xanh (`OSMnx`) và thời tiết 90 ngày `Open-Meteo` là **case study bối cảnh GIS độc lập**, tuyệt đối không ghép OLS với dữ liệu tốc độ California.
+3. **Tách rõ dữ liệu Mỹ và TP.HCM:** đồ thị Hàng Xanh (`OSMnx`) và thời tiết 90 ngày `Open-Meteo` là **case study GIS độc lập**, không ghép OLS với dữ liệu tốc độ California.
 4. **Nói rõ giới hạn bằng lời:** Spark chạy `local[*]` trên máy đơn (4–16 CPU), `Spark BRP-LSH` chỉ có khuếch đại OR (`K=1`) và chỉ đo tới `stride=12`, chưa có dữ liệu tốc độ 5 phút cùng kỳ tại Hàng Xanh để ước lượng OLS.
 
 ---
 
-## III. LỜI DẪN CHI TIẾT THEO TỪNG SLIDE (26 SLIDE)
+## III. BẢNG CÁCH ĐỌC THUẬT NGỮ KHÔNG PHẢI TIẾNG VIỆT
+
+> Cách đọc phiên âm gần đúng để nói cho trôi; không cần đọc chuẩn tiếng Anh. Thống nhất cả 4 thành viên dùng cùng một cách đọc. Với ký hiệu và số, đọc theo cột "Cách đọc".
+
+| Thuật ngữ | Cách đọc | Ghi chú |
+| :--- | :--- | :--- |
+| Big Data | "biếc đây-ta" | |
+| Apache Spark / PySpark | "a-pa-chi spác" / "pai-spác" | |
+| Parquet | "pác-kê" | |
+| Pandas | "pan-đớt" | |
+| Snappy | "sờ-náp-pi" | |
+| `TIMESTAMP_NTZ` | "tai-sờ-tem, en-ti-dét" | Có thể nói "kiểu thời gian không múi giờ" |
+| `year_month` | "i-ơ, mân" | Có thể nói "phân vùng theo năm-tháng" |
+| RLE | "a-eo-i" | Mã hóa lặp |
+| Catalyst / AQE / Tungsten | "ca-ta-lít" / "ây-kiu-i" / "tăng-sờ-tần" | |
+| Apache Arrow | "a-pa-chi ar-rô" | |
+| `local[*]` | "lô-cồ, sao" | |
+| JVM / DAG / RAM / CPU | "dê-vê-em" / "đác" / "ram" / "xi-pi-diu" | |
+| Peak RSS | "pích a-ét-ét" | Đỉnh bộ nhớ thực tế |
+| Wall-clock Time | "woa-clốc tai-m" | Thời gian thực |
+| OOM / `mem_limit` | "âu-âu-em" / "mem lim-mít" | |
+| GIGO | "gi-gô" | "rác vào, rác ra" |
+| OLS | "âu-eo-ét" | Bình phương nhỏ nhất |
+| KNN / Exact KNN | "ca-en-en" / "ek-zắc ca-en-en" | |
+| LSH | "eo-ét-hát" | |
+| BRP-LSH | "bê-a-pê, eo-ét-hát" | |
+| ANN | "ây-en-en" | |
+| FAISS | "phai-ts" (như "face") | |
+| HNSW | "hát-en-ét-đáp-liu" | Có thể nói "chỉ mục HNSW" |
+| IVF-Flat / IVF-PQ | "ai-vi-ép phờ-lát" / "ai-vi-ép pi-kiu" | |
+| `n_probe` / `n_list` | "en-prốp" / "en-lít" | |
+| `efConstruction` / `efSearch` | "i-ép con-struc-sần" / "i-ép sơ-ch" | |
+| Recall@10 | "ri-côn át mười" | |
+| stride | "sờ-trai" | `stride=1`: "sờ-trai bằng một" |
+| temporal split | "tem-po-rồ sờ-plít" | Chia theo thời gian |
+| float32 / float64 / fp64 | "phờ-lốt ba mươi hai" / "sáu mươi tư" / "ép-pi sáu mươi tư" | |
+| `refine_fp64` | "ri-phai-n, ép-pi sáu mươi tư" | |
+| METR-LA | "mét-tơ, eo-ây" | |
+| PEMS-BAY | "pem-s, bây" | |
+| OSMnx / OpenStreetMap | "ô-ét-em-en-ích" / "âu-pần strít-map" | |
+| Open-Meteo | "âu-pần mê-tê-ô" | |
+| UTM 48N | "diu-ti-em bốn mươi tám en" | |
+| Dijkstra | "đai-xờ-tra" | |
+| Gaussian | "gau-xi-an" | |
+| DCRNN / ST-GNN / LSTM | "đi-xi-a-en-en" / "ét-ti-gi-en-en" / "eo-ét-ti-em" | |
+| DST | "đi-ét-ti" | Giờ mùa hè |
+| IEEE | "ai-ba-i" | |
+| SHA-256 | "sa hai trăm năm mươi sáu" | |
+| Streamlit / Folium | "sờ-trim-lít" / "phô-li-um" | |
+| AppTest | "áp-test" | |
+| Kafka / YARN / Kubernetes | "ca-ph-ca" / "da-n" / "ku-be-nê-tít" | |
+| ms / MiB / GB | "mi-li-giây" / "mê-bi-bai" / "ghi-ga-bai" | |
+| WARN / PASS / FAIL | "oa-n" / "pát" / "phêu" | Có thể nói "cảnh báo / đạt / lỗi" |
+
+---
+
+## IV. LỜI DẪN CHI TIẾT THEO TỪNG SLIDE (26 SLIDE)
 
 ### Phần 1: Mở đầu, 5V Big Data & Kiến trúc hệ thống — Trần Hoàng Hôn (`00:00 – 04:45`)
 
@@ -62,7 +118,7 @@
 - **Slide 9 — Nguyên lý GIGO và nội suy tuyến tính có chặn | Phạm Thành Trung (`05:45 – 06:40`):** Trình bày lưu đồ 4 bước làm sạch trên PySpark: giữ nguyên lưới 5 phút `TIMESTAMP_NTZ`; đánh dấu các điểm mất tín hiệu (`speed = 0.0`, `null/NaN` hoặc vượt ngoài dải vật lý `[0, 80]` mph); chỉ nội suy tuyến tính đối với các đoạn thiếu ngắn tối đa `3` bước (`≤ 15 phút`, hai mốc neo cách nhau `≤ 20 phút`); các đoạn mất tín hiệu dài hơn bị loại bỏ thay vì nội suy bừa để tránh bóp méo phân phối. Nhấn mạnh không lọc ngoại lai theo IQR vì vận tốc thấp `1–15 mph` là ùn tắc thật chứ không phải nhiễu.
 - **Slide 10 — Hồi quy OLS và nguyên tắc đồng bộ không–thời gian | Phạm Thành Trung (`06:40 – 07:30`):** Nêu công thức ước lượng OLS $\hat{\beta} = (X^T X)^{-1} X^T y$ và 4 điều kiện bắt buộc để phép hồi quy mưa–vận tốc có nghĩa khoa học: cùng địa bàn địa lý, cùng khung thời gian, cùng múi giờ và cùng bước lấy mẫu. Nhấn mạnh kỷ luật khoa học của nhóm: tuyệt đối **không** ghép thời tiết Hàng Xanh năm 2026 với vận tốc đường cao tốc California năm 2012/2017; vì chưa có chuỗi vận tốc thực địa cùng kỳ tại Hàng Xanh nên phần thời tiết chỉ dùng làm bối cảnh GIS.
 - **Slide 11 — Biểu diễn đồ thị không–thời gian và ma trận Gaussian | Phạm Thành Trung (`07:30 – 08:25`):** Giải thích mô hình đồ thị có hướng $G=(V, E, W)$ trên hệ tọa độ phẳng UTM 48N cho khu vực Ngã tư Hàng Xanh gồm `20` nút giao (`HX_01` đến `HX_20`) và `37` cung đường (`28` cung 2 chiều và `9` cung 1 chiều, tổng chiều dài `12.706,71 m`). Từ `343` đường đi ngắn nhất Dijkstra hữu hạn ($\mu = 1.257,44\text{ m}$, $\sigma = 626,83\text{ m}$), áp dụng nhân Gaussian ngưỡng cắt cho ra ma trận trọng số $W$ có `33,8%` phần tử khác 0 như trên Hình 2.1. Tiếp theo xin mời bạn **Nguyễn Duy Khang** trình bày các thuật toán tìm kiếm tương đồng.
-- **Slide 12 — Tìm kiếm vét cạn Exact KNN và khắc phục float32 | Nguyễn Duy Khang (`08:25 – 09:20`):** Mỗi cửa sổ trượt 60 phút gồm `12` bước liên tiếp của một cảm biến là một vector 12 chiều, bắt buộc điều kiện `end_ts - start_ts = 55 phút` để không bắc cầu qua khoảng thiếu hay giờ mùa hè DST. Exact KNN có độ phức tạp $O(N \cdot d)$ mỗi truy vấn nên dùng làm chuẩn vàng tính `Recall@10`. Nhấn mạnh phát hiện kỹ thuật quan trọng của nhóm: công thức rút gọn bình phương trên `IndexFlatL2` dạng `float32` gây triệt tiêu số học khi nhiều cảm biến cùng giữ tốc độ cao `65–70 mph`; nhóm khắc phục bằng 3 bước: tính chuẩn vàng bằng `float64`, dịch tâm `center()` trước khi lập chỉ mục và tinh lọc khoảng cách `refine_fp64`.
+- **Slide 12 — Tìm kiếm vét cạn Exact KNN và khắc phục float32 | Nguyễn Duy Khang (`08:25 – 09:20`):** Mỗi cửa sổ trượt 60 phút gồm `12` bước liên tiếp của một cảm biến là một vector 12 chiều, bắt buộc điều kiện `end_ts - start_ts = 55 phút` để không bắc cầu qua khoảng thiếu hay giờ mùa hè DST. Exact KNN có độ phức tạp $O(N \cdot d)$ mỗi truy vấn nên dùng làm chuẩn vàng tính `Recall@10`. Lưu ý một lỗi kỹ thuật nhóm đã gặp: công thức rút gọn bình phương trên `IndexFlatL2` dạng `float32` gây triệt tiêu số học khi nhiều cảm biến cùng giữ tốc độ cao `65–70 mph`; nhóm khắc phục bằng 3 bước: tính chuẩn vàng bằng `float64`, dịch tâm `center()` trước khi lập chỉ mục và tinh lọc khoảng cách `refine_fp64`.
 - **Slide 13 — Băm LSH và giới hạn cài đặt Spark BRP | Nguyễn Duy Khang (`09:20 – 10:15`):** Trình bày hàm băm $p$-ổn định của Datar et al. và cơ chế khuếch đại AND/OR của Gionis et al. Chỉ ra nguyên nhân cốt lõi khiến `Spark BucketedRandomProjectionLSH` kém hiệu quả trên 12 chiều: Spark MLlib chỉ hỗ trợ khuếch đại OR với `K = 1` (chỉ cần trùng 1 trong $L$ bảng băm đã bị giữ lại thành ứng viên), dẫn đến tỷ lệ ứng viên vọt lên `82%–97%` và mỗi truy vấn sinh một Spark job riêng trên JVM.
 - **Slide 14 — Tìm kiếm ANN với FAISS (IVF-PQ và HNSW) | Nguyễn Duy Khang (`10:15 – 11:05`):** So sánh trực tiếp 4 phương pháp theo Bảng 2.3: Exact KNN chính xác tuyệt đối nhưng tuyến tính theo $N$; Spark BRP-LSH phân tán nhưng dư thừa ứng viên ở 12D; FAISS IVF-Flat/IVF-PQ phân vùng Voronoi theo `n_list`, chỉ quét `n_probe` ô và nén lượng tử tích `m` đoạn 8-bit rất tiết kiệm RAM; còn FAISS HNSW dựng đồ thị thế giới nhỏ đa tầng (`M`, `efConstruction`, `efSearch`) cho độ trễ tiệm cận $O(\log N)$ và Recall rất cao nhưng tốn RAM hơn cho các danh sách kề. Chuyển sang Phần 3 Thực nghiệm, xin mời bạn **Phạm Thành Trung** giới thiệu 4 nguồn dữ liệu.
 
@@ -72,13 +128,13 @@
 
 - **Slide 15 — Tổng quan bốn nguồn dữ liệu thực nghiệm | Phạm Thành Trung (`11:05 – 11:50`):** Tóm tắt Bảng 3.1: `METR-LA` (`7.094.304` dòng, 207 cảm biến) nén từ `69,4 MiB` CSV xuống `9,8 MiB` Parquet (`7,11×`); `PEMS-BAY` (`16.937.700` dòng, 325 cảm biến) nén từ `81,8 MiB` CSV xuống `25,4 MiB` Parquet (`3,22×`); mạng đường Hàng Xanh gồm `20` nút, `37` cung; và thời tiết Open-Meteo `90` ngày (`2.160` giờ). Một lần nữa nhấn mạnh tách bạch hoàn toàn dữ liệu Mỹ (`TIMESTAMP_NTZ`) và TP.HCM (`UTC+7`). Tiếp theo mời bạn **Vũ Văn Duy** trình bày môi trường và Spark Tuning.
 - **Slide 16 — Môi trường thực thi và tinh chỉnh Spark Tuning | Vũ Văn Duy (`11:50 – 12:45`):** Giới thiệu 3 cấu hình phần cứng đo kiểm tách biệt (không trộn lẫn kết quả giữa các máy): `aarch64` 4 CPU / `3,82 GB` RAM cho Kịch bản 2; VM Ubuntu `x86_64` 6 vCPU / `15,6 GiB` RAM cho Spark Tuning và Kịch bản 3 `stride=1`; máy `x86_64` 16 CPU / `15,69 GB` RAM cho Kịch bản 3 mở rộng `stride=12`. Khi quét tham số Spark Tuning trên `16,94M` dòng (Hình 3.1), cấu hình `48` shuffle partitions kết hợp AQE và Kryo giảm `25%` thời gian xuất dữ liệu và `34%` RAM; đặc biệt cơ chế ghi Parquet trung gian giải quyết triệt để lỗi tràn Heap JVM khi xuất trọn `16,92 triệu` vector. Mời **Phạm Thành Trung** trình bày Kịch bản 1.
-- **Slide 17 — Kịch bản 1 — Kiểm toán và làm sạch GIGO | Phạm Thành Trung (`12:45 – 13:45`):** Trên `24,03 triệu` ô dữ liệu thô, `METR-LA` chứa `575.302` ô `0.0` (`8,11%`), tập trung mạnh nhất vào `00:00` (`10,45%`, Hình 3.2a), riêng cảm biến `718076` hỏng tới `20,10%`; trong khi `PEMS-BAY` sạch tới `99,99%` (`521` ô `0.0`, `868` giá trị `> 80 mph` và `1` giờ đổi giờ mùa hè DST `12/03/2017`). Sau làm sạch GIGO, `METR-LA` còn `6.543.256` dòng (`24.254` nội suy, `551.048` loại, còn `11.016` gap) và `PEMS-BAY` còn `16.937.179` dòng (`868` nội suy, `521` loại, còn `393` gap). Công cụ kiểm chứng độc lập `verify_gate_a.py` xác nhận khớp 100% trên toàn bộ `532/532` cảm biến kèm mã băm SHA-256. Mời **Vũ Văn Duy** trình bày Kịch bản 2.
-- **Slide 18 — Kịch bản 2 — Đối chứng Pandas và PySpark (1M–17M) | Vũ Văn Duy (`13:45 – 14:45`):** Trình bày kết quả chuẩn lượt `2befd6f5` trên PEMS-BAY (`1M, 5M, 10M, 16,94M` dòng, 5 lần lặp, máy `aarch64` 4 CPU / `3,82 GB` RAM, checksum khớp `≤ 1,3×10⁻¹³`). Ở mốc `1M–5M`, Pandas nhanh hơn `1,8×–8,2×` vì chạy trực tiếp trong RAM còn Spark chịu chi phí cố định DAG/JVM (`~3,08 s` khởi động, `~420 MiB`). Đến mốc `10M`, PySpark đảo chiều vượt cả tốc độ và bộ nhớ (`GroupBy` nhanh `1,40×`, `993` vs `1.371 MiB`; `Rolling` nhanh `1,03×`, `1.638` vs `2.154 MiB`). Tại `16,94M` dòng tác vụ `rolling 60 phút`, Pandas chạm ngưỡng `mem_limit > 3.217 MiB` phải dừng, trong khi PySpark hoàn tất sau `4,179 s` với chỉ `2.185 MiB` RAM (Hình 3.3 & 3.4). Nhấn mạnh đánh giá khách quan: ngưỡng OOM tuyệt đối phụ thuộc RAM máy đơn, nhưng quy luật Pandas tăng `~200 MiB/1M` dòng và ưu thế xử lý phân hoạch của Spark là nhất quán. Mời **Nguyễn Duy Khang** trình bày Kịch bản 3.
-- **Slide 19 — Kịch bản 3 — Exact KNN, Spark LSH và FAISS HNSW | Nguyễn Duy Khang (`14:45 – 15:55`):** Ở quy mô chính thức `stride=1`, `k=10`, `200` truy vấn trên dữ liệu thô: trên `6,28 triệu` vector METR-LA, FAISS HNSW (`M=32, efC=40, efS=64`) đạt độ trễ `0,204 ms` và `Recall@10 = 0,9965` — nhanh hơn Exact KNN (`23,002 ms`) **`113×`**; trên `16,92 triệu` vector PEMS-BAY đạt `0,516 ms` và `Recall@10 = 0,9740` — nhanh hơn Exact KNN (`81,670 ms`) **`158×`** mà chỉ duyệt `0,0097%` ứng viên (Hình 3.7). Trên dữ liệu sạch GIGO, HNSW giữ chất lượng ổn định (`0,998 / 0,213 ms` trên `6,43M` METR-LA và `0,990 / 0,490 ms` trên `16,93M` PEMS-BAY). Ngược lại, Spark BRP-LSH chỉ đo được ở `stride=12` (Hình 3.6): để giữ Recall `≥ 0,90` phải giữ `≥ 57%` ứng viên (`82–90%` ở `r=4`), trễ `316–1.452 ms` và join lô bị tràn bộ nhớ ở `1,41M`. Lưu ý `stride=1` chia ngẫu nhiên là bài kiểm tra chịu tải mật độ cao.
-- **Slide 20 — Kịch bản 3 mở rộng — IVF và đồ thị 24D | Nguyễn Duy Khang (`15:55 – 16:55`):** Để mở rộng đối chứng mà không trộn với bảng chính `stride=1`, nhóm thực hiện thí nghiệm mở rộng tách bạch ở `stride=12` trên dữ liệu sạch GIGO, chia tập nghiêm ngặt theo thời gian (`temporal split`) và tách riêng `50` truy vấn hiệu chỉnh (`--calib-queries 50`) nhằm loại bỏ rò rỉ oracle trên máy `x86_64` 16 CPU. Kết quả cho thấy 3 phát hiện đắt giá:
-  1. **FAISS IVF-Flat (`n_probe = 16`)** đạt `Recall@10 = 0,9970` trong `0,268 ms` trên `1,24M` PEMS-BAY 12D với chỉ mục chỉ **`66,38 MiB`** — gọn hơn HNSW (`379,13 MiB`) **`5,7×`** và dựng nhanh hơn `2,8×`.
-  2. **FAISS IVF-PQ (`M=4`, 8-bit)** nén bộ nhớ mạnh nhất xuống còn **`14,28 MiB`** (gọn hơn HNSW `26,5×`), nhưng khi tính lại khoảng cách Euclid thật `float64` (tránh sai lệch khoảng cách lượng tử ADC), trần Recall thật chỉ đạt `0,5950` (12D) và `0,3750` (24D).
-  3. **Vector không–thời gian `+graph 24D`** (nối thêm trung bình trọng số láng giềng đồ thị) giúp HNSW đạt `Recall@10 = 0,9950` chỉ trong `0,130 ms` với RAM tăng nhẹ `+15%`, còn `Spark LSH join (calib=True)` trên METR-LA đạt `0,9230` (12D, `758,34 ms`) và `0,8820` (24D, `1.357,19 ms`). Tiếp theo mời bạn **Phạm Thành Trung** trình bày Kịch bản 4.
+- **Slide 17 — Kịch bản 1 — Kiểm toán và làm sạch GIGO | Phạm Thành Trung (`12:45 – 13:45`):** Trên `24,03 triệu` ô dữ liệu thô, `METR-LA` có `575.302` ô `0.0` (`8,11%`), dồn nhiều nhất vào lúc `00:00` (Hình 3.2a). `PEMS-BAY` gần như sạch, chỉ có `521` ô `0.0` và 1 giờ lệch do đổi giờ mùa hè. Sau làm sạch, `METR-LA` còn `6.543.256` dòng và `PEMS-BAY` còn `16.937.179` dòng; các con số nội suy, loại bỏ và khoảng trống xem trên slide. Script `verify_gate_a.py` đối chiếu khớp `532/532` cảm biến. Mời **Vũ Văn Duy** trình bày Kịch bản 2.
+- **Slide 18 — Kịch bản 2 — Đối chứng Pandas và PySpark (1M–17M) | Vũ Văn Duy (`13:45 – 14:45`):** Đây là lượt đo `2befd6f5` trên PEMS-BAY từ `1M` đến `16,94M` dòng, máy `aarch64` 4 CPU / `3,82 GB` RAM. Ở `1M–5M` dòng, Pandas nhanh hơn vì Spark mất khoảng `3,08 s` khởi động JVM. Đến `10M` dòng, PySpark bắt đầu nhanh hơn (`GroupBy` `1,40×`, `Rolling` `1,03×`) và dùng ít RAM hơn. Ở `16,94M` dòng với tác vụ `rolling 60 phút`, Pandas dừng do `mem_limit`, còn PySpark chạy xong trong `4,179 s` (Hình 3.3 và 3.4). Cần nói rõ ngưỡng này phụ thuộc RAM của máy đơn. Mời **Nguyễn Duy Khang** trình bày Kịch bản 3.
+- **Slide 19 — Kịch bản 3 — Exact KNN, Spark LSH và FAISS HNSW | Nguyễn Duy Khang (`14:45 – 15:55`):** Đây là phép đo chính với `stride=1`, `k=10`, `200` truy vấn. Trên `6,28 triệu` vector METR-LA, FAISS HNSW có độ trễ `0,204 ms`, `Recall@10 = 0,9965`, nhanh hơn Exact KNN khoảng `113×`. Trên `16,92 triệu` vector PEMS-BAY, HNSW đạt `0,516 ms`, `Recall@10 = 0,9740`, nhanh hơn khoảng `158×` (Hình 3.7). Trên dữ liệu đã làm sạch, Recall vẫn ở mức `0,99` trở lên. Spark BRP-LSH chỉ đo được ở `stride=12` (Hình 3.6) vì muốn Recall từ `0,90` trở lên thì phải giữ lại hơn một nửa số ứng viên.
+- **Slide 20 — Kịch bản 3 mở rộng — IVF và đồ thị 24D | Nguyễn Duy Khang (`15:55 – 16:55`):** Thí nghiệm này tách riêng khỏi bảng chính: `stride=12`, dữ liệu sạch, chia tập theo thời gian (`temporal split`) và dùng `50` truy vấn hiệu chỉnh riêng (`--calib-queries 50`), chạy trên máy `x86_64` 16 CPU. Kết quả có 3 điểm chính:
+  1. IVF-Flat (`n_probe = 16`) đạt `Recall@10 = 0,9970` trong `0,268 ms`, chỉ mục `66,38 MiB`, nhỏ hơn HNSW khoảng `5,7×`.
+  2. IVF-PQ nén chỉ mục xuống `14,28 MiB`, nhưng Recall tính theo khoảng cách `float64` thật chỉ đạt `0,5950` (12D) và `0,3750` (24D).
+  3. Thêm đặc trưng đồ thị (`+graph 24D`) giúp HNSW đạt `Recall@10 = 0,9950` trong `0,130 ms`, RAM tăng khoảng `15%`. Tiếp theo mời bạn Phạm Thành Trung trình bày Kịch bản 4.
 - **Slide 21 — Kịch bản 4 — Đồ thị Hàng Xanh và thời tiết | Phạm Thành Trung (`16:55 – 17:50`):** Trình bày kết quả kiểm định GIS tự động (`--strict`) trên lớp nền bản đồ OpenStreetMap (Hình 3.9): đạt **`19/20 PASS`, `0 FAIL`**, chỉ có `1 WARN` ở nút biên `HX_20` cách tâm khoảng `1,12 km` vượt nhẹ bán kính trích `1.000 m`; toàn bộ `9` cung một chiều khớp đúng phân luồng thực địa Đinh Bộ Lĩnh, Xô Viết Nghệ Tĩnh và Điện Biên Phủ. Bên phải là phân bố thời tiết Open-Meteo `90` ngày (`08–11/2026`, Hình 3.2b): `898/2.160` giờ có mưa (`88/90` ngày, tổng `696,5 mm`, nhiệt độ TB `27,81°C`), mưa tập trung vào khung giờ chiều `13h–17h` trùng cao điểm tan tầm. Nhắc lại: phần này là bối cảnh GIS độc lập, không chạy OLS chéo vùng. Mời bạn **Vũ Văn Duy** trình bày Dashboard và Kết luận.
 - **Slide 22 — Web Dashboard tương tác Streamlit và Folium | Vũ Văn Duy (`17:50 – 18:40`):** Giới thiệu ứng dụng Web Dashboard 4 trang (`04_hcm_dashboard/app.py`): Tổng quan pipeline, Bản đồ GIS Hàng Xanh/METR-LA kèm thời tiết Open-Meteo, Benchmark Explorer (hiển thị mặc định lượt chuẩn `2befd6f5`) và LSH/ANN Explorer (đầy đủ 6 phương pháp kể cả `IVF-Flat`, `IVF-PQ` và `+graph 24D`). Toàn bộ thẻ chỉ số và biểu đồ nạp động từ CSV thực nghiệm, hiển thị tường minh trạng thái `mem_limit`/`skipped`, đã có đầy đủ lớp nền bản đồ OpenStreetMap và vượt qua kiểm thử tự động `Streamlit AppTest 4/4` trang PASS.
 
@@ -86,14 +142,14 @@
 
 ### Phần 4: Kết luận, Hạn chế & Tài liệu tham khảo — Duy & Hôn (`18:40 – 21:00`)
 
-- **Slide 23 — Kết luận tổng hợp và đối chiếu 5 mục tiêu | Vũ Văn Duy (`18:40 – 19:30`):** Đối chiếu nhanh Bảng 4.1 khẳng định hoàn thành **5/5 mục tiêu**: (1) Parquet nén `7,11×` và `3,22×`, Spark Tuning giảm `31–40%` RAM; (2) GIGO kiểm toán `24,03M` ô khớp `532/532` cảm biến; (3) Benchmark Pandas vs. PySpark chỉ rõ điểm đảo chiều `10M` và vượt `mem_limit` ở `16,94M`; (4) FAISS HNSW nhanh `113×–158×` với Recall `0,974–0,998` và IVF-Flat gọn RAM `5,7×`; (5) Case study Hàng Xanh `19/20 PASS` và Dashboard `AppTest 4/4 PASS`. Toàn bộ số liệu đồng nhất 100% giữa Mã nguồn, CSV, Báo cáo Word/PDF, Dashboard và 26 Slide.
-- **Slide 24 — Hạn chế hiện tại và hướng phát triển tiếp theo | Vũ Văn Duy (`19:30 – 20:15`):** Nhóm thẳng thắn nhìn nhận 3 hạn chế đi kèm 3 hướng mở rộng: (1) mới đo trên `local[*]` máy đơn → triển khai lên cụm Spark đa node (YARN/Kubernetes) kết nối Kafka Streaming; (2) Spark BRP-LSH thiếu khuếch đại AND và IVF-PQ nén mạnh làm giảm Recall → nghiên cứu chỉ mục lai `IVF-PQ + IndexRefineFlat` để vừa nén RAM `10×–20×` vừa giữ Recall `> 0,95`; (3) chưa có dữ liệu vận tốc 5 phút công khai đồng kỳ tại Hàng Xanh → tích hợp luồng tốc độ Camera AI/API đô thị để ước lượng OLS chuẩn 4 điều kiện và đưa tập Parquet sạch + ma trận $W$ vào huấn luyện mô hình dự báo ST-GNN. Xin mời trưởng nhóm **Trần Hoàng Hôn** trình bày Tài liệu tham khảo.
+- **Slide 23 — Kết luận tổng hợp và đối chiếu 5 mục tiêu | Vũ Văn Duy (`18:40 – 19:30`):** Đối chiếu nhanh Bảng 4.1 khẳng định hoàn thành **5/5 mục tiêu**: (1) Parquet nén `7,11×` và `3,22×`, Spark Tuning giảm `31–40%` RAM; (2) GIGO kiểm toán `24,03M` ô khớp `532/532` cảm biến; (3) Benchmark Pandas vs. PySpark chỉ rõ điểm đảo chiều `10M` và vượt `mem_limit` ở `16,94M`; (4) FAISS HNSW nhanh `113×–158×` với Recall `0,974–0,998` và IVF-Flat gọn RAM `5,7×`; (5) Case study Hàng Xanh `19/20 PASS` và Dashboard `AppTest 4/4 PASS`. Số liệu được đối chiếu giữa mã nguồn, CSV, báo cáo, Dashboard và slide.
+- **Slide 24 — Hạn chế hiện tại và hướng phát triển tiếp theo | Vũ Văn Duy (`19:30 – 20:15`):** Nhóm nêu 3 hạn chế đi kèm 3 hướng mở rộng: (1) mới đo trên `local[*]` máy đơn → triển khai lên cụm Spark đa node (YARN/Kubernetes) kết nối Kafka Streaming; (2) Spark BRP-LSH thiếu khuếch đại AND và IVF-PQ nén mạnh làm giảm Recall → nghiên cứu chỉ mục lai `IVF-PQ + IndexRefineFlat` để vừa nén RAM `10×–20×` vừa giữ Recall `> 0,95`; (3) chưa có dữ liệu vận tốc 5 phút công khai đồng kỳ tại Hàng Xanh → tích hợp luồng tốc độ Camera AI/API đô thị để ước lượng OLS chuẩn 4 điều kiện và đưa tập Parquet sạch + ma trận $W$ vào huấn luyện mô hình dự báo ST-GNN. Xin mời trưởng nhóm **Trần Hoàng Hôn** trình bày Tài liệu tham khảo.
 - **Slide 25 — Tài liệu tham khảo chính | Trần Hoàng Hôn (`20:15 – 20:35`):** Trình bày danh mục `20` tài liệu tham khảo chuẩn IEEE trên slide, gồm `15` công trình nghiên cứu nền tảng `[1]–[15]` (DCRNN, Spark, FAISS, LSH, HNSW, OSMnx, Spark SQL/Parquet) và `5` nguồn dữ liệu & tài liệu công nghệ chính thức `[16]–[20]` (Zenodo 5146275, Open-Meteo, OpenStreetMap, Apache Parquet và Apache Spark 3.5).
 - **Slide 26 — Cảm ơn và Hỏi – Đáp | Vũ Văn Duy (`20:35 – 21:00`):** Thay mặt 4 thành viên Nhóm 11, em xin chân thành cảm ơn TS. Hà Minh Tân đã hướng dẫn và góp ý xuyên suốt quá trình thực hiện đồ án. Nhóm kính chúc thầy sức khỏe và sẵn sàng giải đáp các câu hỏi phản biện của thầy. Em xin trân trọng cảm ơn!
 
 ---
 
-## IV. CHECKLIST TRƯỚC KHI XUẤT VIDEO TRÌNH BÀY
+## V. CHECKLIST TRƯỚC KHI XUẤT VIDEO TRÌNH BÀY
 
 - [ ] **Đủ 4/4 thành viên** xuất hiện/thuyết trình đúng mốc Slide đã phân công (`Hôn`, `Khang`, `Trung`, `Duy`).
 - [ ] **Thời lượng thực tế** nằm trong **`20 – 30 phút`** (mục tiêu `21 – 24 phút`), độ phân giải `1920×1080`, `30 fps`, âm lượng chuẩn `-16 LUFS` (có thể ghép và chuẩn hóa bằng `05_report_slides/video_tools/ghep_video.sh`).
