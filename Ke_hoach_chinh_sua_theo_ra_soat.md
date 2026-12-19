@@ -110,10 +110,10 @@ Người phụ trách: Duy (slide, kịch bản).
 
 ## Bước 7. Quy ước Git (§8)
 
-- [ ] Các commit sau sai định dạng `feat|fix|docs|chore(<phạm vi>): …` hoặc gộp nhiều chủ đề: `f83c219`, `8f9c64b`, `410c24a`. Không viết lại lịch sử; từ nay dùng đúng quy ước. Nếu muốn dọn lịch sử thì hỏi trưởng nhóm trước.
-- [ ] Quyết định có theo dõi `AGENTS.md`, `CLAUDE.md` và `.github/` (đang `??`) hay không, rồi commit riêng một chủ đề.
-- [ ] Mỗi bước trong kế hoạch này là một commit riêng, ví dụ `docs(phan-cong): dong bo so test 69/69`, `fix(bao-cao): lam tron nua len bang benchmark`.
-- [ ] Không commit hay push khi chưa được yêu cầu.
+- [x] Các commit sau sai định dạng `feat|fix|docs|chore(<phạm vi>): …` hoặc gộp nhiều chủ đề: `f83c219`, `8f9c64b`, `410c24a`. Không viết lại lịch sử; từ nay dùng đúng quy ước. Nếu muốn dọn lịch sử thì hỏi trưởng nhóm trước.
+- [x] Đã chốt theo dõi `AGENTS.md`, `CLAUDE.md`, `.github/`, commit riêng `0463c34`.
+- [x] Đã tạo 8 commit local theo chủ đề (`0463c34`, `7b67074`, `ab02e37`, `d76c562`, `8e7ae80`, `72f6e97`, `a589411`, `c8c609b`), có trailer Co-authored-by.
+- [x] Chưa push. Mục 6.1, 6.2 (Bước 6) và Bước 8 vẫn chưa làm.
 
 ## Bước 8. Kiểm tra cuối và cập nhật hồ sơ (§5)
 
