@@ -78,6 +78,37 @@ class ReportLayoutTests(unittest.TestCase):
             self.assertEqual(stats["missing_toc_bookmarks"], 0)
             self.assertGreaterEqual(stats["defined_toc_bookmarks"], 40)
 
+    def test_equation_code_and_figure_caption_reset_first_line_indent(self):
+        doc = Document()
+        doc.styles["Normal"].paragraph_format.first_line_indent = Pt(30)
+        builder = SectionBuilder(doc)
+        p_eq = builder.add_equation("T_{stage} = T_{read}^{(p)}", "(2.2)")
+        p_code = builder.add_code_block('df_vec = df.withColumn("window_vec", F.collect_list("speed").over(w))')
+        p_cap = builder.add_figure(Path("nonexistent.png"), "Hình 1.1: Test")
+        for p in (p_eq, p_code, p_cap):
+            self.assertEqual(p.paragraph_format.first_line_indent.pt, 0)
+        self.assertNotIn("_{", p_eq.text)
+        self.assertNotIn("^{", p_eq.text)
+        self.assertTrue(any(r.font.subscript for r in p_eq.runs))
+        self.assertTrue(any(r.font.superscript for r in p_eq.runs))
+
+    def test_table_rows_have_cant_split_and_repeat_header(self):
+        doc = Document()
+        table = SectionBuilder(doc).add_table(
+            "Bảng 1.1: Test", ["Cột A", "Cột B"], [["1", "2"], ["3", "4"]], [1.5, 1.5]
+        )
+        self.assertIn("tblHeader", table.rows[0]._tr.xml)
+        for row in table.rows:
+            self.assertIn("cantSplit", row._tr.xml)
+
+    def test_generated_report_has_no_raw_math_or_double_colon_dashboard(self):
+        if not DOCX_PATH.exists():
+            return
+        doc = Document(str(DOCX_PATH))
+        full_text = "\n".join(p.text for p in doc.paragraphs)
+        for token in ("T_stage", "M_max", "Fence_low", "P_cand", "D_O", "_{", "^(", "Dashboard:"):
+            self.assertNotIn(token, full_text, f"Phát hiện chuỗi chưa chuẩn hóa trong báo cáo: {token}")
+
 
 if __name__ == "__main__":
     unittest.main()
