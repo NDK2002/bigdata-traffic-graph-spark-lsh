@@ -1207,14 +1207,79 @@ def build_report():
         font_pt=8.5,
     )
 
+    b2.add_heading("Cơ sở chọn phương pháp theo đặc trưng dữ liệu và ngân sách bộ nhớ", level=3)
+    b2.add_p(
+        "Dữ liệu truy vấn của đề tài là các vector vận tốc dày đặc, d = 12 hoặc d = 24 chiều, so khớp bằng khoảng cách Euclid, với N từ 473.368 (METR-LA) đến 1.241.754 vector (PEMS-BAY) cho mỗi chỉ mục. Số chiều thấp và số vector chưa lớn dẫn đến ba hệ quả khi chọn phương pháp. Thứ nhất, quét vét cạn vẫn khả thi nên được giữ làm chuẩn Recall = 1 để so sánh. Thứ hai, nén PQ không cần thiết để vừa bộ nhớ, vì toàn bộ vector float32 chỉ chiếm vài chục MiB. Thứ ba, LSH khó phát huy lợi thế do khuếch đại AND bị hạn chế ở d thấp (xem Mục 2.4.2). Vì vậy, đề tài đo cả bốn phương pháp để biết mỗi phương pháp đánh đổi độ chính xác, độ trễ và bộ nhớ ra sao ở đúng quy mô này, thay vì giả định trước một phương pháp thắng thế."
+    )
+    b2.add_p(
+        "Với IVF, bước huấn luyện chạy k-means trên một tập mẫu để tìm nlist tâm cụm c_{1}, ..., c_{nlist} bằng cách cực tiểu hóa tổng bình phương khoảng cách từ mỗi vector đến tâm gần nhất:"
+    )
+    b2.add_equation("J = ∑_{i=1}^{N} min_{1≤j≤nlist} ||x_{i} − c_{j}||_{2}^{2}", "(2.12)")
+    b2.add_p(
+        "Khi truy vấn, FAISS so q với nlist tâm rồi quét nprobe ô gần nhất. Nếu các ô có kích thước xấp xỉ N/nlist thì số phép tính khoảng cách thực cho mỗi truy vấn xấp xỉ:"
+    )
+    b2.add_equation("C_{IVF} ≈ nlist · d + (nprobe / nlist) · N · d", "(2.13)")
+    b2.add_p(
+        "Hai thành phần của (2.13) thay đổi ngược chiều theo nlist: tăng nlist làm bước so tâm đắt hơn nhưng mỗi ô nhỏ hơn. Giá trị cân bằng hai thành phần là nlist cỡ √N, và đề tài đặt nlist = 1114 cho 1.241.754 vector (√N ≈ 1.114) và nlist = 688 cho 473.368 vector (√N ≈ 688). Do ô Voronoi có biên cứng, láng giềng thật của q có thể nằm ở ô kề bên không được duyệt; đây là nguồn sai sót chính của IVF-Flat, và nprobe lớn hơn là cách giảm sai sót đó với chi phí tăng tuyến tính theo nprobe."
+    )
+    b2.add_p(
+        "Ở IVF-PQ, vector d chiều được chia thành m đoạn, mỗi đoạn d/m chiều có một từ điển riêng gồm 2^{b} tâm (b = 8 nên mỗi đoạn mã hóa bằng 1 byte). Sai số lượng tử hóa trung bình trên tập vector là:"
+    )
+    b2.add_equation("E_{PQ} = (1/N) ∑_{i=1}^{N} ||x_{i} − q(x_{i})||_{2}^{2}", "(2.14)")
+    b2.add_p(
+        "Trong đó q(x) ghép m mã con, mỗi mã là tâm gần nhất trong từ điển của đoạn tương ứng."
+    )
+    b2.add_p(
+        "Khoảng cách bất đối xứng (ADC) giữa truy vấn q chưa nén và vector y đã nén được tính bằng cách dựng trước cho mỗi truy vấn một bảng m × 2^{b} khoảng cách từng đoạn, sau đó mỗi vector chỉ cần m phép tra bảng rồi cộng lại. Biến thể IVFADC mã hóa phần dư x − c_{j(x)} thay vì x, nên từ điển phải biểu diễn một phân bố hẹp hơn và sai số nhỏ hơn. Cấu hình m = 4 của đề tài cho mã 4 byte, nghĩa là mỗi đoạn phải biểu diễn 3 chiều ở d = 12 và 6 chiều ở d = 24 chỉ bằng 256 tâm. Với d = 24, mỗi từ điển 256 tâm phải phủ một không gian 6 chiều, nên sai số E_{PQ} lớn hơn đáng kể so với d = 12. Điều này phù hợp với Recall@10 đo được ở Chương 3: IVF-PQ chỉ đạt 0,595–0,614 ở 12 chiều và 0,375–0,382 ở 24 chiều, kể cả khi tăng nprobe lên 64."
+    )
+    b2.add_p(
+        "Đối với HNSW [14], một vector mới được gán mức l theo công thức ở trên, sao cho xác suất một phần tử có mức không nhỏ hơn l giảm theo cấp số nhân và số tầng tăng chậm, xấp xỉ log_{M} N. Quá trình chèn gồm hai giai đoạn. Từ tầng đỉnh xuống tầng l + 1, thuật toán duyệt tham lam với ef = 1 để tìm điểm vào gần vector mới nhất. Từ tầng l xuống tầng 0, thuật toán tìm efConstruction ứng viên gần nhất, chọn M láng giềng bằng heuristic ưu tiên các cạnh theo nhiều hướng khác nhau, rồi nối hai chiều. Mỗi nút giữ tối đa M_{max0} = 2M liên kết ở tầng 0 và M liên kết ở các tầng trên, nên phần liên kết ở tầng 0 tốn 2M × 4 = 8M byte mỗi vector, đúng với số hạng 8M trong Bảng 2.3. Khi tìm kiếm, efSearch là kích thước danh sách ứng viên ở tầng 0 và phải không nhỏ hơn k."
+    )
+    b2.add_p(
+        "Từ các công thức trên có thể ước tính trước dung lượng chỉ mục mà không cần dựng. Bảng 2.4 liệt kê số byte mỗi vector, trong đó ID chiếm 8 byte (int64). Phần tâm cụm và từ điển PQ chỉ thêm vài trăm KiB nên không đổi kết luận. Với N = 1.241.754 và d = 12, công thức cho Exact Flat 56,84 MiB, IVF-Flat 66,37 MiB, IVF-PQ 14,27 MiB và HNSW (M = 32, cộng 5% cho các tầng trên) khoảng 378 MiB. Số đo ở Chương 3 lần lượt là 56,84; 66,38; 14,28 và 379,13 MiB, sai khác dưới 0,5%, nên công thức đủ tin cậy để dự toán bộ nhớ khi mở rộng."
+    )
+    b2.add_table(
+        "Bảng 2.4: Số byte mỗi vector theo công thức của từng loại chỉ mục",
+        ["Chỉ mục", "Công thức (byte/vector)", "d = 12", "d = 24"],
+        [
+            ["Exact Flat (fp32)", "4d", "48", "96"],
+            ["IVF-Flat", "4d + 8", "56", "104"],
+            ["IVF-PQ (m = 4, b = 8)", "m + 8", "12", "12"],
+            ["HNSW Flat (M = 32), tầng 0", "4d + 8M", "304", "352"],
+        ],
+        [1.9, 1.9, 1.1, 1.1],
+        font_pt=9,
+    )
+    b2.add_p(
+        "Bảng 2.5 tóm tắt các siêu tham số của bốn phương pháp và hướng tác động của chúng. Hầu hết tham số chỉ đổi được một trong ba đại lượng (Recall, độ trễ, bộ nhớ) mà không đổi hai đại lượng còn lại, nên các thí nghiệm ở Chương 3 quét từng tham số riêng lẻ để tách tác động của chúng."
+    )
+    b2.add_table(
+        "Bảng 2.5: Siêu tham số chính và tác động khi tăng giá trị",
+        ["Tham số", "Phương pháp", "Tác động khi tăng", "Chi phí phải trả"],
+        [
+            ["M", "HNSW", "Đồ thị dày hơn, Recall cao hơn", "Bộ nhớ tăng 8 byte mỗi vector cho mỗi đơn vị M, dựng chậm hơn"],
+            ["efConstruction", "HNSW", "Chất lượng đồ thị tốt hơn", "Thời gian dựng chỉ mục tăng"],
+            ["efSearch", "HNSW", "Recall cao hơn", "Độ trễ truy vấn tăng"],
+            ["nlist", "IVF-Flat, IVF-PQ", "Ô nhỏ hơn, mỗi ô ít vector hơn", "Bước so tâm đắt hơn, nhiều ô biên hơn"],
+            ["nprobe", "IVF-Flat, IVF-PQ", "Ít bỏ sót láng giềng ở ô kề", "Độ trễ tăng tuyến tính theo nprobe"],
+            ["m, b", "IVF-PQ", "Sai số E_{PQ} giảm, Recall cao hơn", "Mã dài hơn, bảng tra ADC lớn hơn"],
+            ["bucketLength r, L", "Spark BRP-LSH", "Xác suất đụng độ tăng, Recall cao hơn", "Tỷ lệ ứng viên γ tăng, gần như vét cạn"],
+        ],
+        [1.2, 1.2, 2.0, 2.3],
+        font_pt=8.5,
+    )
+    b2.add_p(
+        "Tổng hợp lại, ba nhóm phương pháp ANN có ba kiểu lỗi khác nhau: LSH bỏ sót do bảng băm thưa hoặc phải mở rộng ứng viên quá mức, IVF bỏ sót do biên ô Voronoi, PQ sai do lượng tử hóa, còn HNSW bỏ sót khi tìm kiếm chùm kẹt ở cực trị cục bộ của đồ thị. Khác biệt này giải thích vì sao Recall không thể so sánh đơn lẻ mà phải đặt cạnh độ trễ và bộ nhớ, và là cơ sở để Chương 3 đo cả ba đại lượng trên cùng một tập truy vấn."
+    )
+
     # --- 2.5 ---
     b2.add_heading("Yêu cầu đồng bộ dữ liệu cho mô hình hồi quy tác động thời tiết (OLS)", level=2)
     b2.add_p(
         "Trong hướng mở rộng đánh giá ảnh hưởng của yếu tố khí tượng (lượng mưa, độ ẩm, tốc độ gió và khung giờ cao điểm) lên vận tốc lưu thông y, mô hình hồi quy tuyến tính OLS biểu diễn quan hệ y = Xβ + ε và ước lượng tham số bằng cực tiểu hóa tổng bình phương phần dư SSE = ||y − Xβ||₂²:"
     )
-    b2.add_equation("β̂ = (X^{T}X)^{−1} X^{T}y,   R^{2} = 1 − ∑(y_{i} − ŷ_{i})^{2} / ∑(y_{i} − ȳ)^{2}", "(2.12)")
+    b2.add_equation("β̂ = (X^{T}X)^{−1} X^{T}y,   R^{2} = 1 − ∑(y_{i} − ŷ_{i})^{2} / ∑(y_{i} − ȳ)^{2}", "(2.15)")
     b2.add_p(
-        "Để ước lượng hồi quy giao thông - thời tiết có giá trị thực nghiệm, dữ liệu đầu vào cần đồng bộ đồng thời bốn yếu tố: cùng khu vực địa lý, cùng khoảng thời gian quan sát, thống nhất quy ước múi giờ (như UTC+7 cho TP.HCM và xử lý khoảng hở DST nếu có) và cùng tần suất lấy mẫu (tổng hợp chuỗi 5 phút sang theo giờ). Do hai bộ dữ liệu vận tốc chuẩn thu thập tại Mỹ (2012 và 2017) khác hoàn toàn không gian và thời điểm với dữ liệu Open-Meteo tại TP.HCM (2026), phạm vi đề tài sử dụng Open-Meteo làm lớp bối cảnh khí tượng GIS cho đồ thị Hàng Xanh, còn mô hình OLS ở phương trình (2.12) là khung phương pháp cho giai đoạn bổ sung dữ liệu vận tốc thực tế tại TP.HCM."
+        "Để ước lượng hồi quy giao thông - thời tiết có giá trị thực nghiệm, dữ liệu đầu vào cần đồng bộ đồng thời bốn yếu tố: cùng khu vực địa lý, cùng khoảng thời gian quan sát, thống nhất quy ước múi giờ (như UTC+7 cho TP.HCM và xử lý khoảng hở DST nếu có) và cùng tần suất lấy mẫu (tổng hợp chuỗi 5 phút sang theo giờ). Do hai bộ dữ liệu vận tốc chuẩn thu thập tại Mỹ (2012 và 2017) khác hoàn toàn không gian và thời điểm với dữ liệu Open-Meteo tại TP.HCM (2026), phạm vi đề tài sử dụng Open-Meteo làm lớp bối cảnh khí tượng GIS cho đồ thị Hàng Xanh, còn mô hình OLS ở phương trình (2.15) là khung phương pháp cho giai đoạn bổ sung dữ liệu vận tốc thực tế tại TP.HCM."
     )
 
     # ==========================================================================

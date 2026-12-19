@@ -19,7 +19,7 @@
 
 ## Bước 1. Đồng bộ số liệu cũ trong tài liệu nội bộ (ưu tiên cao)
 
-Cấm dùng lại `52/52`, `61/61`, `28/28`, `27/27`, `65 trang`, `10–15 slide`, `50–70 trang` (§11). Số chuẩn: 69/69 (`01`–`04`), 81/81 (kèm `05`), 0 skip, PDF 62 trang, 26 slide.
+Cấm dùng lại `52/52`, `61/61`, `28/28`, `27/27`, `65 trang`, `10–15 slide`, `50–70 trang` (§11). Số chuẩn: 69/69 (`01`–`04`), 81/81 (kèm `05`), 0 skip, PDF 64 trang, 26 slide.
 
 | # | Tệp | Dòng | Sửa thành | Người phụ trách |
 | :-- | :-- | :-- | :-- | :-- |
@@ -186,7 +186,13 @@ Tổng hợp từ các bước chưa có dấu `[x]` hoặc mới làm một ph�
 ### R6. Việc ngoài phạm vi kế hoạch (làm sau)
 
 - [ ] R6.1 Quay hai video `.mp4` (trình bày 20–30 phút, demo 10–15 phút); sau đó cập nhật verifier (đang 2 PENDING), Checklist, `README.md` mục 4.
-- [ ] R6.2 Đối chiếu số liệu Dashboard, đồ thị Hàng Xanh và OLS với nguồn.
+- [x] R6.2 Đã đối chiếu (19/12) với nguồn bằng cách tính lại từ CSV, kết quả khớp Chương 3 bản thảo (dòng 20, 21, 239, 242, 245):
+  - Đồ thị Hàng Xanh (`hang_xanh_nodes.csv`, `hang_xanh_edges.csv`): `20` nút, `37` cung, tổng `12,707 km`, `9` cung một chiều (`E_05, E_08, E_13, E_19, E_21, E_27, E_31, E_35, E_36`), `28` cung thuộc `14` cặp hai chiều; $\sigma = 626{,}83$ m (std ddof=0 của `343` khoảng cách Dijkstra hữu hạn khác 0); nút xa tâm nhất `1.117,4 m`.
+  - Open-Meteo (`open_meteo_hcm_sample.csv`): `2.160` dòng, `16/08–13/11/2026`; `898` giờ mưa (`41,57%`, bản thảo ghi `41,6%`); `88/90` ngày mưa; tổng `696,5 mm`; ngày cao nhất `41,6 mm` (`22/09`); cực đại giờ `10,4 mm/h` (`18/08 11:00`); `111` giờ `≥ 2,0 mm/h`, 16h `18` lần, 17h `11` lần; nhiệt độ TB `27,81` (`24,2–34,7`), ẩm TB `82,51`, gió TB `7,37`.
+  - Dashboard: `gis.haversine_m` từ ô lưới `(10,790861; 106,71088)` đến tâm `(10,8012; 106,7114)` cho `1.151,0 m`, khớp "1.151 m"; `EXTRACT_RADIUS_M = 1000`.
+  - OLS: chủ ý không chạy (biên bản thầy Tân 16/11, `AGENTS.md` mục 5); `draft_ket_luan_tac_dong_mua.md` còn ô `[ ]` là hướng phát triển, không có số OLS nào cần đối chiếu.
+  - Chưa đối chiếu lại: 18/20 ô của L5 (Benchmark Explorer, lấy trung vị 9 lần đo); giữ theo biên bản nghiệm thu 14/12 và ảnh chụp 19/12.
+- Còn lại của R6: chỉ R6.1 (quay hai video `.mp4`), việc này phải do nhóm thực hiện.
 
 ## Thứ tự thực hiện đề xuất
 

@@ -1,7 +1,7 @@
 # KỊCH BẢN QUAY 2 VIDEO CUỐI KỲ: NHÓM 11
 ## MÔN: PHÂN TÍCH DỮ LIỆU LỚN (`BIG DATA ANALYTICS`), CITD / UIT
 
-> **Cập nhật ngày `19/12/2026`:** Số liệu lấy từ quyển báo cáo Word/PDF (62 trang), bộ 26 slide, `69/69` unit test PASS trong gói nộp (`81/81` toàn repo), `knn_lsh_faiss_results.csv` (810 dòng, 6 phương pháp + `+graph 24D`) và lượt chuẩn `2befd6f5` (`benchmark_results.csv`).  
+> **Cập nhật ngày `19/12/2026`:** Số liệu lấy từ quyển báo cáo Word/PDF (64 trang), bộ 26 slide, `69/69` unit test PASS trong gói nộp (`81/81` toàn repo), `knn_lsh_faiss_results.csv` (810 dòng, 6 phương pháp + `+graph 24D`) và lượt chuẩn `2befd6f5` (`benchmark_results.csv`).  
 > **Video Trình bày (`20–30 phút`, 26 slide, 4/4 thành viên):** Xem lời dẫn chi tiết từng slide tại [Kich_ban_bao_cao_26_slide.md](./Kich_ban_bao_cao_26_slide.md).  
 > **Video Demo sản phẩm (`10–15 phút`, mục tiêu `12–14 phút`):** Sử dụng trực tiếp kịch bản & lệnh đã chạy kiểm chứng bên dưới.
 
@@ -79,19 +79,19 @@
 
 ### Phân đoạn 2 (02:00 – 05:00): GIGO, Data Contract, Cổng A
 **[Mở `gigo_audit_report.md`, chỉ dòng ô 0.0]**
-> *"Dữ liệu thô có 575.302 ô giá trị 0.0 trên METR-LA, chiếm 8,11%. Đây là loại lỗi "rác vào, rác ra" (GIGO, đọc: gi-gô) mà chúng em phải xử lý trước khi tìm kiếm tương đồng."*
+> *"Dữ liệu thô có 575.302 ô giá trị 0.0 trên METR-LA, chiếm 8,11%. Kiểu lỗi này gọi là "rác vào, rác ra" (GIGO, đọc: gi-gô), nên chúng em phải xử lý trước khi tìm kiếm tương đồng."*
 
 **[Mở `parquet_schema_contract.md`]**
 > *"Data Contract (đọc: đa-ta con-trắc) gồm 6 cột kiểu TIMESTAMP_NTZ (đọc: tai-sờ-tem, en-ti-dét), nén Snappy (đọc: sờ-náp-pi). METR-LA giảm từ 69,4 xuống 9,8 MiB, nén 7,11 lần. PEMS-BAY giảm từ 81,8 xuống 25,4 MiB, nén 3,22 lần."*
 
 **[Mở `gigo_cleaning.py`, cuộn đến `clean_frame`]**
-> *"Hàm clean_frame (đọc: clin phờ-rêm) kiểm định split_ts (đọc: sờ-plít tê-ét) và chỉ nội suy tối đa 3 bước, tức 15 phút. Khoảng trống dài hơn bị loại, không được lấp."*
+> *"Hàm clean_frame (đọc: clin phờ-rêm) có kiểm tra split_ts (đọc: sờ-plít tê-ét) và chỉ nội suy tối đa 3 bước, tức 15 phút. Chỗ thiếu dài hơn thì chúng em loại luôn, không lấp."*
 
 **[Mở `evidence_gate_a/summary.json`]**
-> *"Cổng A xác nhận 532/532 cảm biến kèm SHA-256 (đọc: sa hai trăm năm mươi sáu). METR-LA từ 7.094.304 còn 6.543.256 dòng: nội suy 24.254, loại 551.048, 11.016 khoảng trống. PEMS-BAY từ 16.937.700 còn 16.937.179 dòng: nội suy 868, loại 521, 393 khoảng trống, trong đó có 1 giờ chuyển giờ mùa hè (DST, đọc: đi-ét-ti) ngày 12/03/2017."*
+> *"Cổng A cho kết quả khớp 532/532 cảm biến, có kèm SHA-256 (đọc: sa hai trăm năm mươi sáu). METR-LA từ 7.094.304 còn 6.543.256 dòng: nội suy 24.254, loại 551.048, 11.016 khoảng trống. PEMS-BAY từ 16.937.700 còn 16.937.179 dòng: nội suy 868, loại 521, 393 khoảng trống, trong đó có 1 giờ chuyển giờ mùa hè (DST, đọc: đi-ét-ti) ngày 12/03/2017."*
 
 **[Mở `smoke_test_lsh_faiss.py`, chỉ điều kiện span]**
-> *"Mỗi cửa sổ bắt buộc có span bằng 55 phút, tức 11 bước nhân 300 giây, để không nối cửa sổ qua khoảng trống hay giờ DST."*
+> *"Mỗi cửa sổ phải có span đúng 55 phút, tức 11 bước nhân 300 giây. Nhờ vậy cửa sổ không bị nối qua chỗ thiếu dữ liệu hay giờ DST."*
 
 ### Phân đoạn 3 (05:00 – 08:30): Benchmark và tìm kiếm tương đồng
 **[Mở `benchmark_summary_pems_bay.md` và các biểu đồ `benchmark_pems_bay_*.png`]**
@@ -102,14 +102,14 @@
 > *"Spark BRP-LSH (đọc: bê-a-pê eo-ét-hát) chỉ đo ở stride=12 vì chỉ có khuếch đại OR (đọc: o-a), K bằng 1, giữ lại từ 57% đến 97% ứng viên."*
 
 **[Mở `smoke_test_lsh_faiss.py`, chỉ `run_ivf_pq()` và `split_windows()`]**
-> *"Với IVF-PQ (đọc: ai-vi-ép pi-kiu), khoảng cách thật được tính lại bằng float64 (đọc: phờ-lốt sáu mươi tư) ngoài khối đo giờ. Phép chia temporal (đọc: tem-po-rồ) không dồn mốc 23:55."*
+> *"Với IVF-PQ (đọc: ai-vi-ép pi-kiu), chúng em tính lại khoảng cách thật bằng float64 (đọc: phờ-lốt sáu mươi tư), phần này nằm ngoài đoạn bấm giờ. Còn phép chia temporal (đọc: tem-po-rồ) thì không dồn mốc 23:55 vào một phía."*
 
 **[Quay lại bảng kết quả stride=12]**
 > *"Ở stride=12, IVF-Flat (đọc: ai-vi-ép phờ-lát) đạt Recall@10 là 0,9970, độ trễ 0,268 ms, chỉ 66,38 MiB, gọn hơn HNSW 5,7 lần. IVF-PQ nén còn 14,28 MiB nhưng Recall thật chỉ 0,5950 với 12 chiều và 0,3750 với 24 chiều. Thêm đặc trưng đồ thị 24 chiều, HNSW đạt 0,9950, độ trễ 0,130 ms, tốn thêm 15% RAM."*
 
 ### Phân đoạn 4 (08:30 – 13:00): Kiểm định GIS và Dashboard
 **[Chạy lệnh `build_gis_inspection_map.py --strict`]**
-> *"Chúng em kiểm định GIS (đọc: gi-ai-ét) ở chế độ strict (đọc: sờ-trích). Kết quả 19 PASS (đọc: pát), 1 WARN (đọc: oa-n) ở nút HX_20 (đọc: hát-ích, hai mươi) lệch 1.122 mét, 0 FAIL (đọc: phêu). Cảnh báo này được ghi nhận và giữ minh bạch, không bị ẩn."*
+> *"Chúng em kiểm định GIS (đọc: gi-ai-ét) ở chế độ strict (đọc: sờ-trích). Kết quả 19 PASS (đọc: pát), 1 WARN (đọc: oa-n) ở nút HX_20 (đọc: hát-ích, hai mươi) lệch 1.122 mét, 0 FAIL (đọc: phêu). Chúng em giữ nguyên cảnh báo này, không ẩn đi."*
 
 **[Chuyển sang trình duyệt `localhost:8501`, Trang 1]**
 > *"Dashboard (đọc: đách-boọc) gồm 4 trang. Trang Tổng quan hiển thị các thẻ KPI (đọc: ca-pi-ai) 24,03 triệu dòng và luồng xử lý ba tầng."*
@@ -121,13 +121,13 @@
 > *"Trang Benchmark Explorer (đọc: ben-chờ-mác ích-xờ-plo-rơ) mặc định hiển thị lượt 2befd6f5. Có thể đổi giữa thời gian, Peak RAM (đọc: pích ram) và Speedup (đọc: sờ-pít-áp). Đây là điểm Pandas chạm mem_limit."*
 
 **[Trang 4, đổi METR-LA / PEMS-BAY / bản sạch GIGO / +graph 24D]**
-> *"Trang LSH/ANN Explorer (đọc: eo-ét-hát, ây-en-en ích-xờ-plo-rơ) cho chọn bộ dữ liệu, bản thô hoặc sạch GIGO, và cấu hình thêm đặc trưng đồ thị 24 chiều. Cả 6 phương pháp đều hiển thị, kể cả các trường hợp bị đánh dấu skipped (đọc: sờ-kíp-t)."*
-> *"Toàn bộ dashboard đọc trực tiếp từ file CSV (đọc: xi-ét-vi) và Parquet, không nhập tay số liệu."*
+> *"Trang LSH/ANN Explorer (đọc: eo-ét-hát, ây-en-en ích-xờ-plo-rơ) cho chọn bộ dữ liệu, bản thô hay sạch GIGO, và bật thêm đặc trưng đồ thị 24 chiều. Cả 6 phương pháp đều hiện ra, kể cả những dòng bị đánh dấu skipped (đọc: sờ-kíp-t)."*
+> *"Toàn bộ số liệu trên dashboard được đọc thẳng từ file CSV (đọc: xi-ét-vi) và Parquet, không nhập tay."*
 
 ### Phân đoạn 5 (13:00 – 13:30): Kiểm tra cổng và kết thúc
 **[Chạy `verify_submission_package.py --skip-tests` từ thư mục `Đồ án/`]**
-> *"Cuối cùng, em chạy script kiểm tra gói nộp để đối chiếu báo cáo, slide, dữ liệu và mã nguồn. Các mục đều PASS."*
-> *"Chúng em xin lưu ý các giới hạn: Spark chạy local[*] (đọc: lô-cồ, sao) trên máy đơn, Spark BRP-LSH chỉ đo ở stride=12, và chưa có dữ liệu vận tốc 5 phút cùng kỳ tại Hàng Xanh để ước lượng OLS. Cảm ơn thầy/cô đã theo dõi."*
+> *"Cuối cùng em chạy script kiểm tra gói nộp, để đối chiếu báo cáo, slide, dữ liệu và mã nguồn. Các mục đều PASS."*
+> *"Về giới hạn, Spark của nhóm chỉ chạy local[*] (đọc: lô-cồ, sao) trên một máy, Spark BRP-LSH chỉ đo được ở stride=12, và chưa có dữ liệu vận tốc 5 phút cùng kỳ tại Hàng Xanh nên chưa ước lượng được OLS. Em xin cảm ơn thầy/cô đã theo dõi."*
 
 > **Lưu ý khi quay:** Đoạn log unit test dài có thể tăng tốc khi dựng hậu kỳ nhưng phải giữ dòng tổng kết `69/69 PASS` hiện rõ. Log có thể chứa dòng `ERROR ShutdownHookManager` khi Spark dọn thư mục tạm trên Windows; đây là nhiễu sau khi test đã `OK`, nhưng nên báo trước hoặc cắt khỏi cảnh quay để tránh hiểu nhầm là lỗi. Thời gian chạy test chưa được đo trong tài liệu này, nên chạy thử trước và nếu quá 1 phút thì quay cắt ghép.
 

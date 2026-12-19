@@ -1,7 +1,7 @@
 # CHECKLIST ĐỐI CHIẾU TRUY VẾT SỐ LIỆU BÁO CÁO & BIÊN BẢN SYNC TUẦN 8
 
 > **Người lập:** Trần Hoàng Hôn (`26410046`), Trưởng nhóm / Tổng biên tập Báo cáo Nhóm 11
-> **Ngày rà soát:** `19/12/2026` (số test và số trang theo AGENTS.md §11: `69/69` ở `01`–`04`, `81/81` khi thêm `05`, 0 skip, PDF `62` trang, `26` slide). Các mục ghi `13/12` và `14/12` bên dưới giữ nguyên làm nhật ký có ngày; số `27/27` (12/12) và `28/28` (13/12) trong nhật ký là mốc lưu trữ, không dùng làm số hiện hành.
+> **Ngày rà soát:** `19/12/2026` (số test và số trang theo AGENTS.md §11: `69/69` ở `01`–`04`, `81/81` khi thêm `05`, 0 skip, PDF `64` trang kể từ khi bổ sung Chương 2 ngày `19/12/2026`, `26` slide). Các mục ghi `13/12` và `14/12` bên dưới giữ nguyên làm nhật ký có ngày; số `27/27` (12/12) và `28/28` (13/12) trong nhật ký là mốc lưu trữ, không dùng làm số hiện hành.
 > **Phạm vi:** Rà nguồn số liệu báo cáo, slide và tiến độ; phân biệt kết quả đã merge, phép ghép cặp `10K` cục bộ, kiểm thử ngày `13/12` và biên bản nghiệm thu Dashboard ngày `14/12`.
 
 ---
