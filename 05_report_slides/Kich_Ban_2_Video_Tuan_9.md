@@ -1,5 +1,5 @@
-# KỊCH BẢN QUAY 2 VIDEO CUỐI KỲ — NHÓM 11
-## MÔN: PHÂN TÍCH DỮ LIỆU LỚN (`BIG DATA ANALYTICS`) — CITD / UIT
+# KỊCH BẢN QUAY 2 VIDEO CUỐI KỲ: NHÓM 11
+## MÔN: PHÂN TÍCH DỮ LIỆU LỚN (`BIG DATA ANALYTICS`), CITD / UIT
 
 > **Cập nhật ngày `19/12/2026`:** Số liệu lấy từ quyển báo cáo Word/PDF (62 trang), bộ 26 slide, `69/69` unit test PASS trong gói nộp (`81/81` toàn repo), `knn_lsh_faiss_results.csv` (810 dòng, 6 phương pháp + `+graph 24D`) và lượt chuẩn `2befd6f5` (`benchmark_results.csv`).  
 > **Video Trình bày (`20–30 phút`, 26 slide, 4/4 thành viên):** Xem lời dẫn chi tiết từng slide tại [Kich_ban_bao_cao_26_slide.md](./Kich_ban_bao_cao_26_slide.md).  
@@ -20,7 +20,7 @@
 
 ## I. YÊU CẦU ĐÓNG GÓI & TÊN TỆP ĐÍCH (THEO CHECKLIST)
 
-| Tiêu chí | Video 1 — Trình bày đồ án (`02 Trình bày/`) | Video 2 — Demo sản phẩm (`03 Sản phẩm/2. Video demo sản phẩm/`) |
+| Tiêu chí | Video 1: Trình bày đồ án (`02 Trình bày/`) | Video 2: Demo sản phẩm (`03 Sản phẩm/2. Video demo sản phẩm/`) |
 | :--- | :--- | :--- |
 | **Đường dẫn & Tên tệp nộp** | `02 Trình bày/Video Trình bày Đồ án - Nhóm 11.mp4` | `03 Sản phẩm/2. Video demo sản phẩm/Video Demo Sản phẩm - Nhóm 11.mp4` |
 | **Thời lượng quy định** | **20 – 30 phút** (mục tiêu `21 – 24 phút`, bám 26 slide) | **10 – 15 phút** (mục tiêu `12 – 14 phút`) |
@@ -54,7 +54,7 @@
 | :---: | :--- | :--- | :--- |
 | **00:00 – 02:00** | **1. Cấu trúc gói nộp, Môi trường Spark & 69/69 Unit Tests** | 1. Chỉ cây thư mục `code/` (`01_data_ingestion` → `04_hcm_dashboard`, `requirements.txt`, `README.md`) và `data/` (`raw/`, `interim/`, `external/`).<br>2. Chạy kiểm tra môi trường:<br>`& $py -B 02_pyspark_gigo\spark_env_check.py`<br>3. Chạy trọn bộ unit tests của gói nộp:<br>`foreach ($d in @('01_data_ingestion','02_pyspark_gigo','03_benchmarks_similarity','04_hcm_dashboard')) { & $py -B -m unittest discover -s $d -p "test_*.py" -v }` | - Đọc ngắn gọn **đầu vào / đầu ra / phạm vi không huấn luyện dự báo sâu** (Mục 0).<br>- `spark_env_check.py` hiện **`KẾT QUẢ: 5/5 PASS`** (đọc đúng số kiểm tra hiện trên màn hình; các thành phần được kiểm tra gồm Java, PySpark, PyArrow, FAISS và Parquet Snappy phân vùng `year_month`, theo đúng danh sách script in ra).<br>- Tổng unit tests trong gói nộp đạt **`69/69 PASS`** (`10` ingestion + `23` GIGO/Cổng A + `27` benchmark/similarity + `9` dashboard, gồm AppTest 4/4 trang). *(Nếu chạy thêm `05_report_slides` ở repo gốc là `81/81 PASS`.)* |
 | **02:00 – 05:00** | **2. Kiểm chứng GIGO, Data Contract & Cổng A (`532/532` cảm biến)** | 1. Mở nhanh `02_pyspark_gigo/parquet_schema_contract.md`, `02_pyspark_gigo/gigo_cleaning.py` (hàm `clean_frame` có kiểm định `split_ts` và ngưỡng nội suy `≤ 3 bước = 15 phút`) và `02_pyspark_gigo/evidence_gate_a/summary.json`.<br>2. Mở `01_data_ingestion/gigo_audit_report.md` chỉ rõ `575.302` ô `0.0` (`8,11%`) trên METR-LA. | - Giải thích Data Contract 6 cột `TIMESTAMP_NTZ`, nén Snappy (`METR-LA: 69,4 → 9,8 MiB` nén `7,11×`; `PEMS-BAY: 81,8 → 25,4 MiB` nén `3,22×`).<br>- Trình bày kết quả làm sạch & xác nhận Cổng A (`532/532` cảm biến kèm SHA-256): `METR-LA` `7.094.304 → 6.543.256` (`24.254` nội suy, `551.048` loại, `11.016` gap); `PEMS-BAY` `16.937.700 → 16.937.179` (`868` nội suy, `521` loại, `393` gap gồm 1 giờ DST `12/03/2017`).<br>- Chỉ rõ trong `smoke_test_lsh_faiss.py` điều kiện bắt buộc `span = 55 phút` (`11 × 300 s`) để không nối cửa sổ qua gap/DST. |
-| **05:00 – 08:30** | **3. Benchmark Pandas vs. PySpark & Exact KNN / LSH / FAISS (HNSW, IVF-Flat, IVF-PQ, +graph 24D)** | 1. Mở `03_benchmarks_similarity/benchmark_summary_pems_bay.md` (lượt chuẩn **`2befd6f5`**) và các biểu đồ `03_benchmarks_similarity/figures/benchmark_pems_bay_*.png`.<br>2. Mở `03_benchmarks_similarity/knn_lsh_faiss_results.csv` (`810` dòng, đủ 6 phương pháp) và `03_benchmarks_similarity/smoke_test_lsh_faiss.py` (chỉ rõ hàm `run_ivf_pq()` tính lại khoảng cách thật `float64` ngoài khối đo giờ và `split_windows()` chia `temporal` holdout không dồn mốc 23:55).<br>3. Mở `03_benchmarks_similarity/figures/knn_lsh_faiss_recall_latency.png`. | - **Kịch bản 2 (`run 2befd6f5`, aarch64 4 CPU / `3,82 GB` RAM):** Mốc `1M` Pandas nhanh hơn do Spark chịu khởi động JVM `3,08 s`; đảo chiều ở `10M` (`GroupBy 1,40×`, `Rolling 1,03×`); tại `16,94M` dòng `rolling`, Pandas chạm `mem_limit` (đỉnh ghi nhận `≥ 3.216,8 MiB`) còn PySpark hoàn tất trong **`4,180 s`** với **`2.185 MiB`**. Nhấn mạnh ngưỡng OOM phụ thuộc RAM máy đơn.<br>- **Kịch bản 3 chính (`stride=1`, 200 truy vấn):** FAISS HNSW (`M=32, efC=40, efS=64`) nhanh hơn Exact KNN **`113×`** trên `6,28M` METR-LA (`0,204 ms`, `Recall@10 = 0,9965`) và **`158×`** trên `16,92M` PEMS-BAY (`0,516 ms`, `Recall@10 = 0,9740`); ổn định trên bản sạch GIGO (`0,998 / 0,213 ms` & `0,990 / 0,490 ms`). Giải thích Spark BRP-LSH chỉ đo `stride=12` do `K=1` giữ `57%–97%` ứng viên.<br>- **Kịch bản 3 mở rộng (`stride=12`, `temporal`, `--calib-queries 50`):** `IVF-Flat` đạt `Recall@10 = 0,9970` (`0,268 ms`, chỉ **`66,38 MiB`** — gọn hơn HNSW `5,7×`); `IVF-PQ` nén còn `14,28 MiB` nhưng Recall thật `fp64` giới hạn `0,5950` (12D) / `0,3750` (24D); `+graph 24D` giúp HNSW đạt `0,9950` (`0,130 ms`, `+15%` RAM). |
+| **05:00 – 08:30** | **3. Benchmark Pandas vs. PySpark & Exact KNN / LSH / FAISS (HNSW, IVF-Flat, IVF-PQ, +graph 24D)** | 1. Mở `03_benchmarks_similarity/benchmark_summary_pems_bay.md` (lượt chuẩn **`2befd6f5`**) và các biểu đồ `03_benchmarks_similarity/figures/benchmark_pems_bay_*.png`.<br>2. Mở `03_benchmarks_similarity/knn_lsh_faiss_results.csv` (`810` dòng, đủ 6 phương pháp) và `03_benchmarks_similarity/smoke_test_lsh_faiss.py` (chỉ rõ hàm `run_ivf_pq()` tính lại khoảng cách thật `float64` ngoài khối đo giờ và `split_windows()` chia `temporal` holdout không dồn mốc 23:55).<br>3. Mở `03_benchmarks_similarity/figures/knn_lsh_faiss_recall_latency.png`. | - **Kịch bản 2 (`run 2befd6f5`, aarch64 4 CPU / `3,82 GB` RAM):** Mốc `1M` Pandas nhanh hơn do Spark chịu khởi động JVM `3,08 s`; đảo chiều ở `10M` (`GroupBy 1,40×`, `Rolling 1,03×`); tại `16,94M` dòng `rolling`, Pandas chạm `mem_limit` (đỉnh ghi nhận `≥ 3.216,8 MiB`) còn PySpark hoàn tất trong **`4,180 s`** với **`2.185 MiB`**. Nhấn mạnh ngưỡng OOM phụ thuộc RAM máy đơn.<br>- **Kịch bản 3 chính (`stride=1`, 200 truy vấn):** FAISS HNSW (`M=32, efC=40, efS=64`) nhanh hơn Exact KNN **`113×`** trên `6,28M` METR-LA (`0,204 ms`, `Recall@10 = 0,9965`) và **`158×`** trên `16,92M` PEMS-BAY (`0,516 ms`, `Recall@10 = 0,9740`); ổn định trên bản sạch GIGO (`0,998 / 0,213 ms` & `0,990 / 0,490 ms`). Giải thích Spark BRP-LSH chỉ đo `stride=12` do `K=1` giữ `57%–97%` ứng viên.<br>- **Kịch bản 3 mở rộng (`stride=12`, `temporal`, `--calib-queries 50`):** `IVF-Flat` đạt `Recall@10 = 0,9970` (`0,268 ms`, chỉ **`66,38 MiB`**, gọn hơn HNSW `5,7×`); `IVF-PQ` nén còn `14,28 MiB` nhưng Recall thật `fp64` giới hạn `0,5950` (12D) / `0,3750` (24D); `+graph 24D` giúp HNSW đạt `0,9950` (`0,130 ms`, `+15%` RAM). |
 | **08:30 – 13:00** | **4. Kiểm định GIS `--strict` & Demo trực tiếp Web Dashboard 4 trang (có nền OSM)** | 1. Chạy kiểm định GIS ra thư mục tạm:<br>`$tmp = Join-Path $env:TEMP "gis_demo"; $null = New-Item -ItemType Directory -Force $tmp; & $py -B 04_hcm_dashboard\build_gis_inspection_map.py --strict --output-dir $tmp`<br>2. Chuyển sang trình duyệt đã khởi chạy `streamlit run 04_hcm_dashboard/app.py` (`http://localhost:8501`), thao tác trực tiếp qua đủ **4 trang**:<br>• **Trang 1 (Tổng quan):** chỉ thẻ KPI 24,03M dòng & luồng 3 tầng.<br>• **Trang 2 (GIS Hàng Xanh / METR-LA & Thời tiết):** phóng to bản đồ nền **OpenStreetMap** cụm Hàng Xanh (`20` nút, `37` cung, `9` cung một chiều), chuyển tab METR-LA (`207` cảm biến) và biểu đồ 90 ngày mưa Open-Meteo (`898/2.160` giờ mưa, `27,81°C`).<br>• **Trang 3 (Benchmark Explorer):** xác nhận mặc định hiển thị lượt `2befd6f5`, đổi qua lại giữa Thời gian, Peak RAM và Speedup, chỉ điểm `mem_limit` của Pandas.<br>• **Trang 4 (LSH/ANN Explorer):** đổi giữa `METR-LA`, `PEMS-BAY`, bản sạch GIGO và `+graph 24D`, chỉ rõ cả 6 phương pháp (`Exact KNN`, `HNSW`, `IVF-Flat`, `IVF-PQ`, `Spark LSH`, `Spark LSH join`) cùng nhãn `skipped`. | - Log GIS hiện **`19 PASS / 1 WARN (HX_20: 1122 m) / 0 FAIL`**.<br>- Nhấn mạnh Dashboard đọc trực tiếp CSV/Parquet (không nhập tay), giữ tách biệt hoàn toàn dữ liệu Mỹ vs. bối cảnh TP.HCM (không chạy OLS chéo vùng) và hiển thị minh bạch mọi trường hợp `mem_limit` / `skipped`. |
 | **13:00 – 13:30** | **5. Kiểm tra cổng gói nộp & Kết thúc** | 1. Chuyển về repo gốc rồi chạy nhanh kiểm tra cổng tự động:<br>`Set-Location ..\..\..\..`<br>`& .\.venv\Scripts\python.exe -B 05_report_slides\verify_submission_package.py --skip-tests`<br>2. Tóm tắt khả năng tái lập sạch sẽ của toàn bộ sản phẩm và chào kết thúc. | - Nêu rằng mã nguồn, dữ liệu, biểu đồ, Dashboard, báo cáo và slide đã được script kiểm tra đối chiếu. Mã nguồn và dữ liệu chạy được từ gói nộp `03 Sản phẩm/1. Bộ data + code/`; riêng script kiểm tra cổng nằm ở `05_report_slides/` của repo gốc, ngoài gói nộp. |
 
@@ -64,7 +64,7 @@
 
 > Quy ước: **[Thao tác]** là việc làm trên màn hình, *in nghiêng trong dấu nháy* là lời nói. Cách đọc phiên âm nằm ngay sau thuật ngữ, dạng (đọc: …), ghi ở lần xuất hiện đầu tiên trong mỗi phân đoạn. Mọi số liệu lấy đúng từ bảng II phía trên; chỉ đọc con số đang hiện trên màn hình. Tốc độ đọc khoảng 130 từ/phút.
 
-### Phân đoạn 1 (00:00 – 02:00) — Cấu trúc gói nộp, môi trường, unit test
+### Phân đoạn 1 (00:00 – 02:00): Cấu trúc gói nộp, môi trường, unit test
 **[Mở VS Code, chỉ cây thư mục]**
 > *"Xin chào thầy/cô, em là Vũ Văn Duy, nhóm 11, môn Phân tích dữ liệu lớn. Đây là video demo sản phẩm. Đầu vào của hệ thống là chuỗi vận tốc 5 phút của METR-LA (đọc: mét-tơ, eo-ây), 7,09 triệu dòng, 207 cảm biến, và PEMS-BAY (đọc: pem-s, bây), 16,94 triệu dòng, 325 cảm biến, lưu Parquet (đọc: pác-kê) phân vùng theo year_month (đọc: i-ơ mân-th). Chúng em gom 12 bước liên tiếp thành vector cửa sổ trượt 60 phút. Đầu ra là 10 cửa sổ lịch sử tương tự nhất cùng các độ đo Wall-clock Time (đọc: woa-clốc tai-m), Peak RSS (đọc: pích a-ét-ét), Recall@10 (đọc: ri-côn át mười), độ trễ và dung lượng chỉ mục. Đề tài tập trung vào pipeline (đọc: pai-lai) Big Data (đọc: biếc đây-ta) và tìm kiếm tương đồng, không huấn luyện mô hình dự báo sâu."*
 
@@ -77,7 +77,7 @@
 **[Chạy vòng lặp unittest, để log chạy, chỉ dòng tổng kết]**
 > *"Tiếp theo chạy toàn bộ unit test (đọc: diu-nít test) của gói nộp. Kết quả 69/69 PASS, gồm 10 test thu thập dữ liệu, 23 test GIGO (đọc: gi-gô) và Cổng A, 27 test benchmark (đọc: ben-chờ-mác) và 9 test dashboard (đọc: đách-boọc)."*
 
-### Phân đoạn 2 (02:00 – 05:00) — GIGO, Data Contract, Cổng A
+### Phân đoạn 2 (02:00 – 05:00): GIGO, Data Contract, Cổng A
 **[Mở `gigo_audit_report.md`, chỉ dòng ô 0.0]**
 > *"Dữ liệu thô có 575.302 ô giá trị 0.0 trên METR-LA, chiếm 8,11%. Đây là loại lỗi "rác vào, rác ra" (GIGO, đọc: gi-gô) mà chúng em phải xử lý trước khi tìm kiếm tương đồng."*
 
@@ -93,7 +93,7 @@
 **[Mở `smoke_test_lsh_faiss.py`, chỉ điều kiện span]**
 > *"Mỗi cửa sổ bắt buộc có span bằng 55 phút, tức 11 bước nhân 300 giây, để không nối cửa sổ qua khoảng trống hay giờ DST."*
 
-### Phân đoạn 3 (05:00 – 08:30) — Benchmark và tìm kiếm tương đồng
+### Phân đoạn 3 (05:00 – 08:30): Benchmark và tìm kiếm tương đồng
 **[Mở `benchmark_summary_pems_bay.md` và các biểu đồ `benchmark_pems_bay_*.png`]**
 > *"Đây là kết quả Pandas (đọc: pan-đớt) so với PySpark (đọc: pai-spác), lượt chuẩn 2befd6f5, đo trên máy aarch64 (đọc: ác-sáu-bốn) 4 CPU (đọc: xi-pi-diu), RAM (đọc: ram) 3,82 GB (đọc: ghi-ga-bai). Ở mốc 1 triệu dòng, Pandas nhanh hơn vì Spark mất 3,08 giây khởi động JVM (đọc: dê-vê-em). Đến 10 triệu dòng thì đảo chiều: GroupBy (đọc: gờ-rúp bai) nhanh hơn 1,40 lần, Rolling (đọc: rôn-linh) 1,03 lần. Ở 16,94 triệu dòng, Pandas chạm giới hạn bộ nhớ mem_limit (đọc: mem lim-mít), đỉnh ghi nhận khoảng 3.216,8 MiB, còn PySpark hoàn tất trong 4,180 giây với 2.185 MiB. Ngưỡng này phụ thuộc RAM của máy đơn."*
 
@@ -107,7 +107,7 @@
 **[Quay lại bảng kết quả stride=12]**
 > *"Ở stride=12, IVF-Flat (đọc: ai-vi-ép phờ-lát) đạt Recall@10 là 0,9970, độ trễ 0,268 ms, chỉ 66,38 MiB, gọn hơn HNSW 5,7 lần. IVF-PQ nén còn 14,28 MiB nhưng Recall thật chỉ 0,5950 với 12 chiều và 0,3750 với 24 chiều. Thêm đặc trưng đồ thị 24 chiều, HNSW đạt 0,9950, độ trễ 0,130 ms, tốn thêm 15% RAM."*
 
-### Phân đoạn 4 (08:30 – 13:00) — Kiểm định GIS và Dashboard
+### Phân đoạn 4 (08:30 – 13:00): Kiểm định GIS và Dashboard
 **[Chạy lệnh `build_gis_inspection_map.py --strict`]**
 > *"Chúng em kiểm định GIS (đọc: gi-ai-ét) ở chế độ strict (đọc: sờ-trích). Kết quả 19 PASS (đọc: pát), 1 WARN (đọc: oa-n) ở nút HX_20 (đọc: hát-ích, hai mươi) lệch 1.122 mét, 0 FAIL (đọc: phêu). Cảnh báo này được ghi nhận và giữ minh bạch, không bị ẩn."*
 
@@ -124,7 +124,7 @@
 > *"Trang LSH/ANN Explorer (đọc: eo-ét-hát, ây-en-en ích-xờ-plo-rơ) cho chọn bộ dữ liệu, bản thô hoặc sạch GIGO, và cấu hình thêm đặc trưng đồ thị 24 chiều. Cả 6 phương pháp đều hiển thị, kể cả các trường hợp bị đánh dấu skipped (đọc: sờ-kíp-t)."*
 > *"Toàn bộ dashboard đọc trực tiếp từ file CSV (đọc: xi-ét-vi) và Parquet, không nhập tay số liệu."*
 
-### Phân đoạn 5 (13:00 – 13:30) — Kiểm tra cổng và kết thúc
+### Phân đoạn 5 (13:00 – 13:30): Kiểm tra cổng và kết thúc
 **[Chạy `verify_submission_package.py --skip-tests` từ thư mục `Đồ án/`]**
 > *"Cuối cùng, em chạy script kiểm tra gói nộp để đối chiếu báo cáo, slide, dữ liệu và mã nguồn. Các mục đều PASS."*
 > *"Chúng em xin lưu ý các giới hạn: Spark chạy local[*] (đọc: lô-cồ, sao) trên máy đơn, Spark BRP-LSH chỉ đo ở stride=12, và chưa có dữ liệu vận tốc 5 phút cùng kỳ tại Hàng Xanh để ước lượng OLS. Cảm ơn thầy/cô đã theo dõi."*
