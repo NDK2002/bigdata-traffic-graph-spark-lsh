@@ -62,72 +62,72 @@
 
 ## II-B. LỜI THUYẾT MINH TỪNG PHÂN ĐOẠN (ĐỌC KHI THAO TÁC)
 
-> Quy ước: **[Thao tác]** là việc làm trên màn hình, *in nghiêng trong dấu nháy* là lời nói. Mọi số liệu lấy đúng từ bảng II phía trên; chỉ đọc con số đang hiện trên màn hình. Tốc độ đọc khoảng 130 từ/phút.
+> Quy ước: **[Thao tác]** là việc làm trên màn hình, *in nghiêng trong dấu nháy* là lời nói. Cách đọc phiên âm nằm ngay sau thuật ngữ, dạng (đọc: …), ghi ở lần xuất hiện đầu tiên trong mỗi phân đoạn. Mọi số liệu lấy đúng từ bảng II phía trên; chỉ đọc con số đang hiện trên màn hình. Tốc độ đọc khoảng 130 từ/phút.
 
 ### Phân đoạn 1 (00:00 – 02:00) — Cấu trúc gói nộp, môi trường, unit test
 **[Mở VS Code, chỉ cây thư mục]**
-> *"Xin chào thầy/cô, em là Vũ Văn Duy, nhóm 11, môn Phân tích dữ liệu lớn. Đây là video demo sản phẩm. Đầu vào của hệ thống là chuỗi vận tốc 5 phút của METR-LA, 7,09 triệu dòng, 207 cảm biến, và PEMS-BAY, 16,94 triệu dòng, 325 cảm biến, lưu Parquet phân vùng theo year_month. Chúng em gom 12 bước liên tiếp thành vector cửa sổ trượt 60 phút. Đầu ra là 10 cửa sổ lịch sử tương tự nhất cùng các độ đo Wall-clock Time, Peak RSS, Recall@10, độ trễ và dung lượng chỉ mục. Đề tài tập trung vào pipeline Big Data và tìm kiếm tương đồng, không huấn luyện mô hình dự báo sâu."*
+> *"Xin chào thầy/cô, em là Vũ Văn Duy, nhóm 11, môn Phân tích dữ liệu lớn. Đây là video demo sản phẩm. Đầu vào của hệ thống là chuỗi vận tốc 5 phút của METR-LA (đọc: mét-tơ, eo-ây), 7,09 triệu dòng, 207 cảm biến, và PEMS-BAY (đọc: pem-s, bây), 16,94 triệu dòng, 325 cảm biến, lưu Parquet (đọc: pác-kê) phân vùng theo year_month (đọc: i-ơ mân-th). Chúng em gom 12 bước liên tiếp thành vector cửa sổ trượt 60 phút. Đầu ra là 10 cửa sổ lịch sử tương tự nhất cùng các độ đo Wall-clock Time (đọc: woa-clốc tai-m), Peak RSS (đọc: pích a-ét-ét), Recall@10 (đọc: ri-côn át mười), độ trễ và dung lượng chỉ mục. Đề tài tập trung vào pipeline (đọc: pai-lai) Big Data (đọc: biếc đây-ta) và tìm kiếm tương đồng, không huấn luyện mô hình dự báo sâu."*
 
 **[Chỉ thư mục `code/` từ `01_data_ingestion` đến `04_hcm_dashboard`, rồi `data/`]**
 > *"Thư mục code gồm bốn khối: thu thập dữ liệu, PySpark làm sạch GIGO, benchmark tìm kiếm tương đồng và dashboard. Thư mục data chia raw, interim và external."*
 
 **[Chạy `spark_env_check.py`]**
-> *"Trước hết kiểm tra môi trường Spark. Kết quả hiện 5/5 PASS."*
+> *"Trước hết kiểm tra môi trường Spark (đọc: spác). Kết quả hiện 5/5 PASS (đọc: pát)."*
 
 **[Chạy vòng lặp unittest, để log chạy, chỉ dòng tổng kết]**
-> *"Tiếp theo chạy toàn bộ unit test của gói nộp. Kết quả 52/52 PASS, gồm 5 test thu thập dữ liệu, 18 test GIGO và Cổng A, 24 test benchmark và 5 test dashboard."*
+> *"Tiếp theo chạy toàn bộ unit test (đọc: diu-nít test) của gói nộp. Kết quả 52/52 PASS, gồm 5 test thu thập dữ liệu, 18 test GIGO (đọc: gi-gô) và Cổng A, 24 test benchmark (đọc: ben-chờ-mác) và 5 test dashboard (đọc: đách-boọc)."*
 
 ### Phân đoạn 2 (02:00 – 05:00) — GIGO, Data Contract, Cổng A
 **[Mở `gigo_audit_report.md`, chỉ dòng ô 0.0]**
-> *"Dữ liệu thô có 575.302 ô giá trị 0.0 trên METR-LA, chiếm 8,11%. Đây là loại lỗi 'rác vào, rác ra' mà chúng em phải xử lý trước khi tìm kiếm tương đồng."*
+> *"Dữ liệu thô có 575.302 ô giá trị 0.0 trên METR-LA, chiếm 8,11%. Đây là loại lỗi "rác vào, rác ra" (GIGO, đọc: gi-gô) mà chúng em phải xử lý trước khi tìm kiếm tương đồng."*
 
 **[Mở `parquet_schema_contract.md`]**
-> *"Data Contract gồm 6 cột kiểu TIMESTAMP_NTZ, nén Snappy. METR-LA giảm từ 69,4 xuống 9,8 MiB, nén 7,11 lần. PEMS-BAY giảm từ 81,8 xuống 25,4 MiB, nén 3,22 lần."*
+> *"Data Contract (đọc: đa-ta con-trắc) gồm 6 cột kiểu TIMESTAMP_NTZ (đọc: tai-sờ-tem, en-ti-dét), nén Snappy (đọc: sờ-náp-pi). METR-LA giảm từ 69,4 xuống 9,8 MiB, nén 7,11 lần. PEMS-BAY giảm từ 81,8 xuống 25,4 MiB, nén 3,22 lần."*
 
 **[Mở `gigo_cleaning.py`, cuộn đến `clean_frame`]**
-> *"Hàm clean_frame kiểm định split_ts và chỉ nội suy tối đa 3 bước, tức 15 phút. Khoảng trống dài hơn bị loại, không được lấp."*
+> *"Hàm clean_frame (đọc: clin phờ-rêm) kiểm định split_ts (đọc: sờ-plít tê-ét) và chỉ nội suy tối đa 3 bước, tức 15 phút. Khoảng trống dài hơn bị loại, không được lấp."*
 
 **[Mở `evidence_gate_a/summary.json`]**
-> *"Cổng A xác nhận 532/532 cảm biến kèm SHA-256. METR-LA từ 7.094.304 còn 6.543.256 dòng: nội suy 24.254, loại 551.048, 11.016 khoảng trống. PEMS-BAY từ 16.937.700 còn 16.937.179 dòng: nội suy 868, loại 521, 393 khoảng trống, trong đó có 1 giờ chuyển giờ mùa hè ngày 12/03/2017."*
+> *"Cổng A xác nhận 532/532 cảm biến kèm SHA-256 (đọc: sa hai trăm năm mươi sáu). METR-LA từ 7.094.304 còn 6.543.256 dòng: nội suy 24.254, loại 551.048, 11.016 khoảng trống. PEMS-BAY từ 16.937.700 còn 16.937.179 dòng: nội suy 868, loại 521, 393 khoảng trống, trong đó có 1 giờ chuyển giờ mùa hè (DST, đọc: đi-ét-ti) ngày 12/03/2017."*
 
 **[Mở `smoke_test_lsh_faiss.py`, chỉ điều kiện span]**
 > *"Mỗi cửa sổ bắt buộc có span bằng 55 phút, tức 11 bước nhân 300 giây, để không nối cửa sổ qua khoảng trống hay giờ DST."*
 
 ### Phân đoạn 3 (05:00 – 08:30) — Benchmark và tìm kiếm tương đồng
 **[Mở `benchmark_summary_pems_bay.md` và các biểu đồ `benchmark_pems_bay_*.png`]**
-> *"Đây là kết quả Pandas so với PySpark, lượt chuẩn 2befd6f5, đo trên máy aarch64 4 CPU, RAM 3,82 GB. Ở mốc 1 triệu dòng, Pandas nhanh hơn vì Spark mất 3,08 giây khởi động JVM. Đến 10 triệu dòng thì đảo chiều: GroupBy nhanh hơn 1,40 lần, Rolling 1,03 lần. Ở 16,94 triệu dòng, Pandas chạm giới hạn bộ nhớ mem_limit trên 3.217 MiB, còn PySpark hoàn tất trong 4,179 giây với 2.185 MiB. Ngưỡng này phụ thuộc RAM của máy đơn."*
+> *"Đây là kết quả Pandas (đọc: pan-đớt) so với PySpark (đọc: pai-spác), lượt chuẩn 2befd6f5, đo trên máy aarch64 (đọc: ác-sáu-bốn) 4 CPU (đọc: xi-pi-diu), RAM (đọc: ram) 3,82 GB (đọc: ghi-ga-bai). Ở mốc 1 triệu dòng, Pandas nhanh hơn vì Spark mất 3,08 giây khởi động JVM (đọc: dê-vê-em). Đến 10 triệu dòng thì đảo chiều: GroupBy (đọc: gờ-rúp bai) nhanh hơn 1,40 lần, Rolling (đọc: rôn-linh) 1,03 lần. Ở 16,94 triệu dòng, Pandas chạm giới hạn bộ nhớ mem_limit (đọc: mem lim-mít) trên 3.217 MiB, còn PySpark hoàn tất trong 4,179 giây với 2.185 MiB. Ngưỡng này phụ thuộc RAM của máy đơn."*
 
 **[Mở `knn_lsh_faiss_results.csv`, rồi `figures/knn_lsh_faiss_recall_latency.png`]**
-> *"File kết quả có 810 dòng cho 6 phương pháp. Với stride=1 và 200 truy vấn, FAISS HNSW nhanh hơn Exact KNN 113 lần trên METR-LA, độ trễ 0,204 ms, Recall@10 bằng 0,9965. Trên PEMS-BAY là 158 lần, 0,516 ms, Recall@10 bằng 0,9740. Trên bản sạch GIGO, kết quả vẫn ổn định: 0,998 với 0,213 ms và 0,990 với 0,490 ms."*
-> *"Spark BRP-LSH chỉ đo ở stride=12 vì chỉ có khuếch đại OR, K bằng 1, giữ lại từ 57% đến 97% ứng viên."*
+> *"File kết quả có 810 dòng cho 6 phương pháp. Với stride=1 (đọc: sờ-trai bằng một) và 200 truy vấn, FAISS HNSW (đọc: phai-s, hát-en-ét-đáp-liu) nhanh hơn Exact KNN (đọc: ig-zắc ca-en-en) 113 lần trên METR-LA, độ trễ 0,204 ms, Recall@10 bằng 0,9965. Trên PEMS-BAY là 158 lần, 0,516 ms, Recall@10 bằng 0,9740. Trên bản sạch GIGO, kết quả vẫn ổn định: 0,998 với 0,213 ms và 0,990 với 0,490 ms."*
+> *"Spark BRP-LSH (đọc: bê-a-pê eo-ét-hát) chỉ đo ở stride=12 vì chỉ có khuếch đại OR (đọc: o-a), K bằng 1, giữ lại từ 57% đến 97% ứng viên."*
 
 **[Mở `smoke_test_lsh_faiss.py`, chỉ `run_ivf_pq()` và `split_windows()`]**
-> *"Với IVF-PQ, khoảng cách thật được tính lại bằng float64 ngoài khối đo giờ. Phép chia temporal không dồn mốc 23:55."*
+> *"Với IVF-PQ (đọc: ai-vi-ép pi-kiu), khoảng cách thật được tính lại bằng float64 (đọc: phờ-lốt sáu mươi tư) ngoài khối đo giờ. Phép chia temporal (đọc: tem-po-rồ) không dồn mốc 23:55."*
 
 **[Quay lại bảng kết quả stride=12]**
-> *"Ở stride=12, IVF-Flat đạt Recall@10 là 0,9970, độ trễ 0,268 ms, chỉ 66,38 MiB, gọn hơn HNSW 5,7 lần. IVF-PQ nén còn 14,28 MiB nhưng Recall thật chỉ 0,5950 với 12 chiều và 0,3750 với 24 chiều. Thêm đặc trưng đồ thị 24 chiều, HNSW đạt 0,9950, độ trễ 0,130 ms, tốn thêm 15% RAM."*
+> *"Ở stride=12, IVF-Flat (đọc: ai-vi-ép phờ-lát) đạt Recall@10 là 0,9970, độ trễ 0,268 ms, chỉ 66,38 MiB, gọn hơn HNSW 5,7 lần. IVF-PQ nén còn 14,28 MiB nhưng Recall thật chỉ 0,5950 với 12 chiều và 0,3750 với 24 chiều. Thêm đặc trưng đồ thị 24 chiều, HNSW đạt 0,9950, độ trễ 0,130 ms, tốn thêm 15% RAM."*
 
 ### Phân đoạn 4 (08:30 – 13:00) — Kiểm định GIS và Dashboard
 **[Chạy lệnh `build_gis_inspection_map.py --strict`]**
-> *"Chúng em kiểm định GIS ở chế độ strict. Kết quả 19 PASS, 1 WARN ở nút HX_20 lệch 1.122 mét, 0 FAIL. Cảnh báo này được ghi nhận và giữ minh bạch, không bị ẩn."*
+> *"Chúng em kiểm định GIS (đọc: gi-ai-ét) ở chế độ strict (đọc: sờ-trích). Kết quả 19 PASS (đọc: pát), 1 WARN (đọc: oa-n) ở nút HX_20 (đọc: hát-ích, hai mươi) lệch 1.122 mét, 0 FAIL (đọc: phêu). Cảnh báo này được ghi nhận và giữ minh bạch, không bị ẩn."*
 
 **[Chuyển sang trình duyệt `localhost:8501`, Trang 1]**
-> *"Dashboard gồm 4 trang. Trang Tổng quan hiển thị các thẻ KPI 24,03 triệu dòng và luồng xử lý ba tầng."*
+> *"Dashboard (đọc: đách-boọc) gồm 4 trang. Trang Tổng quan hiển thị các thẻ KPI (đọc: ca-pi-ai) 24,03 triệu dòng và luồng xử lý ba tầng."*
 
 **[Trang 2, phóng to bản đồ Hàng Xanh, chuyển sang tab METR-LA, rồi biểu đồ thời tiết]**
-> *"Trang GIS hiển thị đồ thị Hàng Xanh trên nền OpenStreetMap: 20 nút, 37 cung, trong đó 9 cung một chiều. Tab METR-LA có 207 cảm biến. Biểu đồ Open-Meteo 90 ngày ghi nhận 898 trên 2.160 giờ mưa, nhiệt độ trung bình 27,81 độ C. Đây là case study độc lập, chúng em không ghép OLS giữa dữ liệu Mỹ và TP.HCM."*
+> *"Trang GIS hiển thị đồ thị Hàng Xanh trên nền OpenStreetMap (đọc: âu-pần strít-map): 20 nút, 37 cung, trong đó 9 cung một chiều. Tab METR-LA có 207 cảm biến. Biểu đồ Open-Meteo (đọc: âu-pần mê-tê-ô) 90 ngày ghi nhận 898 trên 2.160 giờ mưa, nhiệt độ trung bình 27,81 độ C. Đây là case study độc lập, chúng em không ghép OLS (đọc: âu-eo-ét) giữa dữ liệu Mỹ và TP.HCM."*
 
 **[Trang 3, đổi Thời gian / Peak RAM / Speedup, chỉ điểm mem_limit]**
-> *"Trang Benchmark Explorer mặc định hiển thị lượt 2befd6f5. Có thể đổi giữa thời gian, Peak RAM và Speedup. Đây là điểm Pandas chạm mem_limit."*
+> *"Trang Benchmark Explorer (đọc: ben-chờ-mác ích-xờ-plo-rơ) mặc định hiển thị lượt 2befd6f5. Có thể đổi giữa thời gian, Peak RAM (đọc: pích ram) và Speedup (đọc: sờ-pít-áp). Đây là điểm Pandas chạm mem_limit."*
 
 **[Trang 4, đổi METR-LA / PEMS-BAY / bản sạch GIGO / +graph 24D]**
-> *"Trang LSH/ANN Explorer cho chọn bộ dữ liệu, bản thô hoặc sạch GIGO, và cấu hình thêm đặc trưng đồ thị 24 chiều. Cả 6 phương pháp đều hiển thị, kể cả các trường hợp bị đánh dấu skipped."*
-> *"Toàn bộ dashboard đọc trực tiếp từ file CSV và Parquet, không nhập tay số liệu."*
+> *"Trang LSH/ANN Explorer (đọc: eo-ét-hát, ây-en-en ích-xờ-plo-rơ) cho chọn bộ dữ liệu, bản thô hoặc sạch GIGO, và cấu hình thêm đặc trưng đồ thị 24 chiều. Cả 6 phương pháp đều hiển thị, kể cả các trường hợp bị đánh dấu skipped (đọc: sờ-kíp-t)."*
+> *"Toàn bộ dashboard đọc trực tiếp từ file CSV (đọc: xi-ét-vi) và Parquet, không nhập tay số liệu."*
 
 ### Phân đoạn 5 (13:00 – 13:30) — Kiểm tra cổng và kết thúc
 **[Chạy `verify_submission_package.py --skip-tests` từ thư mục `Đồ án/`]**
 > *"Cuối cùng, em chạy script kiểm tra gói nộp để đối chiếu báo cáo, slide, dữ liệu và mã nguồn. Các mục đều PASS."*
-> *"Chúng em xin lưu ý các giới hạn: Spark chạy local[*] trên máy đơn, Spark BRP-LSH chỉ đo ở stride=12, và chưa có dữ liệu vận tốc 5 phút cùng kỳ tại Hàng Xanh để ước lượng OLS. Cảm ơn thầy/cô đã theo dõi."*
+> *"Chúng em xin lưu ý các giới hạn: Spark chạy local[*] (đọc: lô-cồ, sao) trên máy đơn, Spark BRP-LSH chỉ đo ở stride=12, và chưa có dữ liệu vận tốc 5 phút cùng kỳ tại Hàng Xanh để ước lượng OLS. Cảm ơn thầy/cô đã theo dõi."*
 
 > **Lưu ý khi quay:** Đoạn log unit test dài có thể tăng tốc khi dựng hậu kỳ nhưng phải giữ dòng tổng kết `52/52 PASS` hiện rõ. Thời gian chạy test chưa được đo trong tài liệu này, nên chạy thử trước và nếu quá 1 phút thì quay cắt ghép.
 
@@ -148,25 +148,6 @@
 | Streamlit không khởi động | Chạy lại ở terminal thứ hai; nếu vẫn lỗi, dừng quay, sửa rồi quay lại phân đoạn 4. |
 | Lệnh unit test chạy lâu | Quay cắt ghép (xem lưu ý trên), giữ nguyên dòng tổng kết. |
 | Sai đường dẫn `$py` | Kiểm tra lại số cấp `..` theo ghi chú dưới biến `$py`. |
-
----
-
-### Cách đọc thuật ngữ khi demo
-Dùng bảng cách đọc ở mục III của [Kich_ban_bao_cao_26_slide.md](./Kich_ban_bao_cao_26_slide.md). Bổ sung cho phần demo:
-
-| Thuật ngữ | Cách đọc |
-| :--- | :--- |
-| PowerShell / Terminal | "pao-ơ-seo" / "tơ-mi-nồ" |
-| VS Code | "vi-ét cốt" |
-| `unittest` | "diu-ni-test" |
-| `spark_env_check.py` | "spác en-vi chéc, pai" |
-| `build_gis_inspection_map.py --strict` | "bin gi-ai-ét ... mép, pai, gạch gạch sờ-trích" |
-| `verify_submission_package.py` | "ve-ri-phai sắp-mít-sần pác-kịch" |
-| `localhost:8501` | "lô-cồ-hốt, tám năm không một" |
-| CSV / JSON / Parquet | "xi-ét-vi" / "giây-sơn" / "pác-kê" |
-| `evidence_gate_a` / Cổng A | "ê-vi-đần gết ây" / "Cổng A" |
-| `.venv` | "chấm vê-en-vê" |
-| OBS / LUFS | "âu-bi-ét" / "lúp-ét" |
 
 ---
 
