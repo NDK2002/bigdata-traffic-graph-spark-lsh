@@ -1,6 +1,6 @@
 # ĐỒ ÁN MÔN HỌC: PHÂN TÍCH DỮ LIỆU LỚN (BIG DATA ANALYTICS)
 
-> **Gói mã nguồn & dữ liệu nộp cuối kỳ (`19/12/2026`) — Nhóm 11.** Toàn bộ đường dẫn trong thư mục `code/` tự động nhận diện thư mục dữ liệu ngang hàng `../data/` thông qua `default_data_dir()`. Bộ kiểm thử đơn vị của cả 4 phân hệ đạt **69/69 unit test PASS**.
+> **Gói mã nguồn & dữ liệu nộp cuối kỳ (`19/12/2026`), Nhóm 11.** Toàn bộ đường dẫn trong thư mục `code/` tự động nhận diện thư mục dữ liệu ngang hàng `../data/` thông qua `default_data_dir()`. Bộ kiểm thử đơn vị của cả 4 phân hệ đạt **69/69 unit test PASS**.
 
 ## PIPELINE XỬ LÝ DỮ LIỆU LỚN GIAO THÔNG ĐỒ THỊ KHÔNG–THỜI GIAN BẰNG APACHE SPARK & LSH/ANN (METR-LA/PEMS-BAY VÀ CASE STUDY TP.HCM)
 
