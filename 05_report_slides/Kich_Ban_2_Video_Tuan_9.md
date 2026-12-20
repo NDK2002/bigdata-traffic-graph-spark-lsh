@@ -1,7 +1,7 @@
 # KỊCH BẢN QUAY 2 VIDEO CUỐI KỲ: NHÓM 11
 ## MÔN: PHÂN TÍCH DỮ LIỆU LỚN (`BIG DATA ANALYTICS`), CITD / UIT
 
-> **Cập nhật ngày `20/12/2026`:** Số liệu lấy từ quyển báo cáo Word/PDF (69 trang), bộ 26 slide, `69/69` unit test PASS trong gói nộp (`81/81` toàn repo), `knn_lsh_faiss_results.csv` (810 dòng, 6 phương pháp + `+graph 24D`) và lượt chuẩn `2befd6f5` (`benchmark_results.csv`).
+> **Cập nhật ngày `20/12/2026`:** Số liệu lấy từ quyển báo cáo Word/PDF (64 trang), bộ 26 slide, `69/69` unit test PASS trong gói nộp (`81/81` toàn repo), `knn_lsh_faiss_results.csv` (810 dòng, 6 phương pháp + `+graph 24D`) và lượt chuẩn `2befd6f5` (`benchmark_results.csv`).
 > **Video Trình bày (`20–30 phút`, 26 slide, 4/4 thành viên):** Xem lời dẫn chi tiết từng slide tại [Kich_ban_bao_cao_26_slide.md](./Kich_ban_bao_cao_26_slide.md).  
 > **Video Demo sản phẩm (`10–15 phút`, mục tiêu `12–14 phút`):** Sử dụng trực tiếp kịch bản & lệnh đã chạy kiểm chứng bên dưới.
 

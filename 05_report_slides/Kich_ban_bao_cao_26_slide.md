@@ -1,6 +1,6 @@
 # KỊCH BẢN THUYẾT TRÌNH CUỐI KỲ: 26 SLIDE (NHÓM 11)
 
-> **Cập nhật:** `20/12/2026`. Số liệu lấy từ speaker notes của 26 slide, báo cáo Word/PDF (69 trang), Dashboard và mã nguồn.
+> **Cập nhật:** `20/12/2026`. Số liệu lấy từ speaker notes của 26 slide, báo cáo Word/PDF (64 trang), Dashboard và mã nguồn.
 > **Deck nguồn:** [Slide Báo cáo Đồ án - Nhóm 11.pptx](<../Nộp đồ án cuối kỳ - Nhóm 11/02 Trình bày/Slide Báo cáo Đồ án - Nhóm 11.pptx>) (`26 slide`, chuẩn `25–30 slide`).  
 > **Tệp video đích:** `Nộp đồ án cuối kỳ - Nhóm 11/02 Trình bày/Video Trình bày Đồ án - Nhóm 11.mp4`.  
 > **Thời lượng mục tiêu:** **`21 – 24 phút`** (nằm an toàn trong chuẩn `20 – 30 phút` của sheet `YeuCau`).  

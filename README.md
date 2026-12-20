@@ -1,5 +1,5 @@
 # ĐỒ ÁN MÔN HỌC: PHÂN TÍCH DỮ LIỆU LỚN (BIG DATA ANALYTICS)
-> **Rà soát 20/12/2026.** Bản PDF nộp có **68 trang**, deck có **26 slide**. Gói local có CSV thô và Parquet thô/sạch để chạy lại Gate A. Kịch bản trình bày và demo nằm trong `05_report_slides/`. Hai video cuối chờ bản ghi của nhóm.
+> **Rà soát 20/12/2026.** Bản PDF nộp có **64 trang** (xuất chuẩn Word CITD), deck có **26 slide**. Gói local có CSV thô và Parquet thô/sạch để chạy lại Gate A. Kịch bản trình bày và demo nằm trong `05_report_slides/`. Hai video cuối đang được hoàn thiện hậu kỳ.
 
 ## PIPELINE XỬ LÝ DỮ LIỆU LỚN GIAO THÔNG ĐỒ THỊ KHÔNG–THỜI GIAN BẰNG APACHE SPARK & LSH/ANN (METR-LA/PEMS-BAY VÀ CASE STUDY TP.HCM)
 
@@ -15,7 +15,7 @@
 | STT (Lớp) | Họ và Tên | MSSV | Vai Trò Chuyên Trách Trong Đồ Án |
 | :---: | :--- | :---: | :--- |
 | 1 *(52)* | **Trần Hoàng Hôn** *(NT)* | `26410046` | Trưởng nhóm / PM, Kiến trúc đồ thị `OSMnx` TP.HCM, Mở đầu + Chương 1 & biên tập Báo cáo (PDF nộp `64` trang, yêu cầu trên `40` trang) |
-| 2 *(55)* | **Nguyễn Duy Khang** | `26410055` | Kỹ sư **Apache Spark (PySpark) / Parquet** & Thuật toán tìm kiếm lớn (**KNN vs. LSH vs. ANN FAISS**), Chương 2 (`12` trang, trang `20–31` của PDF nộp) |
+| 2 *(55)* | **Nguyễn Duy Khang** | `26410055` | Kỹ sư **Apache Spark (PySpark) / Parquet** & Thuật toán tìm kiếm lớn (**KNN vs. LSH vs. ANN FAISS**), Chương 2 (`14` trang, trang `20–33` của PDF nộp) |
 | 3 *(70)* | **Phạm Thành Trung** | `26410141` | Kỹ sư Dữ liệu (`METR-LA`, `PEMS-BAY`, `Open-Meteo`) & Pipeline tiền xử lý **GIGO**; OLS chỉ với dữ liệu giao thông–thời tiết khớp địa điểm và thời gian |
 | 4 *(47)* | **Vũ Văn Duy** | `26410031` | Kỹ sư **Benchmark Pandas vs. PySpark (`1M–17M` dòng)**, **Web Dashboard (`Streamlit/Folium`)** & Slide/Video |
 
@@ -37,7 +37,7 @@ Toàn bộ biểu mẫu tuân thủ chuẩn văn bản CITD/UIT và đáp ứng 
 | 7 | [Báo cáo Tuần 7 Phân tích dữ liệu lớn.docx](archive/lich_su_tuan_4_8/Báo%20cáo%20Tuần%207%20Phân%20tích%20dữ%20liệu%20lớn.docx) | Báo cáo chốt cuối Tuần 7 đến `08/12/2026`; tái tạo bằng [build_week_7_report.py](archive/lich_su_tuan_4_8/build_week_7_report.py). |
 | 8 | [Báo cáo Tuần 8 Phân tích dữ liệu lớn.docx](archive/lich_su_tuan_4_8/Báo%20cáo%20Tuần%208%20Phân%20tích%20dữ%20liệu%20lớn.docx) | Bản nháp Báo cáo tiến độ Tuần 8 (cập nhật `13/12/2026`, kiểm thử `28/28`); tái tạo bằng [build_week_8_report.py](archive/lich_su_tuan_4_8/build_week_8_report.py). |
 | 9 | [Mẫu Báo cáo tuần Phân tích dữ liệu lớn.docx](archive/lich_su_tuan_4_8/Mẫu%20Báo%20cáo%20tuần%20Phân%20tích%20dữ%20liệu%20lớn.docx) | Mẫu báo cáo tiến độ tuần chuẩn CITD điền sẵn danh sách 4 thành viên Nhóm 11. |
-| 10 | [Khung Báo cáo Đồ án Phân tích dữ liệu lớn.docx](Khung%20Báo%20cáo%20Đồ%20án%20Phân%20tích%20dữ%20liệu%20lớn.docx) | Quyển Báo cáo Word & PDF chuẩn bìa/style CITD (**68 trang**, đạt ngưỡng > 40 trang; Chương 2 `15` trang của PDF nộp, 0 lỗi Mục lục/Bookmark). Nguồn tạo tại [populate_report_docx.py](populate_report_docx.py); truy vết tại [Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md](05_report_slides/Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md). |
+| 10 | [Khung Báo cáo Đồ án Phân tích dữ liệu lớn.docx](Khung%20Báo%20cáo%20Đồ%20án%20Phân%20tích%20dữ%20liệu%20lớn.docx) | Quyển Báo cáo Word & PDF chuẩn bìa/style CITD (**64 trang**, đạt ngưỡng > 40 trang; Chương 2 `14` trang, trang `20–33` của PDF nộp, 45 bookmark TOC, 0 lỗi Mục lục/Bookmark). Nguồn tạo tại [populate_report_docx.py](populate_report_docx.py); truy vết tại [Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md](05_report_slides/Checklist_Doi_Chieu_So_Lieu_Bao_Cao.md). |
 | 11 | [Khung Slide Báo cáo Phân tích dữ liệu lớn.pptx](Khung%20Slide%20Báo%20cáo%20Đồ%20án%20Phân%20tích%20dữ%20liệu%20lớn.pptx) | Deck báo cáo **26 slide** (chuẩn `25–30 slide`), kế thừa theme CITD. Tái tạo bằng [update_final_slides.py](update_final_slides.py) từ deck nguồn 26 slide tại [05_report_slides/source/](05_report_slides/source/), đồng bộ 100% với Quyển Word/PDF và Dashboard. |
 
 ### Cấu trúc Phân hệ Mã nguồn & Tài liệu trên Repository

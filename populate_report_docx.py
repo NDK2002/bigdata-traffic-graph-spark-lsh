@@ -1099,7 +1099,7 @@ def build_report():
     b2.add_p(
         "Kiểm toán gộp toàn tập cho hàng rào [43,0625; 80,5625] mph trên METR-LA và [54,00; 75,60] mph trên PEMS-BAY. "
         "Trong GIGO, PySpark dùng percentile_approx để tính phân vị theo từng cảm biến trước nội suy. "
-        f"Hai báo cáo JSON ghi {iqr_counts[0]} ứng viên trên METR-LA và {iqr_counts[1]} trên PEMS-BAY [OK-MAIN]. "
+        f"Hai báo cáo JSON ghi {iqr_counts[0]} ứng viên trên METR-LA và {iqr_counts[1]} trên PEMS-BAY. "
         "Chế độ flag giữ các quan sát này vì tốc độ thấp có thể phản ánh ùn tắc. "
         "Dữ liệu sạch giữ đơn vị mph để khoảng cách Euclid giữa các vector vận tốc có cùng thang đo."
     )
@@ -1522,7 +1522,7 @@ def build_report():
         "Từ mốc 10 triệu dòng, PySpark bắt đầu vượt Pandas về cả tốc độ lẫn bộ nhớ ở các tác vụ xử lý nặng. Phép GroupBy chạy nhanh hơn 1,40× (0,298 s so với 0,417 s) và dùng 993 MiB RAM so với 1.371 MiB của Pandas; phép trung bình trượt nhanh hơn 1,03× (2,435 s so với 2,506 s) và giảm 516 MiB RAM."
     )
     b3.add_p(
-        "Trong phép trung bình trượt 60 phút trên máy aarch64, RSS đỉnh của Pandas là 386, 1.123 và 2.154 MiB tại 1, 5 và 10 triệu dòng, tăng xấp xỉ 200 MiB mỗi triệu dòng trong khoảng này. Tại 16,94 triệu dòng, lượt 2befd6f5 chạm giới hạn đặt trước 3.200 MiB và ghi nhận đỉnh ít nhất 3.216,8 MiB. PySpark hoàn thành sau 4,180 s với 2.185 MiB RAM [OK-MAIN]. Lượt 53585bbd ghi trạng thái killed. Điểm dừng phụ thuộc tác vụ, cấu hình máy và giới hạn đặt khi chạy."
+        "Trong phép trung bình trượt 60 phút trên máy aarch64, RSS đỉnh của Pandas là 386, 1.123 và 2.154 MiB tại 1, 5 và 10 triệu dòng, tăng xấp xỉ 200 MiB mỗi triệu dòng trong khoảng này. Tại 16,94 triệu dòng, lượt 2befd6f5 chạm giới hạn đặt trước 3.200 MiB và ghi nhận đỉnh ít nhất 3.216,8 MiB. PySpark hoàn thành sau 4,180 s với 2.185 MiB RAM. Lượt 53585bbd ghi trạng thái killed. Điểm dừng phụ thuộc tác vụ, cấu hình máy và giới hạn đặt khi chạy."
     )
     b3.add_p(
         "Đối chiếu đầu ra giữa hai công cụ xác nhận số dòng và số nhóm trùng khớp hoàn toàn, tổng kiểm tra chỉ chênh ở chữ số thập phân thứ 13 (≤ 1,3×10⁻¹³). Với các tác vụ dưới 0,5 s, độ dao động giữa 5 lần chạy của PySpark lên tới 57% nhưng ổn định về khoảng 15% (PySpark) và 5% (Pandas) từ mốc 10M dòng trở đi; thử nghiệm trên cấu hình Spark tinh chỉnh làm thời gian GroupBy và trung bình trượt biến thiên trong khoảng 0,92–1,18× nên không làm thay đổi nhận định chung."
@@ -1663,7 +1663,7 @@ def build_report():
         font_pt=8.0,
     )
     b3.add_p(
-        "Bảng 3.13 lấy trung vị 3 lượt đo cùng cấu hình efConstruction = 40 cho HNSW trên dữ liệu thô và sạch. Bảng 3.11 gộp 9 lượt Exact KNN khi mô tả độ trễ chung. Các hệ số tăng tốc 113× và 158× dùng 3 lượt Exact KNN cùng nhóm chạy với HNSW. Sau GIGO, thời gian dựng chỉ mục toàn tập tăng từ 183,7 lên 200,9 s trên METR-LA và từ 770,1 lên 791,6 s trên PEMS-BAY. Đỉnh RSS trung vị của hai bản sạch là 5.722 và 10.412 MiB [OK-MAIN]."
+        "Bảng 3.13 lấy trung vị 3 lượt đo cùng cấu hình efConstruction = 40 cho HNSW trên dữ liệu thô và sạch. Bảng 3.11 gộp 9 lượt Exact KNN khi mô tả độ trễ chung. Các hệ số tăng tốc 113× và 158× dùng 3 lượt Exact KNN cùng nhóm chạy với HNSW. Sau GIGO, thời gian dựng chỉ mục toàn tập tăng từ 183,7 lên 200,9 s trên METR-LA và từ 770,1 lên 791,6 s trên PEMS-BAY. Đỉnh RSS trung vị của hai bản sạch là 5.722 và 10.412 MiB."
     )
     b3.add_p(
         "Số cửa sổ hợp lệ tăng lên sau làm sạch GIGO nhờ nội suy các khoảng thiếu ngắn: trên METR-LA, khôi phục 24.254 ô 0.0 ngắn giúp tăng ròng 816.672 − 665.786 = +150.886 cửa sổ; trên PEMS-BAY, nội suy toàn bộ 521 ô 0.0 tách rời (+6.252 cửa sổ) trừ đi 1.246 cửa sổ mất do loại cụm 521 điểm vượt 80 mph cho mức tăng ròng +5.006 cửa sổ. Ở bước trượt 1 với chia ngẫu nhiên, các cửa sổ liền kề cùng cảm biến chồng lấn 11/12 bước nên thử nghiệm 6,28M–16,92M vector phản ánh bài toán chịu tải chỉ mục ANN ở mật độ cao; việc chia tách theo thời gian được khảo sát tiếp ở Mục 3.4.5."
@@ -1960,8 +1960,8 @@ try {
     $wdoc.Save()
 
     if ($ExportPdfPath -ne "") {
-        # 17 = wdExportFormatPDF
-        $wdoc.ExportAsFixedFormat($ExportPdfPath, 17)
+        # 17 = wdExportFormatPDF, CreateBookmarks = 1 (wdExportCreateHeadingBookmarks)
+        $wdoc.ExportAsFixedFormat($ExportPdfPath, 17, $false, 0, 0, 1, 1, 0, $true, $true, 1)
     }
 
     @{
@@ -2048,7 +2048,7 @@ try {
             )
             wdoc.Save()
             if export_pdf_path is not None:
-                wdoc.ExportAsFixedFormat(str(export_pdf_path.resolve()), 17)
+                wdoc.ExportAsFixedFormat(str(export_pdf_path.resolve()), 17, False, 0, 0, 1, 1, 0, True, True, 1)
             return {"total_pages": total_pages, "figs": figs, "tbls": tbls, "chapters": chapters}
         finally:
             if wdoc is not None:
