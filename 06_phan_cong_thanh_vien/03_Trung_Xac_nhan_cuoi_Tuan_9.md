@@ -23,7 +23,7 @@ Ngày rà: **16/12/2026**. Bản nền: `origin/main` tại `2baefb1`. Phạm vi
 | Khoảng hở trong chuỗi sạch | 11.016 | 393 |
 | Mốc thiếu nội bộ | 549.235 | 4.421 = 3.900 DST + 521 loại |
 | Hàng bị loại ngoài biên chuỗi sạch | 1.813 | 0 |
-| Ứng viên IQR theo cảm biến, giữ mặc định | 595.110 | 1.632.911 |
+| Ứng viên IQR theo cảm biến, giữ mặc định | 595.057 | 1.632.935 |
 | Cửa sổ raw → sạch, stride=1 | 6.275.355 → 6.426.241 | 16.924.298 → 16.929.304 |
 | Tăng cửa sổ hợp lệ | +150.886 | +5.006 = +6.252 − 1.246 |
 

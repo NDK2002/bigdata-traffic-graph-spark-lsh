@@ -10,6 +10,7 @@ Chạy lặp lại an toàn (idempotent):
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -328,7 +329,8 @@ class SectionBuilder:
         return p
 
     def add_heading(self, text: str, level: int):
-        p = self.doc.add_paragraph(style=f"Heading {level}")
+        heading_style = next(style for style in self.doc.styles if style.style_id == f"Heading{level}")
+        p = self.doc.add_paragraph(style=heading_style)
         self._place(p._p)
         p.paragraph_format.space_before = Pt(10 if level == 2 else 6)
         p.paragraph_format.space_after = Pt(4)
@@ -577,8 +579,10 @@ def verify_docx_toc_integrity(docx_path: Path) -> dict[str, int]:
 
     bookmark_errors = xml_data.count("Error! Bookmark not defined")
     ref_errors = xml_data.count("Reference source not found")
-    defined_toc = set(re.findall(r'w:name="(_Toc\d+)"', xml_data))
-    referenced_toc = set(re.findall(r"PAGEREF\s+(_Toc\d+)", xml_data))
+    toc_name = r"(_Toc\d+|__RefHeading___Toc\d+_\d+)"
+    defined_toc = set(re.findall(r'w:name="' + toc_name + '"', xml_data))
+    referenced_toc = set(re.findall(r"PAGEREF\s+" + toc_name, xml_data))
+    referenced_toc.update(re.findall(r'w:anchor="' + toc_name + '"', xml_data))
     missing_toc = referenced_toc - defined_toc
 
     stats = {
@@ -624,6 +628,30 @@ def find_idx(doc, predicate):
             return i
     raise RuntimeError("Không tìm thấy mốc đoạn văn mong muốn trong file Word.")
 
+
+def update_lists_with_pages(docx_path: Path, fig_entries: list[tuple[str, int]], tbl_entries: list[tuple[str, int]]):
+    doc2 = docx.Document(str(docx_path))
+    idx_fig_title = find_idx(doc2, lambda p: p.text.strip() == "DANH MỤC HÌNH VẼ")
+    idx_tbl_title = find_idx(doc2, lambda p: p.text.strip() == "DANH MỤC BẢNG")
+    idx_abbr_title = find_idx(doc2, lambda p: p.text.strip() == "DANH MỤC TỪ VIẾT TẮT")
+
+    anchor_abbr_list = clear_between(doc2, idx_tbl_title, idx_abbr_title)
+    anchor_tbl_list = clear_between(doc2, idx_fig_title, idx_tbl_title)
+
+    def add_list_rows(builder: SectionBuilder, items: list[tuple[str, int]]):
+        for cap_txt, pg in items:
+            p = builder.add_p("", style="Normal", space_before=2, space_after=2, align=WD_ALIGN_PARAGRAPH.LEFT, font_size=12.5, line_spacing=1.15)
+            p.paragraph_format.tab_stops.add_tab_stop(Inches(6.0), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
+            r1 = p.add_run(cap_txt)
+            r1.font.name = "Times New Roman"
+            r1.font.size = Pt(12.5)
+            r2 = p.add_run(f"\t{pg}")
+            r2.font.name = "Times New Roman"
+            r2.font.size = Pt(12.5)
+
+    add_list_rows(SectionBuilder(doc2, anchor_tbl_list), fig_entries)
+    add_list_rows(SectionBuilder(doc2, anchor_abbr_list), tbl_entries)
+    doc2.save(str(docx_path))
 
 def build_report():
     doc = docx.Document(str(DOCX_PATH))
@@ -1063,8 +1091,17 @@ def build_report():
         "Sau khi tách giá trị 0.0 giả mạo và ngoại lai vật lý, phân bố vận tốc hợp lệ s ∈ (0, 80] mph được đánh giá bằng khoảng tứ phân vị IQR = Q₃ − Q₁ với hai ngưỡng hàng rào:"
     )
     b2.add_equation("Fence_{low} = Q_{1} − 1,5 · IQR,   Fence_{high} = Q_{3} + 1,5 · IQR", "(2.4)")
+    iqr_counts = []
+    for dataset in ("metr_la", "pems_bay"):
+        audit_path = BASE_DIR / "data" / "interim" / f"{dataset}_cleaned_gigo_report.json"
+        audit_stats = json.loads(audit_path.read_text(encoding="utf-8"))["before_cleaning"]
+        iqr_counts.append(f"{audit_stats['iqr_candidate_count']:,}".replace(",", "."))
     b2.add_p(
-        "Khi tính gộp toàn tập, METR-LA có Q_{1} = 57,125 mph, Q_{3} = 66,500 mph và khoảng hàng rào [43,0625; 80,5625] mph; PEMS-BAY có Q_{1} = 62,10 mph, Q_{3} = 67,50 mph và hàng rào [54,00; 75,60] mph. Trong quy trình GIGO, phân vị IQR được tính riêng theo từng cảm biến trước khi nội suy nên số điểm vượt hàng rào đạt 595.110 điểm trên METR-LA và 1.632.911 điểm trên PEMS-BAY. Các điểm nằm dưới hàng rào thấp phản ánh trạng thái ùn tắc nên được bảo toàn; dữ liệu sạch cũng giữ nguyên thang đo mph nhằm giữ ý nghĩa vật lý trực tiếp của khoảng cách Euclid khi tìm kiếm tương đồng."
+        "Kiểm toán gộp toàn tập cho hàng rào [43,0625; 80,5625] mph trên METR-LA và [54,00; 75,60] mph trên PEMS-BAY. "
+        "Trong GIGO, PySpark dùng percentile_approx để tính phân vị theo từng cảm biến trước nội suy. "
+        f"Hai báo cáo JSON ghi {iqr_counts[0]} ứng viên trên METR-LA và {iqr_counts[1]} trên PEMS-BAY [OK-MAIN]. "
+        "Chế độ flag giữ các quan sát này vì tốc độ thấp có thể phản ánh ùn tắc. "
+        "Dữ liệu sạch giữ đơn vị mph để khoảng cách Euclid giữa các vector vận tốc có cùng thang đo."
     )
 
     # --- 2.3 ---
@@ -1086,7 +1123,7 @@ def build_report():
     )
     b2.add_equation("W_{ij} = 1 (i = j);  exp(−dist(v_{i}, v_{j})^{2} / σ^{2}) (dist ≤ κ, W_{ij} ≥ ε);  0 (ngược lại)", "(2.7)")
     b2.add_p(
-        "Băng thông σ là độ lệch chuẩn tổng thể (ddof = 0) của toàn bộ các khoảng cách đường đi ngắn nhất hữu hạn khác 0 trên đồ thị. Với đồ thị Hàng Xanh, qua 343 cặp đường đi có hướng hữu hạn (trung bình μ_{dist} = 1.257,44 m), độ lệch chuẩn đạt σ = 626,83 m. Đề tài kết hợp cả ngưỡng bán kính κ = 1.000 m và ngưỡng thưa ε = 0,1 cùng đường chéo W_{ii} = 1 theo cài đặt DCRNN [1]. Tại σ = 626,83 m, điều kiện W_{ij} ≥ 0,1 tương đương chặn khoảng cách d ≤ 951,17 m, giúp loại bỏ liên kết xa và đưa W về dạng thưa. Với đồ thị vô hướng, W dùng để dựng Laplacian chuẩn hóa L = I_{N} − D^{−1/2} W D^{−1/2} (D_{ii} = ∑_{j} W_{ij}); còn với đồ thị có hướng như DCRNN cần hai ma trận chuyển bước ngẫu nhiên D_{O}^{−1}W và D_{I}^{−1}W^{T} [1]."
+        "Băng thông σ là độ lệch chuẩn tổng thể (ddof = 0) của toàn bộ các khoảng cách đường đi ngắn nhất hữu hạn khác 0 trên đồ thị. Với đồ thị Hàng Xanh, qua 343 cặp đường đi có hướng hữu hạn (trung bình μ_{dist} = 1.257,44 m), độ lệch chuẩn đạt σ = 626,83 m. Bản đồ thị kiểm định dùng ngưỡng thưa ε = 0,1, giữ W_{ii} = 1 và không đặt κ riêng. Bán kính 1.000 m dùng để trích mạng đường. Tại σ = 626,83 m, điều kiện W_{ij} ≥ 0,1 tương đương chặn khoảng cách d ≤ 951,17 m, giúp loại bỏ liên kết xa và đưa W về dạng thưa. Với đồ thị vô hướng, W dùng để dựng Laplacian chuẩn hóa L = I_{N} − D^{−1/2} W D^{−1/2} (D_{ii} = ∑_{j} W_{ij}); còn với đồ thị có hướng như DCRNN cần hai ma trận chuyển bước ngẫu nhiên D_{O}^{−1}W và D_{I}^{−1}W^{T} [1]."
     )
 
     b2.add_heading("Trích xuất đồ thị cụm Ngã tư Hàng Xanh (20 nút, 37 cung)", level=3)
@@ -1141,7 +1178,7 @@ def build_report():
         font_pt=9.5,
     )
     b2.add_p(
-        "Trong hệ thống, ma trận trọng số Gaussian W vừa cung cấp ràng buộc lân cận không gian cho tìm kiếm tương đồng (dựa trên các nút có Wᵢⱼ ≥ ε), vừa là đầu vào chuẩn hóa cho các mô hình dự báo đồ thị không - thời gian mở rộng tại khu vực TP.HCM."
+        "Ma trận Gaussian của Hàng Xanh dùng để minh họa cấu trúc không gian và có thể làm đầu vào cho nghiên cứu dự báo tại TP.HCM. Benchmark tương đồng trên dữ liệu Mỹ dùng ma trận kề riêng của từng bộ cảm biến."
     )
 
     # --- 2.4 ---
@@ -1190,18 +1227,18 @@ def build_report():
         "HNSW cho độ phức tạp truy vấn thực nghiệm xấp xỉ O(log N) và lập chỉ mục O(N log N). Bộ nhớ tầng 0 của IndexHNSWFlat vào khoảng N · (4d + 8M) byte cộng thêm khoảng 5% cho các tầng trên; với d = 12 và M = 32, mỗi vector chiếm khoảng 304 byte ở tầng 0. Các tham số M và efConstruction quyết định chất lượng đồ thị khi dựng chỉ mục, trong khi efSearch cho phép điều chỉnh trực tiếp sự đánh đổi giữa độ chính xác và độ trễ ngay lúc truy vấn."
     )
     b2.add_p(
-        "Theo chuẩn ANN-Benchmarks (Aumüller và cộng sự [15]), các phương pháp được so sánh trên tập truy vấn Q tách khỏi tập chỉ mục qua bốn thước đo chính: Recall@k tính theo khoảng cách để không phạt các vector đồng khoảng cách. Ngưỡng hòa lấy từ [15] là dist(x, q) ≤ d*_{k}(q); đề tài cộng thêm dung sai dấu phẩy động ε = 10^{−3} vào ngưỡng này, giống cài đặt của ann-benchmarks: Recall@k = (1/|Q|) ∑ |{x ∈ R_{k}(q): ||x − q|| ≤ d*_{k}(q) + ε}| / k; độ trễ truy vấn (trung bình, trung vị p50 và p95 tính theo ms); thời gian dựng và dung lượng chỉ mục; cùng tỷ lệ ứng viên γ phải tính khoảng cách thực cho mỗi truy vấn (γ = 1 với Exact KNN). Bảng 2.3 tóm tắt đặc tính lý thuyết của bốn phương pháp."
+        "Theo ANN-Benchmarks (Aumüller và cộng sự [15]), Recall@k tính theo khoảng cách để chấp nhận các vector đồng khoảng cách. Nhóm dùng ngưỡng d*_{k}(q) + ε với ε = 10^{−3}, trong đó d*_{k}(q) lấy từ vét cạn float64. Mỗi lượt ghi thời gian dựng, dung lượng chỉ mục, tỷ lệ ứng viên và độ trễ truy vấn (trung bình, p50, p95). Các mức tăng tốc chính dùng trung vị của độ trễ trung bình qua các lượt lặp. Thời gian dựng và kích thước chỉ mục được báo riêng."
     )
 
     b2.add_table(
         "Bảng 2.3: So sánh lý thuyết giữa Exact KNN, Spark BRP-LSH, FAISS IVF-PQ và FAISS HNSW",
         ["Tiêu chí", "Exact KNN (vét cạn)", "Spark BRP-LSH", "FAISS IVF-PQ", "FAISS HNSW"],
         [
-            ["Độ phức tạp truy vấn", "O(N · d)", "O(γ N d) + lập lịch job Spark", "O((nlist + nprobe/nlist · N) · m)", "≈ O(log N) (thực nghiệm)"],
-            ["Độ phức tạp lập chỉ mục", "O(N · d)", "O(N · d · L) (song song cụm)", "O(N · nlist · iter) + mã hóa PQ", "O(N log N) (một máy)"],
+            ["Chi phí truy vấn", "Quét N vector", "Lọc ứng viên rồi tính L2", "So tâm rồi quét mã PQ", "Duyệt đồ thị đa tầng"],
+            ["Lập chỉ mục", "Nạp vector", "Tính L phép chiếu", "Huấn luyện IVF và PQ", "Chèn nút, nối láng giềng"],
             ["Bộ nhớ chỉ mục", "4Nd byte (fp32, tinh lọc fp64)", "Vector + L giá trị băm (phân tán)", "≈ N(m + 8) byte (mã PQ + ID)", "≈ N(4d + 8M) byte"],
-            ["Bảo đảm chất lượng", "Chính xác (Recall = 1)", "Cận xác suất (cần AND và OR)", "Không có cận; phụ thuộc PQ", "Không có cận; recall cao"],
-            ["Vai trò trong đề tài", "Chuẩn đối chứng", "Kết nối theo lô phân tán", "Tham chiếu tiết kiệm RAM", "Truy vấn trực tuyến < 1 ms"],
+            ["Chất lượng", "Recall đo được 1,0000", "Phụ thuộc độ rộng thùng và L", "Phụ thuộc số ô và sai số PQ", "Phụ thuộc M, efC, efS"],
+            ["Vai trò trong đề tài", "Đối chứng độ trễ", "So sánh kiểu băm", "Giảm dung lượng chỉ mục", "Ưu tiên độ trễ thấp"],
         ],
         [1.30, 1.15, 1.35, 1.30, 1.20],
         font_pt=8.5,
@@ -1209,7 +1246,7 @@ def build_report():
 
     b2.add_heading("Cơ sở chọn phương pháp theo đặc trưng dữ liệu và ngân sách bộ nhớ", level=3)
     b2.add_p(
-        "Dữ liệu truy vấn của đề tài là các vector vận tốc dày đặc, d = 12 hoặc d = 24 chiều, so khớp bằng khoảng cách Euclid, với N từ 473.368 (METR-LA) đến 1.241.754 vector (PEMS-BAY) cho mỗi chỉ mục. Số chiều thấp và số vector chưa lớn dẫn đến ba hệ quả khi chọn phương pháp. Thứ nhất, quét vét cạn vẫn khả thi nên được giữ làm chuẩn Recall = 1 để so sánh. Thứ hai, nén PQ không cần thiết để vừa bộ nhớ, vì toàn bộ vector float32 chỉ chiếm vài chục MiB. Thứ ba, LSH khó phát huy lợi thế do khuếch đại AND bị hạn chế ở d thấp (xem Mục 2.4.2). Vì vậy, đề tài đo cả bốn phương pháp để biết mỗi phương pháp đánh đổi độ chính xác, độ trễ và bộ nhớ ra sao ở đúng quy mô này, thay vì giả định trước một phương pháp thắng thế."
+        "Đề tài truy vấn vector vận tốc 12 hoặc 24 chiều theo khoảng cách Euclid. Exact KNN dùng làm chuẩn Recall. Ở lượt mở rộng, tập chỉ mục có 473.368 vector METR-LA hoặc 1.241.754 vector PEMS-BAY. Lượt chịu tải ở bước trượt 1 có đến 16.924.098 vector chỉ mục PEMS-BAY. Lợi ích của nén và mức chi phí duyệt ứng viên thay đổi theo quy mô, nên Chương 3 đối chiếu đồng thời Recall@10, độ trễ và bộ nhớ trong từng lượt."
     )
     b2.add_p(
         "Với IVF, bước huấn luyện chạy k-means trên một tập mẫu để tìm nlist tâm cụm c_{1}, ..., c_{nlist} bằng cách cực tiểu hóa tổng bình phương khoảng cách từ mỗi vector đến tâm gần nhất:"
@@ -1230,7 +1267,7 @@ def build_report():
         "Trong đó q(x) ghép m mã con, mỗi mã là tâm gần nhất trong từ điển của đoạn tương ứng."
     )
     b2.add_p(
-        "Khoảng cách bất đối xứng (ADC) giữa truy vấn q chưa nén và vector y đã nén được tính bằng cách dựng trước cho mỗi truy vấn một bảng m × 2^{b} khoảng cách từng đoạn, sau đó mỗi vector chỉ cần m phép tra bảng rồi cộng lại. Biến thể IVFADC mã hóa phần dư x − c_{j(x)} thay vì x, nên từ điển phải biểu diễn một phân bố hẹp hơn và sai số nhỏ hơn. Cấu hình m = 4 của đề tài cho mã 4 byte, nghĩa là mỗi đoạn phải biểu diễn 3 chiều ở d = 12 và 6 chiều ở d = 24 chỉ bằng 256 tâm. Với d = 24, mỗi từ điển 256 tâm phải phủ một không gian 6 chiều, nên sai số E_{PQ} lớn hơn đáng kể so với d = 12. Điều này phù hợp với Recall@10 đo được ở Chương 3: IVF-PQ chỉ đạt 0,595–0,614 ở 12 chiều và 0,375–0,382 ở 24 chiều, kể cả khi tăng nprobe lên 64."
+        "Khoảng cách bất đối xứng (ADC) giữa truy vấn q chưa nén và vector y đã nén được tính bằng cách dựng trước cho mỗi truy vấn một bảng m × 2^{b} khoảng cách từng đoạn, sau đó mỗi vector chỉ cần m phép tra bảng rồi cộng lại. Biến thể IVFADC mã hóa phần dư x − c_{j(x)} thay vì x, nên từ điển phải biểu diễn một phân bố hẹp hơn và sai số nhỏ hơn. Cấu hình m = 4 của đề tài cho mã 4 byte, nghĩa là mỗi đoạn phải biểu diễn 3 chiều ở d = 12 và 6 chiều ở d = 24 chỉ bằng 256 tâm. Với d = 24, mỗi từ điển 256 tâm phải phủ một không gian 6 chiều, nên sai số E_{PQ} lớn hơn đáng kể so với d = 12. Ảnh hưởng của cấu hình này được kiểm tra ở Chương 3. Trên PEMS-BAY với nprobe = 16, Recall@10 đạt 0,5950 ở 12 chiều và 0,3750 ở 24 chiều (Bảng 3.14 và 3.15)."
     )
     b2.add_p(
         "Đối với HNSW [14], một vector mới được gán mức l theo công thức ở trên, sao cho xác suất một phần tử có mức không nhỏ hơn l giảm theo cấp số nhân và số tầng tăng chậm, xấp xỉ log_{M} N. Quá trình chèn gồm hai giai đoạn. Từ tầng đỉnh xuống tầng l + 1, thuật toán duyệt tham lam với ef = 1 để tìm điểm vào gần vector mới nhất. Từ tầng l xuống tầng 0, thuật toán tìm efConstruction ứng viên gần nhất, chọn M láng giềng bằng heuristic ưu tiên các cạnh theo nhiều hướng khác nhau, rồi nối hai chiều. Mỗi nút giữ tối đa M_{max0} = 2M liên kết ở tầng 0 và M liên kết ở các tầng trên, nên phần liên kết ở tầng 0 tốn 2M × 4 = 8M byte mỗi vector, đúng với số hạng 8M trong Bảng 2.3. Khi tìm kiếm, efSearch là kích thước danh sách ứng viên ở tầng 0 và phải không nhỏ hơn k."
@@ -1278,6 +1315,7 @@ def build_report():
         "Trong hướng mở rộng đánh giá ảnh hưởng của yếu tố khí tượng (lượng mưa, độ ẩm, tốc độ gió và khung giờ cao điểm) lên vận tốc lưu thông y, mô hình hồi quy tuyến tính OLS biểu diễn quan hệ y = Xβ + ε và ước lượng tham số bằng cực tiểu hóa tổng bình phương phần dư SSE = ||y − Xβ||₂²:"
     )
     b2.add_equation("β̂ = (X^{T}X)^{−1} X^{T}y,   R^{2} = 1 − ∑(y_{i} − ŷ_{i})^{2} / ∑(y_{i} − ȳ)^{2}", "(2.15)")
+    b2.add_p("Công thức ma trận nghịch đảo áp dụng khi X có hạng cột đầy đủ. Các hệ số OLS mô tả liên hệ có điều kiện theo biến trong mô hình. Suy luận nhân quả cần thiết kế nghiên cứu và giả định bổ sung.")
     b2.add_p(
         "Để ước lượng hồi quy giao thông - thời tiết có giá trị thực nghiệm, dữ liệu đầu vào cần đồng bộ đồng thời bốn yếu tố: cùng khu vực địa lý, cùng khoảng thời gian quan sát, thống nhất quy ước múi giờ (như UTC+7 cho TP.HCM và xử lý khoảng hở DST nếu có) và cùng tần suất lấy mẫu (tổng hợp chuỗi 5 phút sang theo giờ). Do hai bộ dữ liệu vận tốc chuẩn thu thập tại Mỹ (2012 và 2017) khác hoàn toàn không gian và thời điểm với dữ liệu Open-Meteo tại TP.HCM (2026), phạm vi đề tài sử dụng Open-Meteo làm lớp bối cảnh khí tượng GIS cho đồ thị Hàng Xanh, còn mô hình OLS ở phương trình (2.15) là khung phương pháp cho giai đoạn bổ sung dữ liệu vận tốc thực tế tại TP.HCM."
     )
@@ -1312,7 +1350,7 @@ def build_report():
 
     b3.add_heading("Kiểm định môi trường và tinh chỉnh cấu hình Spark", level=3)
     b3.add_p(
-        "Môi trường thực thi gồm Python 3.10–3.12, OpenJDK 17.0.21, PySpark 3.5.9, PyArrow 25.0.1–26.0.1, Pandas 2.3.3 và FAISS CPU 1.16.0. Các nhóm thí nghiệm được chạy trên hai cấu hình phần cứng tương ứng mục tiêu đo: thử nghiệm so sánh Pandas và PySpark dùng máy aarch64 (4 CPU logic, 3,82 GB RAM) để quan sát rõ ngưỡng cạn bộ nhớ; còn loạt đo tinh chỉnh Spark và tìm kiếm LSH/FAISS chạy trên máy ảo Ubuntu 24.04 x86_64 với 6 vCPU, 7,75 GiB RAM cho đợt sơ bộ và nâng lên 16 GB RAM cho đợt chính thức ở quy mô toàn tập."
+        "Kịch bản Pandas và PySpark (lượt 2befd6f5) chạy trên aarch64, 4 CPU logic, 3,82 GiB RAM, Java 11 và PySpark 3.5.9. Lượt Spark Tuning 4f0bc93b chạy trên VM Ubuntu x86_64, 6 vCPU và 7,75 GiB RAM. Lượt ANN toàn tập chạy sau khi VM nâng lên 15,62 GiB. Ba lượt ANN mở rộng chạy riêng trên Windows x86_64, 16 CPU logic, 15,69 GiB RAM và PySpark 3.5.10. Các lượt trên VM và máy Windows dùng Java 17. Không so trực tiếp thời gian giữa các cấu hình máy."
     )
     b3.add_p(
         "Kết quả tinh chỉnh Spark trên bốn mốc dữ liệu từ 1M đến 16,94M dòng PEMS-BAY (trung vị 3 lần lặp sau 1 lần khởi động, Bảng 3.2 và Hình 3.1) cho thấy cấu hình tinh chỉnh (48 phân hoạch shuffle, bật AQE với ngưỡng mục tiêu 16 MB, KryoSerializer và Arrow) cải thiện rõ cả thời gian lẫn bộ nhớ so với cấu hình cơ sở cố định 8 phân hoạch."
@@ -1447,7 +1485,7 @@ def build_report():
     # --- 3.3 ---
     b3.add_heading("Kịch bản 2: So sánh hiệu năng tính toán giữa Pandas và PySpark (1M–17M dòng)", level=2)
     b3.add_p(
-        "Kịch bản 2 đo độc lập hiệu năng trên bốn mốc quy mô tăng dần theo thời gian của PEMS-BAY: 1M, 5M, 10M và 16.937.700 dòng. Số liệu là trung vị của 5 lần lặp sau 1 lần khởi động trên máy aarch64 (4 CPU logic, 3,82 GB RAM; Spark chạy cục bộ đa lõi với driver 2 GB). Thời gian khởi tạo SparkSession (trung vị 3,08 s) được tách khỏi thời gian từng tác vụ; đỉnh bộ nhớ ghi nhận tổng RSS của cả tiến trình Python và JVM. Bảng 3.8 và các Hình 3.3–3.5 tổng hợp kết quả đo."
+        "Kịch bản 2 đo độc lập hiệu năng trên bốn mốc quy mô tăng dần theo thời gian của PEMS-BAY: 1M, 5M, 10M và 16.937.700 dòng. Số liệu là trung vị của 5 lần lặp sau 1 lần khởi động trên máy aarch64 (4 CPU logic, 3,82 GiB RAM; Spark chạy cục bộ đa lõi với driver 2 GB). Thời gian khởi tạo SparkSession (trung vị 3,08 s) được tách khỏi thời gian từng tác vụ; đỉnh bộ nhớ ghi nhận tổng RSS của cả tiến trình Python và JVM. Bảng 3.8 và các Hình 3.3–3.5 tổng hợp kết quả đo."
     )
 
     b3.add_table(
@@ -1484,7 +1522,7 @@ def build_report():
         "Từ mốc 10 triệu dòng, PySpark bắt đầu vượt Pandas về cả tốc độ lẫn bộ nhớ ở các tác vụ xử lý nặng. Phép GroupBy chạy nhanh hơn 1,40× (0,298 s so với 0,417 s) và dùng 993 MiB RAM so với 1.371 MiB của Pandas; phép trung bình trượt nhanh hơn 1,03× (2,435 s so với 2,506 s) và giảm 516 MiB RAM."
     )
     b3.add_p(
-        "Tại mốc 16,94 triệu dòng, bộ nhớ của Pandas ở bài toán trung bình trượt 60 phút tăng gần tuyến tính ở mức khoảng 200 MiB cho mỗi triệu dòng (386, 1.123 và 2.154 MiB) nên vượt giới hạn bộ nhớ đặt trước (đỉnh ghi nhận ≥ 3.216,8 MiB); lần chạy không giới hạn cũng bị hệ điều hành chấm dứt ở mức khoảng 3,1 GiB. Ngược lại, PySpark hoàn thành sau 4,180 s với 2.185 MiB RAM. Dù máy có 16–32 GB RAM cho phép Pandas xử lý ngưỡng cao hơn, quy luật tăng bộ nhớ tuyến tính ~200 MiB/1M dòng của Pandas vẫn làm lộ rõ lợi thế xử lý theo phân hoạch của PySpark. Ở tác vụ đọc và quét, PySpark chỉ cần 566 MiB nhờ cắt tỉa cột Parquet."
+        "Trong phép trung bình trượt 60 phút trên máy aarch64, RSS đỉnh của Pandas là 386, 1.123 và 2.154 MiB tại 1, 5 và 10 triệu dòng, tăng xấp xỉ 200 MiB mỗi triệu dòng trong khoảng này. Tại 16,94 triệu dòng, lượt 2befd6f5 chạm giới hạn đặt trước 3.200 MiB và ghi nhận đỉnh ít nhất 3.216,8 MiB. PySpark hoàn thành sau 4,180 s với 2.185 MiB RAM [OK-MAIN]. Lượt 53585bbd ghi trạng thái killed. Điểm dừng phụ thuộc tác vụ, cấu hình máy và giới hạn đặt khi chạy."
     )
     b3.add_p(
         "Đối chiếu đầu ra giữa hai công cụ xác nhận số dòng và số nhóm trùng khớp hoàn toàn, tổng kiểm tra chỉ chênh ở chữ số thập phân thứ 13 (≤ 1,3×10⁻¹³). Với các tác vụ dưới 0,5 s, độ dao động giữa 5 lần chạy của PySpark lên tới 57% nhưng ổn định về khoảng 15% (PySpark) và 5% (Pandas) từ mốc 10M dòng trở đi; thử nghiệm trên cấu hình Spark tinh chỉnh làm thời gian GroupBy và trung bình trượt biến thiên trong khoảng 0,92–1,18× nên không làm thay đổi nhận định chung."
@@ -1625,7 +1663,7 @@ def build_report():
         font_pt=8.0,
     )
     b3.add_p(
-        "Trong Bảng 3.13, cột dữ liệu thô lấy trung vị 3 lần lặp ở efConstruction = 40 (so với trung vị 9 lần lặp của Exact KNN là 23,002 và 81,670 ms). Qua ba mốc 1M, 5M và toàn tập, Recall@10 chỉ dao động từ −1,3 đến +1,6 điểm phần trăm và độ trễ biến thiên từ −14,0% đến +14,1%. Thời gian dựng và dung lượng chỉ mục tăng tuyến tính theo số vector: từ 183,7 lên 200,9 s và từ 1.915,9 lên 1.961,9 MiB trên METR-LA; từ 770,1 lên 791,6 s và từ 5.166,9 lên 5.168,4 MiB trên PEMS-BAY, với đỉnh RSS trung vị 5.722 MiB và 10.412 MiB."
+        "Bảng 3.13 lấy trung vị 3 lượt đo cùng cấu hình efConstruction = 40 cho HNSW trên dữ liệu thô và sạch. Bảng 3.11 gộp 9 lượt Exact KNN khi mô tả độ trễ chung. Các hệ số tăng tốc 113× và 158× dùng 3 lượt Exact KNN cùng nhóm chạy với HNSW. Sau GIGO, thời gian dựng chỉ mục toàn tập tăng từ 183,7 lên 200,9 s trên METR-LA và từ 770,1 lên 791,6 s trên PEMS-BAY. Đỉnh RSS trung vị của hai bản sạch là 5.722 và 10.412 MiB [OK-MAIN]."
     )
     b3.add_p(
         "Số cửa sổ hợp lệ tăng lên sau làm sạch GIGO nhờ nội suy các khoảng thiếu ngắn: trên METR-LA, khôi phục 24.254 ô 0.0 ngắn giúp tăng ròng 816.672 − 665.786 = +150.886 cửa sổ; trên PEMS-BAY, nội suy toàn bộ 521 ô 0.0 tách rời (+6.252 cửa sổ) trừ đi 1.246 cửa sổ mất do loại cụm 521 điểm vượt 80 mph cho mức tăng ròng +5.006 cửa sổ. Ở bước trượt 1 với chia ngẫu nhiên, các cửa sổ liền kề cùng cảm biến chồng lấn 11/12 bước nên thử nghiệm 6,28M–16,92M vector phản ánh bài toán chịu tải chỉ mục ANN ở mật độ cao; việc chia tách theo thời gian được khảo sát tiếp ở Mục 3.4.5."
@@ -1633,7 +1671,7 @@ def build_report():
 
     b3.add_heading("Thí nghiệm mở rộng: FAISS IVF-Flat, IVF-PQ và đặc trưng đồ thị 24 chiều (bước trượt 12)", level=3)
     b3.add_p(
-        "Để đánh giá thêm nhóm chỉ mục phân vùng Voronoi tiết kiệm RAM (IVF-Flat, IVF-PQ) và kiểm tra đặc trưng không - thời gian tích hợp lân cận đồ thị 24 chiều, nhóm thực hiện 3 lượt thí nghiệm mở rộng trên dữ liệu sạch GIGO ở bước trượt 12 (máy x86_64, 16 CPU logic, 15,69 GB RAM). Tập dữ liệu được chia theo thời gian: tách 200 truy vấn đánh giá và 50 truy vấn hiệu chỉnh ngưỡng độc lập ở đoạn cuối chuỗi có vùng đệm cách tập chỉ mục (còn 473.368 vector trên 537.217 cửa sổ METR-LA và 1.241.754 vector trên 1.411.398 cửa sổ PEMS-BAY). Recall@10 của IVF-PQ được tính trên khoảng cách Euclid thực float64 giữa truy vấn và vector gốc; đặc trưng 24 chiều được tạo bằng cách ghép thêm 12 chiều vận tốc trung bình có trọng số của các cảm biến lân cận theo ma trận Gaussian."
+        "Để đánh giá thêm nhóm chỉ mục phân vùng Voronoi tiết kiệm RAM (IVF-Flat, IVF-PQ) và kiểm tra đặc trưng không - thời gian tích hợp lân cận đồ thị 24 chiều, nhóm thực hiện 3 lượt thí nghiệm mở rộng trên dữ liệu sạch GIGO ở bước trượt 12 (máy Windows x86_64, 16 CPU logic, 15,69 GiB RAM). Tập dữ liệu được chia theo thời gian: tách 200 truy vấn đánh giá và 50 truy vấn hiệu chỉnh ngưỡng độc lập ở đoạn cuối chuỗi có vùng đệm cách tập chỉ mục (còn 473.368 vector trên 537.217 cửa sổ METR-LA và 1.241.754 vector trên 1.411.398 cửa sổ PEMS-BAY). Recall@10 của IVF-PQ được tính trên khoảng cách Euclid thực float64 giữa truy vấn và vector gốc; đặc trưng 24 chiều được tạo bằng cách ghép thêm 12 chiều vận tốc trung bình có trọng số của các cảm biến lân cận theo ma trận kề riêng của từng bộ cảm biến (adj_mx.pkl cho METR-LA và adj_mx_bay.pkl cho PEMS-BAY). Đồ thị Hàng Xanh minh họa GIS độc lập."
     )
     b3.add_table(
         "Bảng 3.14: So sánh mở rộng 6 phương pháp trên dữ liệu sạch 12 chiều (bước trượt 12, chia theo thời gian)",
@@ -1674,10 +1712,10 @@ def build_report():
         font_pt=7.8,
     )
     b3.add_p(
-        "Số liệu ở Bảng 3.14 và Bảng 3.15 cho thấy FAISS IVF-Flat cân bằng tốt giữa bộ nhớ và độ chính xác khi RAM hạn chế. Trên PEMS-BAY 12 chiều (1,24M vector), IVF-Flat (nprobe = 16) đạt Recall@10 = 0,9970 ở 0,268 ms (nhanh hơn Exact KNN 27×) nhưng chỉ chiếm 66,38 MiB RAM, nhỏ hơn HNSW 5,7× và dựng nhanh hơn 2,8×. Trái lại, FAISS IVF-PQ (M = 4 đoạn con, 8 bit) nén chỉ mục còn 5,47 MiB (METR-LA) và 14,28 MiB (PEMS-BAY), nhỏ hơn HNSW 26,5×, song sai số lượng tử hóa khi đánh giá trên khoảng cách Euclid thực float64 giới hạn Recall@10 ở 0,595–0,614 (12 chiều) và 0,375–0,382 (24 chiều) ngay cả khi tăng nprobe lên 64; do đó cần tăng số đoạn con M hoặc thêm tầng tinh lọc nếu dùng IVF-PQ."
+        "Trên PEMS-BAY 12 chiều (1,24M vector), IVF-Flat (nprobe = 16) đạt Recall@10 = 0,9970 ở 0,268 ms (nhanh hơn Exact KNN 27×). Chỉ mục 66,38 MiB nhỏ hơn chỉ mục HNSW 5,7 lần và dựng nhanh hơn 2,8 lần. IVF-PQ (4 đoạn, 8 bit) nén chỉ mục 12 chiều còn 5,47 MiB trên METR-LA và 14,28 MiB trên PEMS-BAY. Ở nprobe = 16, Recall@10 tính theo khoảng cách Euclid float64 trên PEMS-BAY đạt 0,5950 ở 12 chiều và 0,3750 ở 24 chiều. Cần đo lại Recall, độ trễ và bộ nhớ nếu tăng số đoạn hoặc thêm tầng tinh lọc."
     )
     b3.add_p(
-        "Khi mở rộng lên 24 chiều, dung lượng Exact KNN tăng gấp đôi (từ 56,84 lên 113,69 MiB trên PEMS-BAY), còn HNSW M = 32 chỉ tăng khoảng 15% bộ nhớ (379,13 lên 435,98 MiB) và vẫn đạt Recall@10 = 0,9950 ở 0,130 ms (nhanh hơn Exact KNN 68,5×). Với Spark LSH nối theo lô trên METR-LA 473K, việc tách tập hiệu chỉnh 50 truy vấn độc lập kéo Recall@10 từ khoảng 0,955 xuống 0,9230 (12 chiều) và 0,8820 (24 chiều), phản ánh sự thay đổi phân phối ngưỡng khoảng cách khi chia tập theo thời gian."
+        "Khi mở rộng lên 24 chiều, dung lượng Exact KNN tăng gấp đôi (từ 56,84 lên 113,69 MiB trên PEMS-BAY), còn HNSW M = 32 có kích thước chỉ mục tăng khoảng 15% (379,13 lên 435,98 MiB) và vẫn đạt Recall@10 = 0,9950 ở 0,130 ms (nhanh hơn Exact KNN 68,5×). Với Spark LSH nối theo lô trên METR-LA 473K, ngưỡng được hiệu chỉnh trên 50 truy vấn riêng. Recall@10 đạt 0,9230 ở 12 chiều và 0,8820 ở 24 chiều. Lượt sơ bộ dùng quy mô và cách chia khác, nên các số này chỉ mô tả kết quả của từng thiết lập."
     )
 
     # --- 3.5 ---
@@ -1724,7 +1762,7 @@ def build_report():
 
     b3.add_heading("Phân tích bối cảnh khí tượng Open-Meteo khu vực Hàng Xanh", level=3)
     b3.add_p(
-        "Chuỗi khí tượng 90 ngày mùa mưa (16/08–13/11/2026, 2.160 giờ theo múi giờ Asia/Ho_Chi_Minh) lấy từ Open-Meteo [17] tại điểm lưới gần Hàng Xanh nhất (10.791, 106.711) cho thấy đặc trưng mưa chiều rõ rệt của khí hậu nhiệt đới (Bảng 3.18 và Hình 3.2b). Trong 90 ngày khảo sát có 88 ngày ghi nhận mưa với tổng lượng mưa 696,5 mm và 898/2.160 giờ có mưa (41,6%). Riêng 111 giờ mưa từ 2,0 mm/h trở lên tập trung dày nhất vào khung 13:00–17:00 (đỉnh lúc 16:00 với 18 giờ và 17:00 với 11 giờ), trùng thời điểm áp lực giao thông buổi chiều tăng cao tại khu vực cửa ngõ phía Đông TP.HCM."
+        "Chuỗi khí tượng 90 ngày mùa mưa (16/08–13/11/2026, 2.160 giờ theo múi giờ Asia/Ho_Chi_Minh) lấy từ Open-Meteo [17] tại điểm lưới gần Hàng Xanh nhất (10.791, 106.711) cho thấy đặc trưng mưa chiều rõ rệt của khí hậu nhiệt đới (Bảng 3.18 và Hình 3.2b). Trong 90 ngày khảo sát có 88 ngày ghi nhận mưa với tổng lượng mưa 696,5 mm và 898/2.160 giờ có mưa (41,6%). Riêng 111 giờ mưa từ 2,0 mm/h trở lên tập trung dày nhất vào khung 13:00–17:00 (đỉnh lúc 16:00 với 18 giờ và 17:00 với 11 giờ), ghi nhận theo giờ địa phương. Chuỗi thời tiết chỉ mô tả thời điểm mưa vì chưa có vận tốc cùng kỳ tại Hàng Xanh."
     )
     b3.add_table(
         "Bảng 3.18: Thống kê mô tả 90 ngày dữ liệu khí tượng Open-Meteo khu vực Hàng Xanh (N = 2.160 giờ)",
@@ -1759,8 +1797,10 @@ def build_report():
         "Về hạn chế, các thử nghiệm Spark hiện mới vận hành ở chế độ cục bộ đa lõi trên một máy, Spark BRP-LSH còn tỷ lệ ứng viên cao (82–90%) trên không gian 12 chiều và dữ liệu khu vực Hàng Xanh chưa có chuỗi vận tốc cảm biến cùng thời điểm với chuỗi mưa Open-Meteo."
     )
     b3.add_p(
-        "Về khả năng mở rộng, định dạng Parquet phân vùng theo tháng cùng cấu hình AQE cho phép chuyển dịch trực tiếp pipeline sang cụm Spark nhiều máy (YARN hoặc Kubernetes) mà không đổi mã xử lý; đồ thị 20 nút Hàng Xanh và ma trận Gaussian W cũng sẵn sàng tích hợp luồng vận tốc từ camera hoặc API giao thông đô thị khi nguồn dữ liệu được bổ sung."
+        "Hướng mở rộng là triển khai pipeline trên cụm Spark nhiều máy và đo lại thời gian, RAM và chi phí truyền dữ liệu. Có thể dùng đồ thị Hàng Xanh và ma trận Gaussian W để bổ sung lớp vận tốc khi có dữ liệu cùng địa bàn và cùng kỳ."
     )
+
+    b3.add_p("Nguồn đối chiếu trong 03 Sản phẩm/1. Bộ data + code/code: spark_tuning_results.csv cho Bảng 3.2 (lượt 4f0bc93b), evidence_gate_a/summary.json cho Bảng 3.7, benchmark_results.csv cho Bảng 3.8 (lượt 2befd6f5) và knn_lsh_faiss_results.csv cho Bảng 3.11, 3.14, 3.15. README trong gói chỉ rõ đường dẫn và lệnh chạy kiểm chứng.")
 
     # ==========================================================================
     # G. KẾT LUẬN & HƯỚNG PHÁT TRIỂN
@@ -1774,13 +1814,13 @@ def build_report():
         "Ở tầng lưu trữ và tiền xử lý, lược đồ Parquet 6 cột nén Snappy phân vùng theo tháng giúp giảm 7,1× dung lượng METR-LA (còn 9,8 MiB) và 3,2× PEMS-BAY (còn 25,4 MiB), còn cấu hình Spark tinh chỉnh (48 phân hoạch, AQE, Kryo) giảm 31–40% RAM ở các tác vụ nặng và xuất ổn định 16,92 triệu vector cửa sổ trượt qua Parquet trung gian. Quy trình GIGO kiểm tra 24.032.004 ô dữ liệu thô, nội suy 24.254 điểm METR-LA và 868 điểm PEMS-BAY, loại bỏ 551.048 và 521 dòng không khôi phục được để tập đầu ra không còn giá trị vận tốc lỗi, đồng thời kiểm soát chặt khoảng gián đoạn và bước nhảy DST trên lưới 5 phút."
     )
     b_concl.add_p(
-        "Ở tầng thực nghiệm hiệu năng và ứng dụng, so sánh Pandas với PySpark trên PEMS-BAY xác định mốc 10 triệu dòng là ngưỡng PySpark nhanh hơn Pandas từ mốc này (nhanh hơn 1,40× ở phép GroupBy), còn tại 16,94 triệu dòng Pandas vượt giới hạn bộ nhớ (≥ 3.216,8 MiB) trong khi PySpark hoàn tất sau 4,18 s với 2.185 MiB RAM. Với bài toán tìm kiếm tương đồng, FAISS HNSW (M = 32, efSearch = 64) đạt Recall@10 = 0,9965 ở 0,204 ms trên 6,28 triệu vector METR-LA (nhanh hơn Exact KNN 113×) và 0,9740 ở 0,516 ms trên 16,92 triệu vector PEMS-BAY (nhanh hơn 158×), duy trì xu hướng ổn định trên dữ liệu sạch GIGO lẫn đặc trưng đồ thị 24 chiều. Song song đó, đồ thị Ngã tư Hàng Xanh (20 nút, 37 cung, σ = 626,83 m) cùng 90 ngày dữ liệu mưa Open-Meteo đã được tích hợp trực quan lên Web Dashboard Streamlit và Folium."
+        "Ở tầng thực nghiệm hiệu năng và ứng dụng, so sánh Pandas với PySpark trên PEMS-BAY ghi nhận PySpark nhanh hơn tại mốc 10 triệu dòng trên máy đo (nhanh hơn 1,40× ở phép GroupBy), còn tại 16,94 triệu dòng Pandas vượt giới hạn bộ nhớ (≥ 3.216,8 MiB) trong khi PySpark hoàn tất sau 4,18 s với 2.185 MiB RAM. Với bài toán tìm kiếm tương đồng, FAISS HNSW (M = 32, efSearch = 64) đạt Recall@10 = 0,9965 ở 0,204 ms trên 6,28 triệu vector METR-LA (nhanh hơn Exact KNN 113×) và 0,9740 ở 0,516 ms trên 16,92 triệu vector PEMS-BAY (nhanh hơn 158×), duy trì xu hướng ổn định trên dữ liệu sạch GIGO lẫn đặc trưng đồ thị 24 chiều. Song song đó, đồ thị Ngã tư Hàng Xanh (20 nút, 37 cung, σ = 626,83 m) cùng 90 ngày dữ liệu mưa Open-Meteo đã được tích hợp trực quan lên Web Dashboard Streamlit và Folium."
     )
 
     b_concl.add_p("2. Hạn chế còn tồn tại", bold=True, space_before=6)
     b_concl.add_bullet(
         "",
-        "Các phép đo Spark và đối chiếu hiệu năng mới thực hiện trên máy đơn đa lõi (4–6 vCPU), chưa phản ánh đầy đủ độ trễ truyền mạng giữa nhiều nút tính toán hay phân phối khối HDFS trên cụm vật lý nhiều máy.",
+        "Các phép đo Spark và đối chiếu hiệu năng mới thực hiện trên từng máy đơn đa lõi (4–16 CPU logic), chưa phản ánh đầy đủ độ trễ truyền mạng giữa nhiều nút tính toán hay phân phối khối HDFS trên cụm vật lý nhiều máy.",
     )
     b_concl.add_bullet(
         "",
@@ -1840,30 +1880,6 @@ def build_report():
     print("SUCCESS: Populated full academic content into", DOCX_PATH)
 
     # Cập nhật Mục lục, Danh mục Hình/Bảng và kiểm tra số trang thực tế qua Word COM
-    def _update_lists_with_pages(fig_entries: list[tuple[str, int]], tbl_entries: list[tuple[str, int]]):
-        doc2 = docx.Document(str(DOCX_PATH))
-        idx_fig_title = find_idx(doc2, lambda p: p.text.strip() == "DANH MỤC HÌNH VẼ")
-        idx_tbl_title = find_idx(doc2, lambda p: p.text.strip() == "DANH MỤC BẢNG")
-        idx_abbr_title = find_idx(doc2, lambda p: p.text.strip() == "DANH MỤC TỪ VIẾT TẮT")
-
-        anchor_abbr_list = clear_between(doc2, idx_tbl_title, idx_abbr_title)
-        anchor_tbl_list = clear_between(doc2, idx_fig_title, idx_tbl_title)
-
-        def add_list_rows(builder: SectionBuilder, items: list[tuple[str, int]]):
-            for cap_txt, pg in items:
-                p = builder.add_p("", style="Normal", space_before=2, space_after=2, align=WD_ALIGN_PARAGRAPH.LEFT, font_size=12.5, line_spacing=1.15)
-                p.paragraph_format.tab_stops.add_tab_stop(Inches(6.0), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
-                r1 = p.add_run(cap_txt)
-                r1.font.name = "Times New Roman"
-                r1.font.size = Pt(12.5)
-                r2 = p.add_run(f"\t{pg}")
-                r2.font.name = "Times New Roman"
-                r2.font.size = Pt(12.5)
-
-        add_list_rows(SectionBuilder(doc2, anchor_tbl_list), fig_entries)
-        add_list_rows(SectionBuilder(doc2, anchor_abbr_list), tbl_entries)
-        doc2.save(str(DOCX_PATH))
-
     def _run_word_com_ps(collect_captions: bool, export_pdf_path: Path | None = None) -> dict:
         import json
         import subprocess
@@ -2046,7 +2062,7 @@ try {
             fig_entries = [(item["text"], int(item["page"])) for item in meta.get("figs", [])]
             tbl_entries = [(item["text"], int(item["page"])) for item in meta.get("tbls", [])]
             cur_entries = (fig_entries, tbl_entries)
-            _update_lists_with_pages(fig_entries, tbl_entries)
+            update_lists_with_pages(DOCX_PATH, fig_entries, tbl_entries)
             if cur_entries == prev_entries:
                 break
             prev_entries = cur_entries
@@ -2109,8 +2125,8 @@ try {
         add_fallback_rows(SectionBuilder(doc2, anchor_tbl_list), fig_caps)
         add_fallback_rows(SectionBuilder(doc2, anchor_abbr_list), tbl_caps)
         doc2.save(str(DOCX_PATH))
-        sync_to_submission()
-        print(f"FALLBACK LISTS SYNCED | Figures: {len(fig_caps)}, Tables: {len(tbl_caps)}")
+        print(f"DANH MỤC TẠM | Hình: {len(fig_caps)}, Bảng: {len(tbl_caps)}")
+        print("Cập nhật mục lục, số trang và xuất PDF trước khi đồng bộ gói nộp.")
 
 
 if __name__ == "__main__":
