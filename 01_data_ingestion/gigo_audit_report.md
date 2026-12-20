@@ -3,6 +3,7 @@
 > Kiểm toán dữ liệu thô trước tiền xử lý; vận tốc tính bằng mph. Ngưỡng vật lý: `< 0` hoặc `> 80 mph`.
 > Tỷ lệ 0/NaN tính trên tổng ô cảm biến-thời gian. Giá trị 0 được xem là sentinel mất tín hiệu. Q1/Q3/IQR tính trên vận tốc hữu hạn trong (0, 80] mph; zero sentinel, NaN và ngoại lai vật lý được loại khỏi phân bố tham chiếu IQR và báo riêng. Ngoại lai IQR dùng hàng rào Q1 − 1.5×IQR / Q3 + 1.5×IQR.
 > Cờ IQR là ứng viên cần kiểm tra, không đồng nghĩa lỗi chắc chắn và không tự động bị xóa; vận tốc thấp có thể là ùn tắc thật. Giờ trong ngày là giờ ghi trong timestamp nguồn (không tự gán múi giờ).
+> Kiểm toán thô dùng `np.quantile` để tính phân vị. Pipeline PySpark dùng `percentile_approx`; số ứng viên của lượt chạy GIGO được ghi trong `*_cleaned_gigo_report.json`.
 > Nguồn: METR-LA và PEMS-BAY CSV, [Zenodo record 5146275](https://zenodo.org/records/5146275); dữ liệu gốc được giữ nguyên trong `data/raw/`.
 
 ## METR-LA
@@ -29,8 +30,8 @@
 | Ngoại lai IQR gộp toàn mạng trong vận tốc quan sát hợp lệ | 781075 |
 | Tỷ lệ ngoại lai IQR gộp toàn mạng (%) | 11.981512 |
 | Tỷ lệ ngoại lai IQR gộp trên tổng số ô (%) | 11.009889 |
-| Tổng ứng viên IQR theo từng cảm biến (khớp GIGO) | 595274 |
-| Tỷ lệ ứng viên IQR theo từng cảm biến (%) | 9.131367 |
+| Tổng ứng viên IQR theo từng cảm biến (kiểm toán thô) | 595252 |
+| Tỷ lệ ứng viên IQR theo từng cảm biến (%) | 9.131030 |
 | Min | 0.333333 |
 | Q1 | 57.125000 |
 | Median | 63.222222 |
@@ -145,7 +146,7 @@ Tỷ lệ ngoại lai vật lý theo giờ ghi nhận trong dữ liệu:
 | Ngoại lai IQR gộp toàn mạng trong vận tốc quan sát hợp lệ | 1536246 |
 | Tỷ lệ ngoại lai IQR gộp toàn mạng (%) | 9.070724 |
 | Tỷ lệ ngoại lai IQR gộp trên tổng số ô (%) | 9.069980 |
-| Tổng ứng viên IQR theo từng cảm biến (khớp GIGO) | 1633211 |
+| Tổng ứng viên IQR theo từng cảm biến (kiểm toán thô) | 1633211 |
 | Tỷ lệ ứng viên IQR theo từng cảm biến (%) | 9.643251 |
 | Min | 3.000000 |
 | Q1 | 62.100000 |
