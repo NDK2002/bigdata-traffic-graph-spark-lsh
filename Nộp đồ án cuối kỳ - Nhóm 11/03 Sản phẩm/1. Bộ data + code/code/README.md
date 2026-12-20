@@ -1,6 +1,6 @@
 # ĐỒ ÁN MÔN HỌC: PHÂN TÍCH DỮ LIỆU LỚN (BIG DATA ANALYTICS)
 
-> **Gói mã nguồn & dữ liệu nộp cuối kỳ (`19/12/2026`), Nhóm 11.** Toàn bộ đường dẫn trong thư mục `code/` tự động nhận diện thư mục dữ liệu ngang hàng `../data/` thông qua `default_data_dir()`. Bộ kiểm thử đơn vị của cả 4 phân hệ đạt **69/69 unit test PASS**.
+> **Gói mã nguồn và dữ liệu nộp cuối kỳ, Nhóm 11.** Chạy các lệnh trong hướng dẫn từ thư mục `code/`. Dữ liệu đầu vào nằm ở thư mục ngang hàng `../data/`.
 
 ## PIPELINE XỬ LÝ DỮ LIỆU LỚN GIAO THÔNG ĐỒ THỊ KHÔNG–THỜI GIAN BẰNG APACHE SPARK & LSH/ANN (METR-LA/PEMS-BAY VÀ CASE STUDY TP.HCM)
 
@@ -32,22 +32,26 @@ Gói nộp tại thư mục `1. Bộ data + code/` gồm 2 thư mục ngang hàn
 | `code/03_benchmarks_similarity/` | Khung đo tài nguyên (`benchmark_profiler.py`), benchmark Pandas vs. PySpark `1M → 17M` dòng (`smoke_test_pandas_vs_spark.py`, `benchmark_scaling_pandas_vs_spark.py`), vector hóa cửa sổ trượt & đối chứng Exact KNN vs. Spark LSH vs. FAISS (`HNSW`, `IVF-Flat`, `IVF-PQ`) và đồ thị 24D (`smoke_test_lsh_faiss.py`, `benchmark_knn_lsh_faiss.py`, `plot_recall_latency.py`, `paired_raw_clean_audit.py`). |
 | `code/04_hcm_dashboard/` | Bản đồ GIS Folium (`build_gis_inspection_map.py`, `hang_xanh_gis_check.html`, `metr_la_sensors_map.html`), kiểm chứng thực địa (`hang_xanh_field_verification.md`), nghiệm thu Dashboard (`nghiem_thu_dashboard.md`) và ứng dụng **Web Dashboard Streamlit 4 trang** (`app.py`, `dashboard_data.py`, `views/`). |
 | `data/raw/` | Dữ liệu nguồn thô (`METR-LA.csv`, `PEMS-BAY.csv`, `PEMS-BAY-META.csv`, `adj_mx.pkl`, `adj_mx_bay.pkl`). |
-| `data/interim/` | Parquet phân vùng theo `year_month` trước và sau GIGO (`metr_la_sample.parquet`, `pems_bay_sample.parquet`, `metr_la_cleaned.parquet`, `pems_bay_cleaned.parquet`), báo cáo JSON GIGO, lát cắt benchmark `bench/` và kết quả đối chứng ghép cặp `paired_raw_clean_*`. |
+| `data/interim/` | Parquet thô dạng dài (`metr-la.parquet`, `pems-bay.parquet`), Parquet sạch phân vùng theo tháng, báo cáo JSON GIGO và kết quả đối chứng ghép cặp. Để chạy lại phép đo trên Parquet thô phân vùng, tạo hai bản `*_sample.parquet` theo mục 4.5. |
 | `data/external/` | Ghi chú tham chiếu vị trí dữ liệu ngoài (`README.md`); các tệp OSMnx/Open-Meteo đặt tại `code/01_data_ingestion/`. |
+
+### Đối chiếu kết quả trong báo cáo và slide
+
+| Nội dung | Bằng chứng trong gói |
+| :--- | :--- |
+| Tinh chỉnh Spark, Bảng 3.2 và slide 16 | [CSV Spark Tuning](02_pyspark_gigo/spark_tuning_results.csv), lượt `4f0bc93b`, tác vụ `export_windows`, so sánh `k1_baseline` với `tuned`. |
+| Kiểm toán và làm sạch, Bảng 3.5–3.7 và slide 17 | [Kiểm toán dữ liệu thô](01_data_ingestion/gigo_audit_report.md), [tổng hợp Gate A](02_pyspark_gigo/evidence_gate_a/summary.json) và bảng kết quả theo cảm biến trong cùng thư mục. |
+| Pandas và PySpark, Bảng 3.8 và slide 18 | [CSV benchmark](03_benchmarks_similarity/benchmark_results.csv), lượt `2befd6f5`. Xem `wall_s`, `peak_rss_mb` và `status`. `mem_limit` là giới hạn bộ nhớ đặt cho phép đo. |
+| Tìm kiếm tương đồng, Bảng 3.11 và 3.14–3.15, slide 19–20 | [CSV Exact KNN, LSH và FAISS](03_benchmarks_similarity/knn_lsh_faiss_results.csv). Ở phép đo toàn tập với `stride=1`, lọc theo `n_base`, phương pháp và cấu hình. Lượt chia theo thời gian dùng `20261219T045737Z` (12D), `20261219T051549Z` (METR-LA 24D) và `20261219T052335Z` (PEMS-BAY 24D). `index_mb` là dung lượng chỉ mục, còn `build_peak_rss_mb` là đỉnh RSS khi dựng. |
+| GIS và ứng dụng, Bảng 3.16–3.18 và slide 21–22 | [Biên bản kiểm định GIS](04_hcm_dashboard/gis_inspection_notes.md), [CSV Open-Meteo](01_data_ingestion/open_meteo_hcm_sample.csv) và [biên bản nghiệm thu Dashboard](04_hcm_dashboard/nghiem_thu_dashboard.md). |
 
 ---
 
 ## 3. Kiến trúc Hệ thống (Pipeline Big Data)
 
 ```text
-[ LÕI DỮ LIỆU LỚN: METR-LA (~7.1M) & PEMS-BAY (~17M) ] ──┐
-[ CASE STUDY TP.HCM: OSMnx (Hàng Xanh) + Open-Meteo  ] ──┼──> [ PySpark GIGO & Columnar Parquet ]
-                                                                     │
-          ┌──────────────────────────────────────────────────────────┴───────────────────────────────┐
-          ▼                                                                                          ▼
-[ BENCHMARK HIỆU NĂNG (1M -> 17M DÒNG) ]                                       [ TRUY VẤN LỚN & TRỰC QUAN HÓA ]
-• Pandas đơn máy vs. PySpark phân tán                                          • Exact KNN vs. Spark LSH vs. FAISS (HNSW / IVF)
-• Wall-clock Time, Peak RAM, Speedup                                           • Case Study TP.HCM (đồ thị + bối cảnh thời tiết) + Dashboard
+METR-LA / PEMS-BAY → Parquet → PySpark GIGO → benchmark và truy vấn → Dashboard
+OSMnx Hàng Xanh + Open-Meteo → kiểm định GIS và thống kê thời tiết → Dashboard
 ```
 
 > **Nguyên tắc ghép dữ liệu & chống rò rỉ:**
@@ -84,28 +88,40 @@ python -B -m unittest discover -s 04_hcm_dashboard -p "test_*.py" -v
 streamlit run 04_hcm_dashboard/app.py
 ```
 
-### 4.4. Chạy lại các bước pipeline chính (khi cần tái tạo từ đầu)
+### 4.4. Chạy thử từ gói nộp
+
+Từ thư mục `code/`, chạy hai lệnh sau. Gate A đọc Parquet thô và sạch đi kèm. Ví dụ GIGO truy vấn một lát cắt của METR-LA và in 10 cửa sổ lịch sử gần nhất. Dùng một đường dẫn đầu ra mới mỗi lần chạy Gate A.
+
+```bash
+python -B 02_pyspark_gigo/verify_gate_a.py --output-dir ../data/interim/gate_a_recheck
+python -B 02_pyspark_gigo/demo_gigo_query.py
+```
+
+Nếu bản lấy từ Git thiếu dữ liệu, tải CSV bằng `python 01_data_ingestion/download_traffic_datasets.py`, tạo hai Parquet thô dạng dài bằng `python 01_data_ingestion/convert_traffic_to_parquet.py` và tạo Parquet sạch theo mục 4.5. Các CSV kết quả benchmark và Dashboard có thể xem trước trong `code/`.
+
+### 4.5. Tái tạo đầu vào và chạy lại pipeline
 
 Các script dưới đây tự động tìm `../data/` khi bỏ qua cờ `--input`/`--output`, hoặc truyền tường minh `../data/...` khi chạy từ `code/`:
 
 ```bash
-# 1. Kiểm toán dữ liệu thô & tái tạo đồ thị Hàng Xanh
-python 01_data_ingestion/gigo_data_audit.py
-python 01_data_ingestion/extract_hang_xanh_graph.py
+# 1. Chuẩn hóa CSV nguồn sang Parquet phân vùng tháng
+python 02_pyspark_gigo/csv_to_partitioned_parquet.py --input ../data/raw/METR-LA.csv --output ../data/interim/metr_la_sample.parquet
+python 02_pyspark_gigo/csv_to_partitioned_parquet.py --input ../data/raw/PEMS-BAY.csv --output ../data/interim/pems_bay_sample.parquet
 
-# 2. Kiểm tra môi trường Spark, làm sạch GIGO & kiểm chứng độc lập Cổng A
+# 2. Tái tạo bản sạch vào thư mục mới và đối chiếu Gate A
 python 02_pyspark_gigo/spark_env_check.py
-python 02_pyspark_gigo/gigo_cleaning.py --input ../data/interim/metr_la_sample.parquet --output ../data/interim/metr_la_cleaned.parquet
-python 02_pyspark_gigo/gigo_cleaning.py --input ../data/interim/pems_bay_sample.parquet --output ../data/interim/pems_bay_cleaned.parquet
-python 02_pyspark_gigo/verify_gate_a.py --output-dir ../data/interim/gate_a_recheck
+python 02_pyspark_gigo/gigo_cleaning.py --input ../data/interim/metr_la_sample.parquet --output ../data/interim/rebuild/metr_la_cleaned.parquet
+python 02_pyspark_gigo/gigo_cleaning.py --input ../data/interim/pems_bay_sample.parquet --output ../data/interim/rebuild/pems_bay_cleaned.parquet
+python 02_pyspark_gigo/verify_gate_a.py --metr-clean ../data/interim/rebuild/metr_la_cleaned.parquet --pems-clean ../data/interim/rebuild/pems_bay_cleaned.parquet --output-dir ../data/interim/rebuild/gate_a
 
-# 3. Benchmark Pandas vs. PySpark & Tìm kiếm tương đồng KNN / LSH / FAISS
-python 03_benchmarks_similarity/benchmark_scaling_pandas_vs_spark.py --source ../data/interim/pems_bay_sample.parquet
-python 03_benchmarks_similarity/benchmark_knn_lsh_faiss.py --input ../data/interim/metr_la_cleaned.parquet --include-ivf
-python 03_benchmarks_similarity/plot_recall_latency.py
+# 3. Đo lại và lưu CSV riêng. Các số trong báo cáo lấy từ lượt 2befd6f5
+python 03_benchmarks_similarity/benchmark_scaling_pandas_vs_spark.py --source ../data/interim/pems_bay_sample.parquet --repeats 5 --mem-limit-mb 3200 --output ../data/interim/rebuild/benchmark_scaling.csv
+python 03_benchmarks_similarity/benchmark_knn_lsh_faiss.py --input ../data/interim/rebuild/metr_la_cleaned.parquet --include-ivf --output ../data/interim/rebuild/benchmark_ann.csv
 
 # 4. Dựng lại bản đồ GIS Folium
-python 04_hcm_dashboard/build_gis_inspection_map.py
+python 04_hcm_dashboard/build_gis_inspection_map.py --strict --output-dir ../data/interim/rebuild/gis
 ```
+
+Kết quả chạy lại phụ thuộc phần cứng, phiên bản thư viện và cấu hình. Lượt ANN quy mô lớn dùng `stride=1`, chia ngẫu nhiên để đo chịu tải. Lượt mở rộng dùng `stride=12`, chia theo thời gian có vùng đệm và tách truy vấn hiệu chỉnh của Spark LSH. Xem [nguồn số liệu](03_benchmarks_similarity/knn_lsh_faiss_results.csv) để đối chiếu `run_id`, `split_mode`, thời gian dựng và thời gian truy vấn.
 
 Thông tin chi tiết nguồn dữ liệu và giấy phép xem tại [01_data_ingestion/data_sources.md](01_data_ingestion/data_sources.md) và hướng dẫn cấu hình Spark tại [02_pyspark_gigo/ENV_SETUP.md](02_pyspark_gigo/ENV_SETUP.md).
