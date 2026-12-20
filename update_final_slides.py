@@ -1145,7 +1145,7 @@ def build_slide_content(slide_num: int, slide):
         set_clean_bullets(
             body_sh,
             [
-                "Ba cấu hình đo: (1) aarch64 4 CPU / 3,82 GB RAM (Kịch bản 2, PySpark 3.5.9); (2) Ubuntu x86_64 6 vCPU / 15,6 GiB (Tuning & Kịch bản 3 stride = 1, PySpark 3.5.9); (3) x86_64 16 CPU / 15,69 GB (Kịch bản 3 mở rộng, PySpark 3.5.10). Tất cả dùng Java 17 và FAISS 1.16.0.",
+                "Ba cấu hình đo: (1) aarch64 4 CPU / 3,82 GB (Kịch bản 2; PySpark 3.5.9, Java 11); (2) Ubuntu x86_64 6 vCPU, 7,75 GiB (Tuning) → 15,6 GiB (Kịch bản 3 stride = 1; PySpark 3.5.9, Java 17); (3) x86_64 16 CPU / 15,69 GB (Kịch bản 3 mở rộng; PySpark 3.5.10, Java 17). FAISS 1.16.0.",
                 "Tinh chỉnh 48 shuffle partitions (8 × 6 lõi) + AQE 16 MiB + Kryo rút thời gian export_windows 25% (47,75 s → 36,00 s) và giảm 34% RAM đỉnh (5.273 → 3.504 MiB) so với 8 partitions.",
             ],
             font_pt=12.6,

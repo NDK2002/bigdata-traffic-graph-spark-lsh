@@ -1312,7 +1312,7 @@ def build_report():
 
     b3.add_heading("Kiểm định môi trường và tinh chỉnh cấu hình Spark", level=3)
     b3.add_p(
-        "Môi trường thực thi gồm Python 3.10–3.12, OpenJDK 17.0.21, PySpark 3.5.9, PyArrow 25.0.1–26.0.1, Pandas 2.3.3 và FAISS CPU 1.16.0. Các nhóm thí nghiệm được chạy trên hai cấu hình phần cứng tương ứng mục tiêu đo: thử nghiệm so sánh Pandas và PySpark dùng máy aarch64 (4 CPU logic, 3,82 GB RAM) để quan sát rõ ngưỡng cạn bộ nhớ; còn loạt đo tinh chỉnh Spark và tìm kiếm LSH/FAISS chạy trên máy ảo Ubuntu 24.04 x86_64 với 6 vCPU, 7,75 GiB RAM cho đợt sơ bộ và nâng lên 16 GB RAM cho đợt chính thức ở quy mô toàn tập."
+        "Môi trường thực thi gồm Python 3.10–3.12, PySpark 3.5.9–3.5.10, Java 11/17, PyArrow 25.0.1–26.0.1, Pandas 2.3.3 và FAISS CPU 1.16.0. Các nhóm thí nghiệm được chạy trên ba cấu hình phần cứng tương ứng mục tiêu đo: thử nghiệm so sánh Pandas và PySpark dùng máy aarch64 (4 CPU logic, 3,82 GB RAM, OpenJDK 11.0.33) để quan sát rõ ngưỡng cạn bộ nhớ; loạt đo tinh chỉnh Spark và tìm kiếm LSH/FAISS chạy trên máy ảo Ubuntu 24.04 x86_64 với 6 vCPU (OpenJDK 17.0.21), 7,75 GiB RAM cho đợt sơ bộ và nâng lên 16 GB RAM cho đợt chính thức ở quy mô toàn tập; thí nghiệm mở rộng IVF và đồ thị 24D chạy trên máy x86_64 16 CPU logic, 15,69 GB RAM (Java 17.0.9, PySpark 3.5.10)."
     )
     b3.add_p(
         "Kết quả tinh chỉnh Spark trên bốn mốc dữ liệu từ 1M đến 16,94M dòng PEMS-BAY (trung vị 3 lần lặp sau 1 lần khởi động, Bảng 3.2 và Hình 3.1) cho thấy cấu hình tinh chỉnh (48 phân hoạch shuffle, bật AQE với ngưỡng mục tiêu 16 MB, KryoSerializer và Arrow) cải thiện rõ cả thời gian lẫn bộ nhớ so với cấu hình cơ sở cố định 8 phân hoạch."
