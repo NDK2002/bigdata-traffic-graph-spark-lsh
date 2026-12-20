@@ -35,6 +35,7 @@ import time
 import uuid
 from collections import defaultdict
 from datetime import datetime, timezone
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import psutil
@@ -343,6 +344,10 @@ def fmt_rows(n: int) -> str:
     return f"{n / 1e6:.2f}M".replace(".00M", "M") if n >= 1_000_000 else f"{n / 1e3:.0f}K"
 
 
+def format_summary_number(value: float, decimals: int) -> str:
+    return format(Decimal(str(value)).quantize(Decimal(1).scaleb(-decimals), rounding=ROUND_HALF_UP), "f")
+
+
 def write_summary_md(df, summary, run_id: str, path: Path, figures: list[Path]) -> None:
     env = df.iloc[0]
     startup = df[(df["task"] == "spark_startup") & (df["status"] == "ok")]["wall_s"]
@@ -353,7 +358,7 @@ def write_summary_md(df, summary, run_id: str, path: Path, figures: list[Path]) 
         f"Sinh tự động bởi `03_benchmarks_similarity/benchmark_scaling_pandas_vs_spark.py`, run `{run_id}` "
         f"({env['run_started_utc']}).",
         "",
-        f"- Máy: {env['machine']}, {int(env['cpu_logical'])} CPU logic, {env['total_ram_gb']} GB RAM, "
+        f"- Máy: {env['machine']}, {int(env['cpu_logical'])} CPU logic, {env['total_ram_gb']} GiB RAM, "
         f"Python {env['python']}, pandas {env['pandas']}, pyarrow {env['pyarrow']}, PySpark {env['pyspark']}.",
         f"- Spark: `{next((m for m in df['spark_master'].dropna() if m), '-')}`, driver "
         f"`{next((m for m in df['spark_driver_memory'].dropna() if m), '-')}`, "
@@ -362,7 +367,7 @@ def write_summary_md(df, summary, run_id: str, path: Path, figures: list[Path]) 
         f"- Mỗi ô là median của {int(summary['n'].max()) if 'n' in summary and summary['n'].notna().any() else '-'} "
         "lần đo sau 1 lần khởi động. RAM là đỉnh RSS cả cây tiến trình (Python + JVM với Spark).",
         "",
-        "| Số dòng | Tác vụ | Pandas (s) | PySpark (s) | Speedup | Pandas RAM (MB) | PySpark RAM (MB) |",
+        "| Số dòng | Tác vụ | Pandas (s) | PySpark (s) | Speedup | Pandas RAM (MiB) | PySpark RAM (MiB) |",
         "|---:|---|---:|---:|---:|---:|---:|",
     ]
     for size in sorted(summary["rows"].unique()):
@@ -373,20 +378,22 @@ def write_summary_md(df, summary, run_id: str, path: Path, figures: list[Path]) 
                 if hit.empty:
                     cells.append(("—", "—"))
                 elif hit.iloc[0]["status"] == "ok":
-                    cells.append((f"{hit.iloc[0]['wall_med']:.3f}", f"{hit.iloc[0]['rss_med']:.0f}"))
+                    cells.append((format_summary_number(hit.iloc[0]["wall_med"], 3),
+                                  format_summary_number(hit.iloc[0]["rss_med"], 0)))
                 else:
                     st = hit.iloc[0]["status"]
                     rss = hit.iloc[0]["rss_med"]
-                    cells.append((st, f"> {rss:.0f}" if st in FAIL_STATUSES and rss == rss else "—"))
+                    cells.append((st, str(rss) if st in FAIL_STATUSES and math.isfinite(rss) else "—"))
             s = sp[(sp["rows"] == size) & (sp["task"] == task)] if not sp.empty else sp
-            speed = f"{s.iloc[0]['speedup']:.2f}" if not s.empty else "—"
+            speed = format_summary_number(s.iloc[0]["speedup"], 2) if not s.empty else "—"
             lines.append(f"| {size:,} | {TASK_LABELS[task]} | {cells[0][0]} | {cells[1][0]} | {speed} | "
                          f"{cells[0][1]} | {cells[1][1]} |")
     lines += [
         "",
         "Speedup = Pandas / PySpark, > 1 nghĩa là PySpark nhanh hơn. Trạng thái khác `ok`: `mem_limit` vượt ngân sách RAM "
-        "đặt bằng `--mem-limit-mb`, `killed` bị hệ điều hành dừng (OOM killer), `oom` MemoryError/OutOfMemoryError, "
+        "đặt bằng `--mem-limit-mb`, `killed` tiến trình bị chấm dứt, `oom` MemoryError/OutOfMemoryError, "
         "`timeout` quá `--timeout-s`, `skipped` không chạy vì đã lỗi ở mốc nhỏ hơn.",
+        "Với lượt bị dừng, cột RAM ghi RSS đỉnh lấy mẫu đến thời điểm dừng.",
         "",
         "Biểu đồ:",
         "",
