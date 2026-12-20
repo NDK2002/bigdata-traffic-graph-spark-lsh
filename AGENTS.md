@@ -146,7 +146,7 @@ Kiểm chứng bằng cách chạy test với `.venv` của dự án, đếm tra
 
 | Mục | Số chuẩn |
 | :-- | :-- |
-| Số trang PDF nộp | **64** (`01 Quyển/Báo cáo Đồ án - Nhóm 11.pdf`); yêu cầu "trên 40 trang" |
+| Số trang PDF nộp (xuất lại 20/12) | **68** (`01 Quyển/Báo cáo Đồ án - Nhóm 11.pdf`); yêu cầu "trên 40 trang" |
 | Số slide | **26** (`.pptx` nộp); yêu cầu `25–30` |
 | Thời lượng video | Trình bày **20–30 phút**; demo **10–15 phút** (theo `YeuCau`) |
 | Unit test `01`–`04` (repo gốc và gói nộp) | **69/69 PASS, 0 skip** = 10 + 23 + 27 + 9 |
