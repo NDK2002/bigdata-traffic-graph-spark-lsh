@@ -190,6 +190,7 @@ def main() -> None:
         "> Kiểm toán dữ liệu thô trước tiền xử lý; vận tốc tính bằng mph. Ngưỡng vật lý: `< 0` hoặc `> 80 mph`.",
         "> Tỷ lệ 0/NaN tính trên tổng ô cảm biến-thời gian. Giá trị 0 được xem là sentinel mất tín hiệu. Q1/Q3/IQR tính trên vận tốc hữu hạn trong (0, 80] mph; zero sentinel, NaN và ngoại lai vật lý được loại khỏi phân bố tham chiếu IQR và báo riêng. Ngoại lai IQR dùng hàng rào Q1 − 1.5×IQR / Q3 + 1.5×IQR.",
         "> Cờ IQR là ứng viên cần kiểm tra, không đồng nghĩa lỗi chắc chắn và không tự động bị xóa; vận tốc thấp có thể là ùn tắc thật. Giờ trong ngày là giờ ghi trong timestamp nguồn (không tự gán múi giờ).",
+        "> Kiểm toán thô dùng `np.quantile` để tính phân vị. Pipeline PySpark dùng `percentile_approx`; số ứng viên của lượt chạy GIGO được ghi trong `*_cleaned_gigo_report.json`.",
         "> Nguồn: METR-LA và PEMS-BAY CSV, [Zenodo record 5146275](https://zenodo.org/records/5146275); dữ liệu gốc được giữ nguyên trong `data/raw/`.", "",
     ]
     generated_details: list[Path] = []
@@ -221,7 +222,7 @@ def main() -> None:
             ("Ngoại lai IQR gộp toàn mạng trong vận tốc quan sát hợp lệ", "iqr_outlier_count"),
             ("Tỷ lệ ngoại lai IQR gộp toàn mạng (%)", "iqr_outlier_pct"),
             ("Tỷ lệ ngoại lai IQR gộp trên tổng số ô (%)", "iqr_outlier_total_pct"),
-            ("Tổng ứng viên IQR theo từng cảm biến (khớp GIGO)", "per_sensor_iqr_outlier_count"),
+            ("Tổng ứng viên IQR theo từng cảm biến (kiểm toán thô)", "per_sensor_iqr_outlier_count"),
             ("Tỷ lệ ứng viên IQR theo từng cảm biến (%)", "per_sensor_iqr_outlier_pct"),
             ("Min", "min"), ("Q1", "q1"), ("Median", "median"), ("Q3", "q3"),
             ("Max", "max"), ("IQR = Q3 − Q1", "iqr"),

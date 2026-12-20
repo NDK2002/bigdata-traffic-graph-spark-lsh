@@ -136,6 +136,25 @@ def check_junk_and_locks(sub: Path) -> tuple[str, str]:
     return "PASS", "0 __pycache__, 0 tệp tạm/bench/tmp, 0 tệp khóa Office (~$)"
 
 
+def check_data_inputs(sub: Path) -> tuple[bool, str]:
+    data = sub / "03 Sản phẩm" / "1. Bộ data + code" / "data"
+    missing = []
+    for csv_name, stem in (("METR-LA.csv", "metr_la"), ("PEMS-BAY.csv", "pems_bay")):
+        raw_parts = (data / "interim" / f"{stem}_sample.parquet").glob("*/*.parquet")
+        raw_file = data / "interim" / f"{stem.replace('_', '-')}.parquet"
+        clean_parts = (data / "interim" / f"{stem}_cleaned.parquet").glob("*/*.parquet")
+        for path in (data / "raw" / csv_name, data / "interim" / f"{stem}_cleaned_gigo_report.json"):
+            if not path.is_file() or not path.stat().st_size:
+                missing.append(str(path.relative_to(data)))
+        if not (raw_file.is_file() and raw_file.stat().st_size) and not any(p.stat().st_size for p in raw_parts):
+            missing.append(f"Parquet thô {stem}")
+        if not any(p.stat().st_size for p in clean_parts):
+            missing.append(f"Parquet sạch {stem}")
+    if missing:
+        return False, "Thiếu đầu vào trong gói: " + ", ".join(missing)
+    return True, "Có CSV thô, Parquet thô/sạch và báo cáo GIGO cho cả hai bộ"
+
+
 def check_parity(repo: Path, sub: Path) -> tuple[bool, str]:
     pairs = [
         (repo / "Khung Báo cáo Đồ án Phân tích dữ liệu lớn.docx", sub / "01 Quyển" / "Báo cáo Đồ án - Nhóm 11.docx"),
@@ -179,12 +198,16 @@ def check_parity(repo: Path, sub: Path) -> tuple[bool, str]:
                 mismatches.append(f"Tệp thừa trong gói nộp: {mod}/{rel}")
             else:
                 checked += 1
-                if sha256_file(src_files[rel]) != sha256_file(dst_files[rel]):
+                left, right = src_files[rel], dst_files[rel]
+                if sha256_file(left) != sha256_file(right):
+                    if mod == "01_data_ingestion" and rel == Path("graph_sensor_locations.csv"):
+                        if left.read_bytes().replace(b"\r\n", b"\n") == right.read_bytes().replace(b"\r\n", b"\n"):
+                            continue
                     mismatches.append(f"Lệch SHA-256: {mod}/{rel}")
 
     if mismatches:
         return False, f"{len(mismatches)} sai lệch: {'; '.join(mismatches[:5])}"
-    return True, f"Khớp SHA-256 100% trên toàn bộ {checked} tệp (DOCX, PDF, PPTX, 4 phân hệ code, requirements; code/README.md độc lập hợp lệ)"
+    return True, f"Khớp {checked} tệp (DOCX, PDF, PPTX, 4 phân hệ code, requirements; CSV tọa độ chấp nhận LF/CRLF)"
 
 
 def check_report_docx_pdf(sub: Path) -> tuple[bool, str]:
@@ -371,14 +394,16 @@ def check_videos(sub: Path, require_videos: bool) -> list[tuple[str, str, str]]:
         if dur is not None:
             if not (min_m <= dur <= max_m):
                 results.append(
-                    ("WARN", label, f"{vid.name} ({size_mb:.1f} MiB, {dur:.1f} phút — ngoài chuẩn {int(min_m)}–{int(max_m)} phút)")
+                    ("FAIL" if require_videos else "WARN", label,
+                     f"{vid.name} ({size_mb:.1f} MiB, {dur:.1f} phút — ngoài chuẩn {int(min_m)}–{int(max_m)} phút)")
                 )
             else:
                 results.append(
                     ("PASS", label, f"{vid.name} ({size_mb:.1f} MiB, {dur:.1f} phút — đạt chuẩn {int(min_m)}–{int(max_m)} phút)")
                 )
         else:
-            results.append(("PASS", label, f"{vid.name} ({size_mb:.1f} MiB; chưa cài ffprobe để đo thời lượng tự động)"))
+            results.append(("FAIL" if require_videos else "WARN", label,
+                            f"{vid.name} ({size_mb:.1f} MiB; chưa xác minh được thời lượng bằng ffprobe)"))
     return results
 
 
@@ -415,6 +440,9 @@ def main() -> int:
     ok, msg = check_csv_and_gate_a(SUBMISSION_DIR)
     rows.append(("PASS" if ok else "FAIL", "6. Tính nhất quán CSV & Cổng A", msg))
 
+    ok, msg = check_data_inputs(SUBMISSION_DIR)
+    rows.append(("PASS" if ok else "FAIL", "Dữ liệu đầu vào trong gói nộp", msg))
+
     if args.skip_tests:
         rows.append(("SKIP", "7. Unit tests trong gói nộp", "Bỏ qua theo cờ --skip-tests"))
     else:
@@ -430,8 +458,10 @@ def main() -> int:
     pendings = [r for r in rows if r[0] == "PENDING"]
     warns = [r for r in rows if r[0] == "WARN"]
     print("=" * 78)
-    print(f"TỔNG KẾT: {len(rows) - len(fails) - len(pendings) - len(warns)} PASS | {len(warns)} WARN | {len(pendings)} PENDING | {len(fails)} FAIL")
-    if pendings:
+    passes = sum(status == "PASS" for status, _, _ in rows)
+    skips = sum(status == "SKIP" for status, _, _ in rows)
+    print(f"TỔNG KẾT: {passes} PASS | {len(warns)} WARN | {len(pendings)} PENDING | {len(fails)} FAIL | {skips} SKIP")
+    if pendings and not fails:
         print("-> Toàn bộ kỹ thuật/hồ sơ ĐẠT. Chỉ còn ghi hình 2 video và chạy lại với --require-videos trước khi nộp Drive.")
     print("=" * 78)
     return 1 if fails else 0
